@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Valkey: In-Memory-Speicher verstehen und richtig einsetzen</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">Valkey</span>
+  <a href="#basics">Grundlagen</a>
+  <a href="#herkunft">Herkunft</a>
+  <a href="#typen">Datentypen</a>
+  <a href="#einsatz">Gut geeignet</a>
+  <a href="#modell">Ausführung</a>
+  <a href="#persistenz">Persistenz</a>
+  <a href="#betrieb">Betrieb</a>
+  <a href="bad-case.html">Bad Use Cases →</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">In-Memory Key-Value · Redis-kompatibel · Stand: November 2026</div>
+  <h1>Valkey: schneller Speicher für Daten, die man verlieren darf</h1>
+  <p>Was Valkey ist, woher es kommt, welche Datentypen es kennt und für welche Aufgaben es sich lohnt.
+     Am Ende steht ein schlankes Setup auf Kubernetes mit Backups nach S3.</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. GRUNDLAGEN ═══════════════════ -->
+<section id="basics">
+  <h2><span class="num">1</span> Was ist Valkey?</h2>
+
+  <div class="grid-3">
+    <div class="card server">
+      <h3>In-Memory Key-Value Store</h3>
+      <p>Alle Daten liegen im Arbeitsspeicher. Jeder Wert hängt an einem Key und kann eine Ablaufzeit (TTL) haben.
+         Lesen und Schreiben einzelner Keys kostet deshalb kaum Zeit.</p>
+    </div>
+    <div class="card client">
+      <h3>Redis-kompatibel</h3>
+      <p>Valkey spricht das Redis-Protokoll (RESP) und kennt dieselben Befehle. Bestehende Redis-Clients wie
+         Lettuce, Jedis, redis-py oder ioredis funktionieren ohne Änderung. Die URL beginnt weiter mit <code>redis://</code>.</p>
+    </div>
+    <div class="card backup">
+      <h3>Offene Lizenz</h3>
+      <p>Valkey steht unter der BSD-3-Clause-Lizenz und gehört zur Linux Foundation. Mehrere Cloud-Anbieter und
+         frühere Redis-Maintainer entwickeln es gemeinsam weiter.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 2. HERKUNFT ═══════════════════ -->
+<section id="herkunft">
+  <h2><span class="num">2</span> Herkunft: der Fork von Redis</h2>
+
+  <table>
+    <thead><tr><th>Zeitpunkt</th><th>Ereignis</th></tr></thead>
+    <tbody>
+      <tr><td>März 2024</td><td>Redis wechselt von BSD zu RSALv2/SSPLv1. Beides sind keine Open-Source-Lizenzen im Sinne der OSI.</td></tr>
+      <tr><td>März 2024</td><td>Fork von Redis 7.2.4 als <strong>Valkey</strong> unter dem Dach der Linux Foundation, unterstützt unter anderem von AWS, Google Cloud und Oracle.</td></tr>
+      <tr><td>September 2024</td><td>Valkey 8.0: überarbeitete I/O-Threads, die mehr Durchsatz pro Instanz erlauben.</td></tr>
+      <tr><td>2025</td><td>Valkey 8.1 mit neuer interner Hashtable, die pro Key weniger Speicher braucht.</td></tr>
+      <tr><td>Mai 2025</td><td>Redis 8 bietet zusätzlich die AGPLv3 an. Valkey bleibt bei BSD-3.</td></tr>
+      <tr><td>Oktober 2025</td><td>Valkey 9.0: Ablaufzeiten für einzelne Hash-Felder und mehrere Datenbanken im Cluster-Modus.</td></tr>
+    </tbody>
+  </table>
+
+  <p class="callout">Für Anwendungen ändert der Wechsel von Redis zu Valkey meist nur das Container-Image. Die Unterschiede
+     liegen bei Lizenz, Governance und den Features, die nach dem Fork dazugekommen sind.</p>
+</section>
+
+<!-- ═══════════════════ 3. DATENTYPEN ═══════════════════ -->
+<section id="typen">
+  <h2><span class="num">3</span> Datentypen</h2>
+
+  <p>Valkey speichert mehr als Strings. Die Datentypen bringen eigene, atomare Befehle mit. Viele Aufgaben, für die man
+     sonst lesen, ändern und zurückschreiben müsste, erledigt damit ein einziger Befehl auf dem Server.</p>
+
+  <table>
+    <thead><tr><th>Typ</th><th>Typische Nutzung</th><th>Beispiel</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-server">String</span></td><td>Cache-Werte, Zähler, Flags</td><td><code>SET</code>, <code>GET</code>, <code>INCR</code></td></tr>
+      <tr><td><span class="badge b-server">Hash</span></td><td>Objekte mit Feldern, z.B. eine Session</td><td><code>HSET</code>, <code>HGET</code>, <code>HINCRBY</code></td></tr>
+      <tr><td><span class="badge b-server">List</span></td><td>einfache Warteschlangen, letzte N Einträge</td><td><code>LPUSH</code>, <code>RPOP</code>, <code>LTRIM</code></td></tr>
+      <tr><td><span class="badge b-server">Set</span></td><td>eindeutige Mengen, Tags, Online-Nutzer</td><td><code>SADD</code>, <code>SISMEMBER</code>, <code>SINTER</code></td></tr>
+      <tr><td><span class="badge b-server">Sorted Set</span></td><td>Ranglisten, Zeitfenster für Rate Limits</td><td><code>ZADD</code>, <code>ZRANGE</code>, <code>ZREMRANGEBYSCORE</code></td></tr>
+      <tr><td><span class="badge b-server">Stream</span></td><td>Ereignis-Log mit Consumer Groups und Bestätigung</td><td><code>XADD</code>, <code>XREADGROUP</code>, <code>XACK</code></td></tr>
+      <tr><td><span class="badge b-disk">HyperLogLog</span></td><td>ungefähre Anzahl eindeutiger Elemente bei festem, kleinem Speicher</td><td><code>PFADD</code>, <code>PFCOUNT</code></td></tr>
+      <tr><td><span class="badge b-disk">Bitmap, Geo</span></td><td>Tagesaktivität pro Nutzer, Umkreissuche</td><td><code>SETBIT</code>, <code>GEOSEARCH</code></td></tr>
+    </tbody>
+  </table>
+
+  <p class="callout">Über Module kommen weitere Fähigkeiten dazu, etwa JSON-Dokumente, Bloom-Filter und Suche. Sie sind
+     nicht Teil des Basis-Images und müssen eigens geladen werden.</p>
+</section>
+
+<!-- ═══════════════════ 4. EINSATZ ═══════════════════ -->
+<section id="einsatz">
+  <h2><span class="num">4</span> Wofür Valkey gut ist</h2>
+
+  <p>Als Faustregel eignet sich Valkey für kleine Werte, die oft gelesen oder geändert werden und die sich notfalls neu
+     erzeugen lassen. Die eigentliche Datenhaltung liegt woanders.</p>
+
+  <h3>Muster Cache-Aside</h3>
+  <div class="diagram" id="diag-cache"></div>
+  <p class="diagram-caption">Der Service fragt zuerst Valkey, liest nur bei einem Miss aus der Datenbank und schreibt das Ergebnis mit TTL zurück.</p>
+
+  <div class="grid-3">
+    <div class="card server">
+      <h3>Cache</h3>
+      <p>Ergebnisse teurer Abfragen oder externer APIs zwischenspeichern. Jeder Key bekommt eine TTL. Fällt Valkey aus,
+         wird die Anwendung langsamer, liefert aber weiter richtige Daten.</p>
+    </div>
+    <div class="card server">
+      <h3>Session-Store</h3>
+      <p>Mehrere Instanzen eines Service teilen sich die Sessions. Ein Hash pro Session, die TTL entspricht dem
+         Login-Timeout. Wichtig: passende Eviction-Policy wählen (siehe <a href="bad-case.html#ap-sessions">Bad Use Cases</a>).</p>
+    </div>
+    <div class="card server">
+      <h3>Rate Limiting</h3>
+      <p><code>INCR</code> und <code>EXPIRE</code> zählen Anfragen pro Zeitfenster atomar über alle Pods hinweg. Für
+         gleitende Fenster passt ein Sorted Set mit Zeitstempeln als Score.</p>
+    </div>
+    <div class="card server">
+      <h3>Zähler und Ranglisten</h3>
+      <p>Likes, Aufrufe oder Punkte zählen, ohne die Datenbank bei jedem Klick zu belasten. Sorted Sets liefern die
+         Top 10 direkt sortiert.</p>
+    </div>
+    <div class="card server">
+      <h3>Idempotenz und Deduplizierung</h3>
+      <p><code>SET key 1 NX EX 86400</code> merkt sich, ob eine Nachricht oder Zahlung schon verarbeitet wurde. Der
+         zweite Versuch scheitert am <code>NX</code>.</p>
+    </div>
+    <div class="card server">
+      <h3>Kurzlebige Sperren</h3>
+      <p>Eine Sperre per <code>SET … NX PX</code> verhindert, dass zwei Pods denselben Cron-Lauf gleichzeitig starten.
+         Das spart doppelte Arbeit. Für Fälle, in denen Korrektheit an der Sperre hängt, reicht das nicht
+         (siehe <a href="bad-case.html#ap-locks">Bad Use Cases</a>).</p>
+    </div>
+  </div>
+
+  <h3>Beispiel: Rate Limit mit festem Fenster</h3>
+<pre><code><span class="cm"># höchstens 100 Anfragen pro Minute und API-Key</span>
+<span class="kw">INCR</span>   <span class="str">ratelimit:api-key-17:2026-11-27T10:41</span>     <span class="cm"># → 1, 2, 3 …</span>
+<span class="kw">EXPIRE</span> <span class="str">ratelimit:api-key-17:2026-11-27T10:41</span> <span class="val">60</span> <span class="val">NX</span>  <span class="cm"># TTL nur beim ersten Mal setzen</span>
+<span class="cm"># Ergebnis &gt; 100 → HTTP 429</span></code></pre>
+</section>
+
+<!-- ═══════════════════ 5. AUSFÜHRUNGSMODELL ═══════════════════ -->
+<section id="modell">
+  <h2><span class="num">5</span> Ausführungsmodell: ein Thread für alle Befehle</h2>
+
+  <div class="diagram" id="diag-thread"></div>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Warum das schnell ist</h3>
+      <ul>
+        <li>Befehle laufen nacheinander im Haupt-Thread. Jeder einzelne Befehl ist damit atomar, ohne Locks.</li>
+        <li>Seit Valkey 8 übernehmen I/O-Threads das Lesen, Parsen und Antworten. Der Haupt-Thread führt nur noch die Befehle aus.</li>
+        <li>Befehle mit Laufzeit O(1) oder O(log N) wie <code>GET</code>, <code>INCR</code> oder <code>ZADD</code> sind in Mikrosekunden erledigt.</li>
+      </ul>
+    </div>
+    <div class="card risk">
+      <h3>Was daraus folgt</h3>
+      <ul>
+        <li>Ein Befehl, der über viele Elemente läuft (<code>KEYS *</code>, <code>HGETALL</code> auf einem riesigen Hash), hält alle anderen Clients auf.</li>
+        <li>Lua-Skripte und Functions laufen ebenfalls am Stück. Lange Skripte blockieren genauso.</li>
+        <li>Für einen RDB-Snapshot forkt Valkey. Geänderte Speicherseiten werden dabei kopiert, das kostet zusätzlichen RAM.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 6. PERSISTENZ ═══════════════════ -->
+<section id="persistenz">
+  <h2><span class="num">6</span> Persistenz: RDB, AOF oder gar nicht</h2>
+
+  <table>
+    <thead><tr><th>Modus</th><th>Wie</th><th>Datenverlust bei Absturz</th><th>Passt für</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-disk">RDB</span></td><td>Periodischer Snapshot als <code>dump.rdb</code>, ausgelöst durch <code>save</code>-Regeln oder <code>BGSAVE</code></td><td>alles seit dem letzten Snapshot</td><td>Cache, Sessions, die sich neu anlegen lassen</td></tr>
+      <tr><td><span class="badge b-disk">AOF</span></td><td>Jeder Schreibbefehl wird an ein Log angehängt, <code>appendfsync everysec</code> als üblicher Kompromiss</td><td>etwa eine Sekunde</td><td>Daten, die nur schwer neu entstehen</td></tr>
+      <tr><td><span class="badge b-disk">RDB + AOF</span></td><td>beides parallel, beim Start hat AOF Vorrang</td><td>etwa eine Sekunde</td><td>wie AOF, mit schnellerem Snapshot fürs Backup</td></tr>
+      <tr><td><span class="badge b-client">keine</span></td><td><code>save ""</code> und <code>appendonly no</code></td><td>alles</td><td>reiner Cache</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card disk">
+    <h3>save-Regeln lesen</h3>
+    <p><code>save 3600 1 300 100 60 10000</code> sind drei Regeln: Snapshot nach 3600 s, wenn sich mindestens 1 Key
+       geändert hat, nach 300 s bei mindestens 100 Änderungen und nach 60 s bei mindestens 10.000 Änderungen. Bei
+       viel Schreiblast liegen also etwa 60 Sekunden zwischen zwei Snapshots, bei wenig Last bis zu einer Stunde.</p>
+  </div>
+
+  <div class="card risk">
+    <h3>Falle beim Restore</h3>
+    <p>Startet Valkey mit <code>appendonly yes</code> und findet ein AOF-Verzeichnis auf dem Volume, lädt es das AOF und
+       übergeht ein daneben liegendes <code>dump.rdb</code>. Wer Backups als RDB-Datei zurückspielt, muss das beim Restore
+       berücksichtigen oder bleibt bei reinem RDB.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 7. BETRIEB ═══════════════════ -->
+<section id="betrieb">
+  <h2><span class="num">7</span> Betrieb auf Kubernetes: ein schlankes Beispiel</h2>
+
+  <p>Für einen gemeinsamen Cache und Session-Store reicht oft eine einzelne Instanz als StatefulSet, ohne Operator. Das
+     folgende Setup läuft so auf k3s und kind.</p>
+
+  <div class="diagram" id="diag-k8s"></div>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Server</h3>
+      <ul>
+        <li>StatefulSet mit einer Replica, Passwort per <code>--requirepass</code> aus einem Secret</li>
+        <li>Headless Service, Microservices bekommen nur <code>VALKEY_URL</code></li>
+        <li><code>--maxmemory</code> und <code>--maxmemory-policy</code> fest gesetzt</li>
+        <li>Memory-Request = maxmemory + 64 Mi, Limit = 2 × maxmemory + 64 Mi als Puffer für den Fork</li>
+        <li>CPU-Request ohne CPU-Limit, damit Valkey nicht gedrosselt wird</li>
+        <li>Container als UID 999 ohne Root-Rechte, alle Capabilities entfernt</li>
+      </ul>
+    </div>
+    <div class="card backup">
+      <h3>Backup und Restore</h3>
+      <ul>
+        <li><code>valkey-cli --rdb</code> meldet sich wie eine Replica an und zieht einen konsistenten Snapshot über das Netz. Zugriff auf die PVC ist dafür nicht nötig.</li>
+        <li>Ein CronJob lädt den Snapshot mit <code>s5cmd</code> nach S3 und behält die letzten 7.</li>
+        <li>Restore-Test: PVC <code>data-&lt;name&gt;-0</code> vorab anlegen, per Job mit <code>dump.rdb</code> füllen, dann erst das StatefulSet erzeugen. Der Controller übernimmt die vorhandene PVC.</li>
+        <li>Snapshots sind Zeitpunkte. Ein Point-in-Time-Recovery wie bei PostgreSQL gibt es nicht.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Eviction-Policy wählen</h3>
+  <table>
+    <thead><tr><th>Policy</th><th>Verhalten bei vollem Speicher</th><th>Passt für</th></tr></thead>
+    <tbody>
+      <tr><td><code>noeviction</code></td><td>Schreibbefehle schlagen mit Fehler fehl (Default)</td><td>Daten, die nicht verschwinden dürfen</td></tr>
+      <tr><td><code>allkeys-lru</code> / <code>allkeys-lfu</code></td><td>verdrängt beliebige Keys, die lange nicht oder selten genutzt wurden</td><td>reiner Cache</td></tr>
+      <tr><td><code>volatile-lru</code> / <code>volatile-lfu</code></td><td>verdrängt nur Keys mit TTL</td><td>gemischte Nutzung: Cache-Keys mit TTL, wichtige Keys ohne</td></tr>
+      <tr><td><code>volatile-ttl</code></td><td>verdrängt zuerst Keys, die bald ablaufen</td><td>Caches mit unterschiedlich langen TTLs</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card risk">
+    <h3>Grenzen dieses Setups</h3>
+    <ul>
+      <li>Eine Instanz ohne Replica und ohne Sentinel: Fällt der Node aus, ist Valkey weg, bis Kubernetes den Pod neu startet.</li>
+      <li>Ohne AOF gehen bei einem Absturz die Änderungen seit dem letzten Snapshot verloren.</li>
+      <li>Geht das Passwort verloren, brauchen alle Microservices neue Zugangsdaten. Es gehört in einen Passwort-Manager.</li>
+    </ul>
+  </div>
+
+  <p class="callout">Welche Muster mit Valkey Ärger machen, steht auf der Seite
+     <a href="bad-case.html">Valkey Bad Use Cases</a>.</p>
+</section>
+
+</main>
+<script src="../shared/diagram-kit.js"></script>
+<script src="diagrams.js"></script>
+</body>
+</html>

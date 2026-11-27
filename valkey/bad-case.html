@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Valkey Bad Use Cases: wofür Valkey nicht taugt</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">Valkey</span>
+  <a href="index.html">← Grundlagen</a>
+  <a href="#daten">Datenhaltung</a>
+  <a href="#performance">Performance</a>
+  <a href="#messaging">Messaging</a>
+  <a href="#betrieb">Betrieb</a>
+  <a href="#uebersicht">Übersicht</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">Valkey · Antipatterns · Stand: November 2026</div>
+  <h1>Valkey Bad Use Cases</h1>
+  <p>Valkey ist schnell, weil alles im RAM liegt und ein einziger Thread die Befehle ausführt. Genau diese beiden
+     Eigenschaften machen manche Muster teuer oder gefährlich. Jede Karte nennt das Symptom, die Ursache und eine
+     bessere Lösung.</p>
+</div>
+
+<main>
+
+<div class="filter-bar" role="toolbar" aria-label="Kategorie filtern">
+  <button class="active" data-filter="alle">Alle</button>
+  <button data-filter="daten">Datenhaltung</button>
+  <button data-filter="performance">Performance</button>
+  <button data-filter="messaging">Messaging und Koordination</button>
+  <button data-filter="betrieb">Betrieb</button>
+</div>
+
+<!-- ═══════════════════ 1. DATENHALTUNG ═══════════════════ -->
+<section id="daten" data-cat="daten">
+  <h2><span class="num">1</span> Datenhaltung</h2>
+
+  <div class="card ap-card" id="ap-primary">
+    <div class="ap-head"><h3>Valkey als einzige Datenquelle</h3><span class="badge b-risk">Datenhaltung</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Nach einem Pod-Neustart fehlen Bestellungen, Warenkörbe oder Profile. Bei vollem Speicher verschwinden Keys, ohne dass jemand sie gelöscht hat.</dd>
+      <dt class="why">Ursache</dt><dd>Mit RDB gehen alle Änderungen seit dem letzten Snapshot verloren, mit AOF etwa eine Sekunde. Jede Eviction-Policy außer <code>noeviction</code> löscht Daten, sobald <code>maxmemory</code> erreicht ist. Transaktionen mit Rollback, Constraints und Abfragen über Felder gibt es nicht.</dd>
+      <dt class="fix">Besser</dt><dd>Eine Datenbank bleibt die Quelle der Wahrheit, Valkey sitzt als Cache davor. Was in Valkey liegt, muss sich aus einer anderen Quelle wiederherstellen lassen oder darf verloren gehen.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-sessions">
+    <div class="ap-head"><h3>Sessions und Cache in einer Instanz mit allkeys-lru</h3><span class="badge b-risk">Datenhaltung</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Nutzer werden zufällig ausgeloggt, meist dann, wenn viel los ist.</dd>
+      <dt class="why">Ursache</dt><dd><code>allkeys-lru</code> verdrängt beliebige Keys. Wenn der Cache wächst, trifft es auch Sessions, die gerade ein paar Minuten nicht benutzt wurden.</dd>
+      <dt class="fix">Besser</dt><dd>Sessions in eine eigene Instanz mit <code>noeviction</code> und passendem Speicher legen. Wer bei einer Instanz bleibt: <code>volatile-lru</code> und nur den Cache-Keys eine TTL geben. Dann muss man aber dafür sorgen, dass Keys ohne TTL nicht unbegrenzt wachsen.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-ttl">
+    <div class="ap-head"><h3>Keys ohne TTL</h3><span class="badge b-risk">Datenhaltung</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Der Speicher wächst über Wochen, bis <code>maxmemory</code> erreicht ist. Danach verdrängt Valkey Keys oder lehnt mit <code>noeviction</code> jeden Schreibbefehl mit <code>OOM command not allowed</code> ab.</dd>
+      <dt class="why">Ursache</dt><dd>Cache-Einträge, Idempotenz-Keys und temporäre Daten werden ohne Ablaufzeit geschrieben und nie aufgeräumt.</dd>
+      <dt class="fix">Besser</dt><dd>Jeder Cache-Key bekommt eine TTL, am einfachsten direkt mit <code>SET … EX</code>. <code>INFO keyspace</code> zeigt, wie viele Keys eine TTL haben. Seit Valkey 9 lassen sich auch einzelne Hash-Felder ablaufen lassen.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-queries">
+    <div class="ap-head"><h3>Abfragen, Joins und Reporting</h3><span class="badge b-risk">Datenhaltung</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Für „alle Bestellungen eines Kunden im Oktober“ pflegt das Team von Hand Index-Sets, die bei jedem Fehler auseinanderlaufen.</dd>
+      <dt class="why">Ursache</dt><dd>Valkey findet Werte nur über den Key. Sekundärindizes, Joins und Aggregationen muss die Anwendung selbst bauen und konsistent halten.</dd>
+      <dt class="fix">Besser</dt><dd>Abfragen gehören in eine Datenbank oder eine Suchmaschine. Valkey kann deren Ergebnisse cachen. Das Modul für Suche hilft bei einfachen Fällen, ersetzt aber keine relationale Datenbank.</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ═══════════════════ 2. PERFORMANCE ═══════════════════ -->
+<section id="performance" data-cat="performance">
+  <h2><span class="num">2</span> Performance</h2>
+
+  <div class="card ap-card" id="ap-keys">
+    <div class="ap-head"><h3>KEYS * und andere O(N)-Befehle in Produktion</h3><span class="badge b-risk">Performance</span></div>
+    <div class="diagram" id="diag-keys"></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Für kurze Zeit laufen alle Clients in Timeouts. Liveness-Probes schlagen fehl, Kubernetes startet den Pod neu.</dd>
+      <dt class="why">Ursache</dt><dd>Der Haupt-Thread führt einen Befehl nach dem anderen aus. <code>KEYS</code> läuft über alle Keys der Instanz. Dasselbe gilt für <code>HGETALL</code>, <code>SMEMBERS</code> oder <code>LRANGE 0 -1</code> auf sehr großen Strukturen und für ein synchrones <code>FLUSHALL</code>.</dd>
+      <dt class="fix">Besser</dt><dd><code>SCAN</code>, <code>HSCAN</code> und <code>SSCAN</code> liefern Ergebnisse in kleinen Portionen. Wer regelmäßig „alle Keys von X“ braucht, legt ein Set als Index an. <code>KEYS</code> lässt sich per ACL für Anwendungs-User sperren.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-bigkeys">
+    <div class="ap-head"><h3>Große Keys</h3><span class="badge b-risk">Performance</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Einzelne Anfragen dauern lange, das Netzwerk ist ausgelastet, und das Löschen eines Keys friert die Instanz kurz ein.</dd>
+      <dt class="why">Ursache</dt><dd>Ein String mit mehreren MB oder ein Hash mit Millionen Feldern muss bei jedem Zugriff komplett übertragen oder verarbeitet werden. <code>DEL</code> gibt den Speicher im Haupt-Thread frei.</dd>
+      <dt class="fix">Besser</dt><dd>Große Objekte aufteilen, etwa ein Hash pro Kunde statt eines Hashes für alle. Zum Löschen <code>UNLINK</code> nehmen, das den Speicher im Hintergrund freigibt. <code>valkey-cli --bigkeys</code> findet die Kandidaten.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-hotkeys">
+    <div class="ap-head"><h3>Hot Keys</h3><span class="badge b-risk">Performance</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Eine Instanz oder im Cluster ein einzelner Shard ist am Limit, während die anderen kaum Last haben.</dd>
+      <dt class="why">Ursache</dt><dd>Fast alle Anfragen treffen denselben Key, zum Beispiel eine globale Konfiguration oder einen Zähler für die Startseite. Ein Key liegt immer auf genau einem Shard, mehr Shards helfen also nicht.</dd>
+      <dt class="fix">Besser</dt><dd>Selten geänderte Werte zusätzlich im Speicher des Service cachen, für wenige Sekunden. Zähler auf mehrere Keys verteilen (<code>counter:{1..8}</code>) und beim Lesen addieren. <code>valkey-cli --hotkeys</code> setzt eine LFU-Policy voraus.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-lua">
+    <div class="ap-head"><h3>Lange Lua-Skripte und Functions</h3><span class="badge b-risk">Performance</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Wie bei <code>KEYS</code> warten alle Clients. Nach Ablauf von <code>busy-reply-threshold</code> (Default 5 s) antwortet Valkey allen anderen mit <code>BUSY</code>.</dd>
+      <dt class="why">Ursache</dt><dd>Ein Skript läuft atomar am Stück. Schleifen über viele Keys oder Geschäftslogik im Skript blockieren den Haupt-Thread.</dd>
+      <dt class="fix">Besser</dt><dd>Skripte kurz halten und nur für das einsetzen, was atomar sein muss, etwa „prüfen und setzen“. Längere Arbeit in der Anwendung erledigen und Befehle per Pipelining bündeln.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-stampede">
+    <div class="ap-head"><h3>Cache Stampede</h3><span class="badge b-risk">Performance</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Zu einer festen Uhrzeit oder kurz nach einem Deployment bricht die Datenbank unter Last zusammen, obwohl der Cache läuft.</dd>
+      <dt class="why">Ursache</dt><dd>Viele Keys wurden gleichzeitig mit derselben TTL geschrieben und laufen gleichzeitig ab. Oder ein beliebter Key läuft ab und hunderte Anfragen laden ihn parallel aus der Datenbank nach.</dd>
+      <dt class="fix">Besser</dt><dd>Zufälligen Anteil zur TTL addieren, etwa 300 s ± 10 %. Beim Nachladen eine kurze Sperre per <code>SET … NX</code> setzen, damit nur eine Anfrage lädt und die anderen kurz warten oder den alten Wert bekommen. Beliebte Keys vor Ablauf im Hintergrund erneuern.</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ═══════════════════ 3. MESSAGING ═══════════════════ -->
+<section id="messaging" data-cat="messaging">
+  <h2><span class="num">3</span> Messaging und Koordination</h2>
+
+  <div class="card ap-card" id="ap-pubsub">
+    <div class="ap-head"><h3>Pub/Sub als zuverlässige Queue</h3><span class="badge b-risk">Messaging</span></div>
+    <div class="diagram" id="diag-pubsub"></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Nach einem Deployment fehlen Ereignisse, etwa eine Bestellbestätigung oder ein Cache-Invalidierungs-Signal.</dd>
+      <dt class="why">Ursache</dt><dd>Pub/Sub stellt nur an Subscriber zu, die in diesem Moment verbunden sind. Es gibt keinen Puffer, keine Bestätigung und keine Wiederholung. Ein langsamer Subscriber wird bei vollem Ausgabepuffer getrennt.</dd>
+      <dt class="fix">Besser</dt><dd>Streams mit Consumer Groups: Nachrichten bleiben gespeichert, bis sie per <code>XACK</code> bestätigt sind, und unbestätigte lassen sich mit <code>XAUTOCLAIM</code> neu verteilen. Pub/Sub passt für Signale, deren Verlust egal ist, etwa Live-Updates im Browser.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-streams">
+    <div class="ap-head"><h3>Streams als Ersatz für Kafka</h3><span class="badge b-risk">Messaging</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Der Speicher läuft voll, weil Ereignisse über Tage aufbewahrt werden sollen. Nach einem Absturz fehlen Ereignisse, die schon bestätigt beim Producer angekommen waren.</dd>
+      <dt class="why">Ursache</dt><dd>Ein Stream liegt komplett im RAM einer Instanz. Retention über Tage, Replay großer Datenmengen und Partitionierung über viele Broker sind nicht vorgesehen. Die Dauerhaftigkeit hängt an RDB oder AOF.</dd>
+      <dt class="fix">Besser</dt><dd>Streams für kurze Arbeitswarteschlangen mit begrenzter Länge nutzen (<code>XADD … MAXLEN ~ 100000</code>). Für Event-Logs mit langer Aufbewahrung oder hohem Durchsatz Kafka oder RabbitMQ Streams einsetzen.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-locks">
+    <div class="ap-head"><h3>Verteilte Sperren, an denen Korrektheit hängt</h3><span class="badge b-risk">Koordination</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Zwei Pods buchen dieselbe Zahlung oder überschreiben gegenseitig einen Datensatz, obwohl beide „die Sperre hatten“.</dd>
+      <dt class="why">Ursache</dt><dd>Eine Sperre mit Ablaufzeit kann auslaufen, während ihr Halter in einer GC-Pause hängt. Nach einem Neustart ohne Persistenz ist sie ganz weg. Martin Kleppmann hat 2016 beschrieben, warum auch Redlock über mehrere Instanzen dieses Problem nicht löst.</dd>
+      <dt class="fix">Besser</dt><dd>Für Effizienz (doppelte Arbeit vermeiden) reicht <code>SET … NX PX</code>. Wenn Korrektheit daran hängt: Fencing-Tokens, die das Zielsystem prüft, oder Sperren in der Datenbank selbst, etwa <code>SELECT … FOR UPDATE</code> oder Advisory Locks.</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ═══════════════════ 4. BETRIEB ═══════════════════ -->
+<section id="betrieb" data-cat="betrieb">
+  <h2><span class="num">4</span> Betrieb</h2>
+
+  <div class="card ap-card" id="ap-shared">
+    <div class="ap-head"><h3>Eine Instanz für alle Teams, getrennt nur über DB-Nummern</h3><span class="badge b-risk">Betrieb</span></div>
+    <div class="diagram" id="diag-shared"></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Der Cache von Team A verdrängt die Sessions von Team B. Ein <code>FLUSHALL</code> in einem Test-Skript leert alle Datenbanken. Langsame Befehle eines Teams bremsen alle.</dd>
+      <dt class="why">Ursache</dt><dd>DB-Nummern teilen sich Speicher, Thread und Passwort. Mit dem gemeinsamen Passwort darf jeder Client jede Datenbank lesen und leeren.</dd>
+      <dt class="fix">Besser</dt><dd>Instanzen nach Zweck trennen, mindestens Cache und Sessions. Innerhalb einer Instanz ACL-User pro Service anlegen, die nur ihr Key-Präfix sehen (<code>~team-a:*</code>) und keine gefährlichen Befehle dürfen (<code>-@dangerous</code>).</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-fork">
+    <div class="ap-head"><h3>Memory-Limit ohne Puffer für den Fork</h3><span class="badge b-risk">Betrieb</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Der Pod wird nachts mit <code>OOMKilled</code> beendet, oft genau zur Backup-Zeit.</dd>
+      <dt class="why">Ursache</dt><dd>Für einen RDB-Snapshot forkt Valkey. Das gilt auch, wenn ein Backup-Job per <code>valkey-cli --rdb</code> einen Snapshot anfordert. Jede Seite, die während des Schreibens geändert wird, existiert danach doppelt. Steht das Kubernetes-Limit knapp über <code>maxmemory</code>, reicht das nicht.</dd>
+      <dt class="fix">Besser</dt><dd>Limit mit Puffer setzen, im Beispiel-Setup 2 × maxmemory + 64 Mi. <code>INFO persistence</code> zeigt in <code>current_cow_size</code>, wie viel kopiert wurde. Transparent Huge Pages auf dem Node abschalten, sonst wird pro Änderung deutlich mehr kopiert.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-auth">
+    <div class="ap-head"><h3>Offen im Cluster ohne Authentifizierung</h3><span class="badge b-risk">Betrieb</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Jeder Pod im Cluster kann Daten lesen, löschen oder per <code>CONFIG SET</code> die Konfiguration ändern.</dd>
+      <dt class="why">Ursache</dt><dd>Ohne <code>requirepass</code> oder ACLs nimmt Valkey jede Verbindung an. Sessions enthalten oft personenbezogene Daten oder Tokens.</dd>
+      <dt class="fix">Besser</dt><dd>Passwort oder ACL-User setzen, Zugriff per NetworkPolicy auf die Namespaces der Clients beschränken. Im Service Mesh übernimmt mTLS die Verschlüsselung, sonst TLS in Valkey aktivieren.</dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="ap-ha">
+    <div class="ap-head"><h3>Eine Instanz für Daten, die immer da sein müssen</h3><span class="badge b-risk">Betrieb</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Beim Node-Wechsel oder Kernel-Update steht der Login für alle Nutzer still.</dd>
+      <dt class="why">Ursache</dt><dd>Ohne Replica gibt es kein Failover. Kubernetes startet den Pod neu, die PVC muss erst umziehen, und der Datensatz wird aus <code>dump.rdb</code> geladen.</dd>
+      <dt class="fix">Besser</dt><dd>Anwendung so bauen, dass sie ohne Valkey weiterläuft, nur langsamer. Wenn das nicht geht: Replica mit Sentinel oder Cluster-Modus und das zusätzliche Betriebswissen einplanen.</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ═══════════════════ 5. ÜBERSICHT ═══════════════════ -->
+<section id="uebersicht">
+  <h2><span class="num">5</span> Übersicht</h2>
+
+  <table>
+    <thead><tr><th>Bad Use Case</th><th>Stattdessen</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#ap-primary">Valkey als einzige Datenquelle</a></td><td>Datenbank als Quelle, Valkey als Cache</td></tr>
+      <tr><td><a href="#ap-sessions">Sessions mit allkeys-lru</a></td><td>eigene Instanz mit <code>noeviction</code> oder <code>volatile-lru</code></td></tr>
+      <tr><td><a href="#ap-ttl">Keys ohne TTL</a></td><td><code>SET … EX</code> für jeden Cache-Key</td></tr>
+      <tr><td><a href="#ap-queries">Abfragen und Reporting</a></td><td>Datenbank oder Suchmaschine</td></tr>
+      <tr><td><a href="#ap-keys">KEYS * in Produktion</a></td><td><code>SCAN</code> oder ein Set als Index</td></tr>
+      <tr><td><a href="#ap-bigkeys">Große Keys</a></td><td>aufteilen, <code>UNLINK</code></td></tr>
+      <tr><td><a href="#ap-hotkeys">Hot Keys</a></td><td>lokaler Cache, Zähler verteilen</td></tr>
+      <tr><td><a href="#ap-lua">Lange Lua-Skripte</a></td><td>kurze Skripte, Pipelining</td></tr>
+      <tr><td><a href="#ap-stampede">Cache Stampede</a></td><td>TTL mit Zufallsanteil, Sperre beim Nachladen</td></tr>
+      <tr><td><a href="#ap-pubsub">Pub/Sub als Queue</a></td><td>Streams mit Consumer Groups</td></tr>
+      <tr><td><a href="#ap-streams">Streams statt Kafka</a></td><td>Kafka oder RabbitMQ Streams</td></tr>
+      <tr><td><a href="#ap-locks">Sperren für Korrektheit</a></td><td>Fencing-Tokens, Sperren in der Datenbank</td></tr>
+      <tr><td><a href="#ap-shared">Eine Instanz für alle</a></td><td>Instanzen nach Zweck, ACL pro Service</td></tr>
+      <tr><td><a href="#ap-fork">Limit ohne Fork-Puffer</a></td><td>Limit etwa 2 × maxmemory</td></tr>
+      <tr><td><a href="#ap-auth">Ohne Authentifizierung</a></td><td>ACL, NetworkPolicy, mTLS oder TLS</td></tr>
+      <tr><td><a href="#ap-ha">Eine Instanz für Pflichtdaten</a></td><td>Anwendung ohne Valkey lauffähig, sonst Sentinel</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+<script src="../shared/diagram-kit.js"></script>
+<script src="diagrams.js"></script>
+<script>
+  // Kategorie-Filter: blendet ganze Abschnitte aus, die Übersicht bleibt immer sichtbar
+  (function () {
+    const buttons = document.querySelectorAll('.filter-bar button');
+    const sections = document.querySelectorAll('section[data-cat]');
+    buttons.forEach(b => b.addEventListener('click', () => {
+      const f = b.dataset.filter;
+      buttons.forEach(o => o.classList.toggle('active', o === b));
+      sections.forEach(s => { s.hidden = f !== 'alle' && s.dataset.cat !== f; });
+    }));
+  })();
+</script>
+</body>
+</html>

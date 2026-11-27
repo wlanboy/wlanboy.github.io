@@ -25,7 +25,9 @@
   <div class="tag">Serverless · Kubernetes · CloudEvents</div>
   <h1>Wie Knative Requests und Events<br> durch den Cluster lenkt</h1>
   <p>Ein Rundgang durch Serving und Eventing: vom externen HTTP-Request über Scale-to-Zero
-     bis zum CloudEvent, das an ein externes System wie RabbitMQ zugestellt wird.</p>
+     bis zum CloudEvent, das an ein externes System zugestellt wird.</p>
+  <p>Knative ist seit Oktober 2025 ein CNCF-Graduated-Projekt. Ab Knative 1.24 ist Kubernetes 1.35 Voraussetzung.<br>
+     Stand: November 2026</p>
 </div>
 
 <main>
@@ -55,8 +57,8 @@
     </div>
     <div class="card data">
       <h3>Gemeinsames Fundament</h3>
-      <p>Beide Projekte laufen auf normalen Kubernetes-Objekten (Deployment, Pod, Service) und teilen sich
-      die Ingress-Implementierung am Mesh-Rand.</p>
+      <p>Beide Projekte laufen auf normalen Kubernetes-Objekten (Deployment, Pod, Service). Serving bringt
+      eine eigene Ingress-Schicht mit, der Broker hat einen eigenen HTTP-Eingang.</p>
     </div>
   </div>
 
@@ -110,7 +112,8 @@
     <h3>Was macht die Networking Layer?</h3>
     <p>
       Analog zum Istio Ingress Gateway: ein eigenständiges Envoy-Deployment am <strong>Cluster-Rand</strong>
-      (Standardimplementierung <strong>Kourier</strong>, austauschbar gegen Istio- oder Contour-Ingress).
+      (Standardimplementierung <strong>Kourier</strong>, austauschbar gegen Istio, Contour oder eine
+      Gateway-API-Implementierung über <code>net-gateway-api</code>, die laut Knative noch Beta ist).
       Es terminiert externen Traffic (TLS), liest den <strong>Host-Header</strong>
       (z.B. <code>shop-frontend.default.example.com</code>) und leitet an die passende <code>Route</code> weiter.
     </p>
@@ -154,7 +157,8 @@
       <h3>Autoscaler (KPA) &amp; Activator</h3>
       <p>Der Autoscaler skaliert Pods anhand der gemeldeten Concurrency, auch auf <strong>0</strong>. Fällt die
       Pod-Zahl auf 0, übernimmt der <strong>Activator</strong> als Platzhalter: er nimmt Requests entgegen, puffert
-      sie und stößt das Hochskalieren an.</p>
+      sie und stößt das Hochskalieren an. Seit Knative 1.22 skaliert der Autoscaler über die
+      <code>/scale</code>-Subresource. Laut Knative verkürzt das den Cold Start um etwa 400–500 ms.</p>
     </div>
   </div>
 
@@ -165,7 +169,7 @@
     <li><strong>Cold Path (0 Pods):</strong> Ingress → Route leitet an den <strong>Activator</strong>, da keine gesunden Endpoints existieren.</li>
     <li>Activator puffert den Request und signalisiert dem Autoscaler Bedarf &gt; 0.</li>
     <li>Autoscaler skaliert das Deployment der Revision von 0 auf 1+ Pods hoch.</li>
-    <li>Sobald ein Pod (queue-proxy + user-container) bereit ist, leitet der Activator den gepufferten Request dorthin weiter und tritt danach wieder aus dem Datenpfad zurück.</li>
+    <li>Sobald ein Pod (queue-proxy + user-container) bereit ist, leitet der Activator den gepufferten Request dorthin weiter. Ob er danach aus dem Datenpfad zurücktritt, steuert <code>target-burst-capacity</code> (Standard 200): Bei wenigen Pods bleibt er drin und fängt Lastspitzen ab.</li>
   </ol>
 </section>
 
@@ -191,8 +195,9 @@
     <div class="card data">
       <h3>Channel und Subscription: das Fundament unter dem Broker</h3>
       <p>Der Broker ist keine eigene Event-Pipeline. Je nach Installation baut er auf einem
-      <strong>Channel</strong> auf, zum Beispiel <code>InMemoryChannel</code> für Tests oder
-      <code>KafkaChannel</code> für den produktiven Betrieb. Der Channel puffert CloudEvents und verteilt sie an
+      <strong>Channel</strong> auf, zum Beispiel <code>InMemoryChannel</code> für Tests. Produktiv kommt meist
+      ein eigener Broker-Typ zum Einsatz, etwa der Kafka Broker, der keinen Channel braucht. Seit Knative 1.22
+      gibt es außerdem einen nativen NATS-Broker, noch als Alpha. Der Channel puffert CloudEvents und verteilt sie an
       <strong>Subscriptions</strong>, dem Low-Level-Gegenstück zum Trigger. Broker und Trigger sind die
       komfortable Schicht darüber. Wer volle Kontrolle über Fan-out und Reply-Routing braucht, arbeitet direkt
       mit Channel und Subscription.</p>
@@ -203,7 +208,8 @@
       <code>delivery</code>-Policy von Trigger oder Broker. Sie regelt die Anzahl der Retries und den Backoff,
       linear oder exponentiell. Sind die Retries erschöpft, landet das Event im konfigurierten
       <strong>Dead Letter Sink</strong> statt verloren zu gehen. Ohne Dead Letter Sink wird es nach dem letzten
-      Retry verworfen.</p>
+      Retry verworfen. Seit Knative 1.24 lässt sich das exponentielle Backoff mit <code>backoffMax</code>
+      deckeln (Alpha, Feature-Flag <code>delivery-backoff-max</code>).</p>
     </div>
   </div>
 
@@ -251,12 +257,15 @@
       <h3>Source: Events von außen rein</h3>
       <p>Eine <code>Source</code> (z.B. <code>PingSource</code>, <code>ApiServerSource</code> oder eine
       <code>RabbitmqSource</code>) holt Events von einem externen System ab und wandelt sie in CloudEvents um,
-      bevor sie an einen Broker gesendet werden.</p>
+      bevor sie an einen Broker gesendet werden. Für viele Systeme gibt es fertige Adapter als
+      <code>IntegrationSource</code>/<code>IntegrationSink</code> auf Basis von Apache-Camel-Kamelets.</p>
     </div>
     <div class="card policy">
       <h3>Sink: Events nach außen raus</h3>
       <p>Ein Sink ist frei wählbar: Knative Service, Channel, Broker, oder direkt eine <strong>externe URI</strong>
-      (z.B. ein Partner-Webhook oder ein externes RabbitMQ). Ein eigenes Egress-Gateway-Konzept kennt Knative
+      (z.B. ein Partner-Webhook). Der Sink muss CloudEvents per HTTP annehmen. Ein RabbitMQ braucht davor eine
+      HTTP-Bridge. Für Batch-Arbeit gibt es <code>JobSink</code>, das pro Event einen Kubernetes-Job startet,
+      für die Umformung unterwegs <code>EventTransform</code>. Ein eigenes Egress-Gateway-Konzept kennt Knative
       dabei nicht: Netzwerkzugriff nach außen wird von der Plattform geregelt (z.B. NetworkPolicy, oder falls
       Istio parallel installiert ist, dessen Egress Gateway).</p>
     </div>
@@ -271,15 +280,20 @@
 <span class="kw">metadata</span>:
   <span class="key">name</span>: <span class="str">external-rabbitmq-source</span>
 <span class="kw">spec</span>:
-  <span class="key">rabbitmqClusterQueueName</span>: <span class="str">orders-queue</span>
-  <span class="key">rabbitmqClusterHostAndPort</span>: <span class="str">rabbitmq.partner.example.com:5671</span>
+  <span class="key">rabbitmqClusterReference</span>:
+    <span class="key">connectionSecret</span>:          <span class="cm"># externer RabbitMQ; "name" nur für Cluster Operator im selben Cluster</span>
+      <span class="key">name</span>: <span class="str">partner-rabbitmq-credentials</span>
+  <span class="key">rabbitmqResourcesConfig</span>:
+    <span class="key">queueName</span>: <span class="str">orders-queue</span>
+    <span class="key">exchangeName</span>: <span class="str">orders</span>
+    <span class="key">parallelism</span>: <span class="val">10</span>
   <span class="key">sink</span>:
     <span class="key">ref</span>:
       <span class="key">apiVersion</span>: eventing.knative.dev/v1
       <span class="key">kind</span>: Broker
       <span class="key">name</span>: <span class="str">default</span>
 ---
-<span class="cm"># Externe Senke: gefilterte Events direkt an eine externe URI zustellen</span>
+<span class="cm"># Externe Senke: gefilterte Events per HTTP POST an eine externe URI zustellen</span>
 <span class="kw">apiVersion</span>: eventing.knative.dev/v1
 <span class="kw">kind</span>: Trigger
 <span class="kw">metadata</span>:
@@ -290,7 +304,7 @@
     <span class="key">attributes</span>:
       <span class="key">type</span>: <span class="str">com.example.order.shipped</span>
   <span class="key">subscriber</span>:
-    <span class="key">uri</span>: <span class="str">https://rabbitmq.partner.example.com/publish</span></code></pre>
+    <span class="key">uri</span>: <span class="str">https://bridge.partner.example.com/orders</span>  <span class="cm"># HTTP-Bridge vor dem Partner-RabbitMQ</span></code></pre>
 </section>
 
 <!-- ═══════════════════ 8. GESAMTÜBERBLICK ═══════════════════ -->
@@ -300,7 +314,7 @@
   <p>
     Alle Bausteine zusammen: ein externer User ruft über die Ingress-Layer einen Knative Service auf,
     der aus dem Stand hochskaliert (Scale-to-Zero) und dabei ein CloudEvent auslöst, das über Broker und
-    Trigger gefiltert und an ein externes RabbitMQ zugestellt wird.
+    Trigger gefiltert und an ein externes System zugestellt wird, hier eine HTTP-Bridge vor einem RabbitMQ.
   </p>
 
   <div class="diagram" id="diag-8"></div>
@@ -311,13 +325,13 @@
       <tr><th>Komponente</th><th>Typ</th><th>Zuständigkeit</th><th>Resource</th></tr>
     </thead>
     <tbody>
-      <tr><td><span class="badge b-ingress">Ingress / Networking</span></td><td>Envoy (Kourier/Istio, dediziert)</td><td>Empfang &amp; TLS-Termination von externem Traffic</td><td>net-* Implementierung</td></tr>
+      <tr><td><span class="badge b-ingress">Ingress / Networking</span></td><td>Envoy (Kourier / Istio / Contour / Gateway API)</td><td>Empfang &amp; TLS-Termination von externem Traffic</td><td>net-* Implementierung</td></tr>
       <tr><td><span class="badge b-routing">Route</span></td><td>Konfiguration (Teil von ksvc)</td><td>Hostname → Revision(s), Traffic-Splitting</td><td><code>Route</code></td></tr>
       <tr><td><span class="badge b-policy">Configuration</span></td><td>Konfiguration (Teil von ksvc)</td><td>Gewünschter Zustand, erzeugt neue Revision bei Änderung</td><td><code>Configuration</code></td></tr>
       <tr><td><span class="badge b-data">Revision</span></td><td>Kubernetes-Objekt (unveränderlich)</td><td>Snapshot aus Code+Config, eigenes Deployment/Pods</td><td><code>Revision</code></td></tr>
       <tr><td><span class="badge b-security">queue-proxy / Activator</span></td><td>Sidecar / Cluster-Komponente</td><td>Concurrency-Messung, Scale-to-Zero-Pufferung</td><td>automatische Injection</td></tr>
       <tr><td><span class="badge b-routing">Broker / Trigger</span></td><td>Konfiguration + Backing-Channel</td><td>Zentraler Event-Eingang, Filter + Sink je Abonnement, Retry + Dead Letter Sink bei Zustellfehlern</td><td><code>Broker</code> / <code>Trigger</code></td></tr>
-      <tr><td><span class="badge b-external">Source / Sink</span></td><td>Konfiguration</td><td>Events von außen rein (Source) / nach außen raus (Sink-URI)</td><td>z.B. <code>RabbitmqSource</code></td></tr>
+      <tr><td><span class="badge b-external">Source / Sink</span></td><td>Konfiguration</td><td>Events von außen rein (Source) / nach außen raus (Sink-URI, nur HTTP)</td><td>z.B. <code>RabbitmqSource</code>, <code>IntegrationSink</code></td></tr>
     </tbody>
   </table>
 </section>

@@ -24,7 +24,7 @@
     bx(s, 620, 130, 130, 46, 'Sink', null, C.data);
 
     s.appendChild(rr(30, 235, 740, 44, C.surf2, C.line, 8));
-    s.appendChild(tx(400, 257, 'Kubernetes + Envoy-basierte Networking-Layer (Kourier / Istio / Contour)', C.dim, 10.5, 'middle', false, true));
+    s.appendChild(tx(400, 257, 'Kubernetes + Envoy-basierte Networking-Layer (Kourier / Istio / Contour / Gateway API)', C.dim, 10.5, 'middle', false, true));
     ln(s, 200, 190, 200, 235, C.dim, 1, '3 3');
     ln(s, 600, 190, 600, 235, C.dim, 1, '3 3');
 
@@ -255,9 +255,9 @@
     pill(s, 935, 205, '5', C.external, '#fff');
 
     grp(s, 960, 190, 115, 70, '', C.external, '6 4');
-    bx(s, 970, 200, 95, 50, 'RabbitMQ', 'extern', C.external);
+    bx(s, 970, 200, 95, 50, 'HTTP-Bridge', 'vor RabbitMQ', C.external);
 
-    s.appendChild(tx(540, 300, '1 Ingress-Termination · 2 Route-Matching · 3 Pod (Cold Start bei Bedarf) emittiert CloudEvent · 4 Broker/Trigger filtert · 5 Sink: externes RabbitMQ', C.dim, 9.5, 'middle', false, true));
+    s.appendChild(tx(540, 300, '1 Ingress-Termination · 2 Route-Matching · 3 Pod (Cold Start bei Bedarf) emittiert CloudEvent · 4 Broker/Trigger filtert · 5 Sink: HTTP-Bridge vor externem RabbitMQ', C.dim, 9.5, 'middle', false, true));
 
     cont.innerHTML = '';
     cont.appendChild(s);

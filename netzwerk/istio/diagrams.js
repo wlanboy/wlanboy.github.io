@@ -21,19 +21,18 @@
     arp(s, 'M 280 208 H 210', M.g, C.data);
     s.appendChild(tx(245, 222, 'in', C.dim, 8.5, 'middle'));
 
-    ar(s, 20, 185, 60, 185, M.b, C.security);
-    s.appendChild(tx(15, 165, 'externer / interner', C.dim, 8.5, 'end'));
-    s.appendChild(tx(15, 178, 'Traffic (inbound)', C.dim, 8.5, 'end'));
-    ar(s, 410, 185, 460, 185, M.g, C.data);
-    s.appendChild(tx(465, 178, 'ausgehender', C.dim, 8.5, 'start'));
-    s.appendChild(tx(465, 191, 'Traffic (outbound)', C.dim, 8.5, 'start'));
+    // Jeder Traffic von und nach außen läuft über den Sidecar, nie direkt zur App
+    ar(s, 410, 165, 480, 165, M.g, C.data);
+    s.appendChild(tx(488, 165, 'ausgehender Traffic (outbound)', C.dim, 8.5, 'start'));
+    ar(s, 480, 205, 410, 205, M.b, C.security);
+    s.appendChild(tx(488, 205, 'eingehender Traffic (inbound)', C.dim, 8.5, 'start'));
 
-    s.appendChild(tx(245, 130, 'iptables NAT: Port 15006 (in) / 15001 (out)', C.dim, 9, 'middle', false, true));
+    s.appendChild(tx(230, 130, 'iptables NAT: Port 15006 (in) / 15001 (out)', C.dim, 9, 'middle', false, true));
 
     bx(s, 490, 20, 190, 56, 'istiod', 'Control Plane', C.routing);
     arp(s, 'M 490 60 C 420 60, 400 100, 345 150', M.p, C.routing, '4 3');
-    s.appendChild(tx(470, 100, 'xDS Config +', C.routing, 9, 'middle', false, true));
-    s.appendChild(tx(470, 113, 'mTLS-Zertifikate (gRPC)', C.routing, 9, 'middle', false, true));
+    s.appendChild(tx(500, 98, 'xDS Config +', C.routing, 9, 'start', false, true));
+    s.appendChild(tx(500, 111, 'mTLS-Zertifikate (gRPC)', C.routing, 9, 'start', false, true));
 
     cont.innerHTML = '';
     cont.appendChild(s);
@@ -82,16 +81,21 @@
 
     bx(s, 190, 76, 200, 96, 'VirtualService', 'match → route', C.routing);
 
-    arp(s, 'M 390 100 H 440 V 40', M.g, C.data);
-    s.appendChild(tx(430, 60, 'match: header', C.data, 9, 'end', false, true));
-    bx(s, 440, 14, 160, 52, 'Subset v2', 'x-canary=true → 100%', C.data);
+    // Header-Match: eigener Strang nach oben
+    arp(s, 'M 390 100 H 420 V 40 H 520', M.g, C.data);
+    s.appendChild(tx(470, 31, 'match: header', C.data, 9, 'middle', false, true));
+    bx(s, 520, 14, 170, 52, 'Subset v2', 'x-canary=true → 100%', C.data);
 
-    arp(s, 'M 390 142 H 440 V 130', M.y, C.policy);
-    s.appendChild(tx(430, 148, 'default: 90 / 10', C.policy, 9, 'end', false, true));
-    bx(s, 440, 104, 160, 46, 'Subset v1', 'weight 90%', C.policy);
-    bx(s, 440, 168, 160, 46, 'Subset v2', 'weight 10%', C.data);
+    // Default-Route: ein Strang, der sich auf v1 und v2 aufteilt
+    arp(s, 'M 390 150 H 420 V 127 H 520', M.y, C.policy);
+    arp(s, 'M 420 150 V 191 H 520', M.g, C.data);
+    s.appendChild(tx(470, 118, '90 %', C.policy, 9, 'middle', true, true));
+    s.appendChild(tx(470, 182, '10 %', C.data, 9, 'middle', true, true));
+    s.appendChild(tx(414, 186, 'default', C.policy, 9, 'end', false, true));
+    bx(s, 520, 104, 170, 46, 'Subset v1', 'weight 90', C.policy);
+    bx(s, 520, 168, 170, 46, 'Subset v2', 'weight 10', C.data);
 
-    s.appendChild(tx(600, 235, 'Subset-Namen werden über DestinationRule aufgelöst →', C.dim, 9.5, 'middle', false, true));
+    s.appendChild(tx(745, 240, 'Subset-Namen löst die DestinationRule auf →', C.dim, 9.5, 'end', false, true));
 
     cont.innerHTML = '';
     cont.appendChild(s);
@@ -217,46 +221,47 @@
 
   // ── d8: Gesamtüberblick ───────────────────────────────────────────
   function d8(cont) {
-    const W = 1080, H = 340;
+    const W = 1080, H = 290;
     const s = mksvg(W, H);
     const [d, M] = mkm({ i: C.ingress, r: C.routing, g: C.data, b: C.security, y: C.policy, e: C.external });
     s.appendChild(d);
     frame(s, W, H);
 
+    // Hauptpfad komplett auf y = 173, Services nur als DNS/VIP darüber (kein Hop)
     bx(s, 10, 148, 90, 50, 'User', null, C.dim);
     ar(s, 100, 173, 148, 173, M.i, C.ingress);
     pill(s, 124, 158, '1', C.ingress, '#fff');
 
     bx(s, 148, 128, 130, 90, 'Ingress GW', 'TLS + Route', C.ingress);
-    ar(s, 278, 173, 320, 173, M.r, C.routing);
+    ar(s, 278, 173, 340, 173, M.r, C.routing);
     pill(s, 299, 158, '2', C.routing, '#fff');
 
-    grp(s, 320, 60, 220, 220, 'MICROSERVICE A', C.data);
-    bx(s, 340, 100, 80, 56, 'Service A', null, C.data);
-    bx(s, 340, 190, 170, 60, 'App A', 'Sidecar A', C.security);
-    arp(s, 'M 380 156 V 190', M.g, C.data);
-    arp(s, 'M 320 128 H 340', M.g, C.data, '3 3');
+    grp(s, 320, 60, 220, 165, 'MICROSERVICE A', C.data);
+    bx(s, 340, 86, 170, 36, 'Service A', null, C.data, '4 3');
+    ln(s, 425, 122, 425, 145, C.data, 1, '3 3');
+    bx(s, 340, 145, 170, 56, 'App A', 'Sidecar A', C.security);
 
-    ar(s, 540, 173, 592, 173, M.b, C.security);
-    pill(s, 566, 158, '3', C.security, '#fff');
-    s.appendChild(tx(566, 195, 'mTLS', C.security, 9, 'middle', true));
+    ar(s, 510, 173, 612, 173, M.b, C.security);
+    pill(s, 561, 158, '3', C.security, '#fff');
+    s.appendChild(tx(561, 190, 'mTLS', C.security, 9, 'middle', true));
 
-    grp(s, 592, 60, 220, 220, 'MICROSERVICE B', C.data);
-    bx(s, 612, 190, 170, 60, 'App B', 'Sidecar B', C.security);
-    bx(s, 700, 100, 80, 56, 'Service B', null, C.data);
-    arp(s, 'M 697 190 V 156', M.g, C.data);
+    grp(s, 592, 60, 220, 165, 'MICROSERVICE B', C.data);
+    bx(s, 612, 86, 170, 36, 'Service B', null, C.data, '4 3');
+    ln(s, 697, 122, 697, 145, C.data, 1, '3 3');
+    bx(s, 612, 145, 170, 56, 'App B', 'Sidecar B', C.security);
 
-    ar(s, 782, 220, 834, 220, M.y, C.policy);
-    pill(s, 808, 205, '4', C.policy, '#fff');
+    ar(s, 782, 173, 834, 173, M.y, C.policy);
+    pill(s, 808, 158, '4', C.policy, '#fff');
 
-    bx(s, 834, 194, 130, 52, 'Egress GW', null, C.policy);
-    ar(s, 964, 220, 1010, 220, M.e, C.external);
-    pill(s, 987, 205, '5', C.external, '#fff');
+    bx(s, 834, 147, 130, 52, 'Egress GW', null, C.policy);
+    ar(s, 964, 173, 1010, 173, M.e, C.external);
+    pill(s, 987, 158, '5', C.external, '#fff');
 
-    grp(s, 1010, 190, 65, 70, '', C.external, '6 4');
-    bx(s, 1015, 200, 55, 50, 'MQ', 'extern', C.external);
+    grp(s, 1010, 143, 65, 60, '', C.external, '6 4');
+    bx(s, 1015, 148, 55, 50, 'MQ', 'extern', C.external);
 
-    s.appendChild(tx(540, 300, '1 Ingress-Termination · 2 L7-Routing (VirtualService) · 3 Service-zu-Service mTLS · 4 Egress-Routing · 5 externes RabbitMQ', C.dim, 9.5, 'middle', false, true));
+    s.appendChild(tx(540, 250, 'Service A/B (gestrichelt) liefern nur DNS-Name und VIP, die Verbindung läuft direkt Sidecar zu Sidecar', C.dim, 9.5, 'middle', false, true));
+    s.appendChild(tx(540, 268, '1 Ingress-Termination · 2 L7-Routing (VirtualService) · 3 Service-zu-Service mTLS · 4 Egress-Routing · 5 externes RabbitMQ', C.dim, 9.5, 'middle', false, true));
 
     cont.innerHTML = '';
     cont.appendChild(s);

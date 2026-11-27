@@ -41,6 +41,15 @@ def convert_refs_and_nullable(node):
             result[key] = value
         elif key == "nullable":
             result["x-nullable"] = value
+        elif key == "deprecated":
+            result["x-deprecated"] = value
+        elif key == "oneOf":
+            # Swagger 2.0 kennt kein oneOf. Die Varianten bleiben als x-oneOf erhalten.
+            variants = convert_refs_and_nullable(value)
+            names = [v["$ref"].rsplit("/", 1)[-1] for v in variants if "$ref" in v]
+            result["type"] = "object"
+            result["description"] = "Eines von: " + ", ".join(names)
+            result["x-oneOf"] = variants
         else:
             result[key] = convert_refs_and_nullable(value)
     return result
@@ -73,7 +82,18 @@ def convert_request_body(body, consumes):
     return param
 
 
-def convert_response(response, produces):
+def convert_header(header, header_components):
+    """Header-Objekt nach Swagger 2.0, $ref auf components/headers wird aufgelöst."""
+    if "$ref" in header:
+        header = header_components[header["$ref"].rsplit("/", 1)[-1]]
+    return {
+        **({"description": header["description"]} if "description" in header else {}),
+        **header.get("schema", {}),
+        **({"x-example": header["example"]} if "example" in header else {}),
+    }
+
+
+def convert_response(response, produces, header_components):
     if "$ref" in response:
         return convert_refs_and_nullable(response)
     result = {"description": response.get("description", "")}
@@ -88,17 +108,12 @@ def convert_response(response, produces):
     headers = response.get("headers")
     if headers:
         result["headers"] = {
-            name: {
-                **({"description": h["description"]} if "description" in h else {}),
-                **h.get("schema", {}),
-                **({"x-example": h["example"]} if "example" in h else {}),
-            }
-            for name, h in headers.items()
+            name: convert_header(h, header_components) for name, h in headers.items()
         }
     return result
 
 
-def convert_operation(op):
+def convert_operation(op, header_components):
     result = {
         k: v
         for k, v in op.items()
@@ -111,7 +126,8 @@ def convert_operation(op):
     if params:
         result["parameters"] = params
     result["responses"] = {
-        code: convert_response(resp, produces) for code, resp in op["responses"].items()
+        code: convert_response(resp, produces, header_components)
+        for code, resp in op["responses"].items()
     }
     if consumes:
         result["consumes"] = list(dict.fromkeys(consumes))
@@ -139,6 +155,7 @@ def convert_security_schemes(schemes):
 def convert(spec):
     server = urlparse(spec["servers"][0]["url"])
     components = spec.get("components", {})
+    header_components = components.get("headers", {})
     result = {
         "swagger": "2.0",
         "info": spec["info"],
@@ -152,7 +169,9 @@ def convert(spec):
         "security": spec.get("security", []),
         "paths": {
             path: {
-                method: convert_operation(op) if method in HTTP_METHODS else op
+                method: convert_operation(op, header_components)
+                if method in HTTP_METHODS
+                else op
                 for method, op in item.items()
             }
             for path, item in spec["paths"].items()
@@ -162,7 +181,7 @@ def convert(spec):
             for name, p in components.get("parameters", {}).items()
         },
         "responses": {
-            name: convert_response(r, [])
+            name: convert_response(r, [], header_components)
             for name, r in components.get("responses", {}).items()
         },
         "definitions": convert_refs_and_nullable(components.get("schemas", {})),

@@ -1,6 +1,7 @@
 # Abgleich openapi.yml mit der Live-API
 
-Stand der Prüfung: 27.11.2026. Die `openapi.yml` stammt aus Commit `cb69524` vom 8. August.
+Stand der Prüfung: 27.11.2026. Die gefundenen Abweichungen sind in Version 1.1.0 der `openapi.yml`
+eingearbeitet.
 
 ## Vorgehen
 
@@ -8,102 +9,83 @@ Die Prüfung lief ohne Token gegen `https://www.xrepository.de/api`. Alle Abfrag
 
 - `GET` auf alle Codelisten-Endpunkte mit `urn:de:xoev:codeliste:erreichbarkeit` und der Version
   `urn:de:xoev:codeliste:erreichbarkeit_4.1`
-- `HEAD` auf die Download-Formate genericode, excel, markdown und magicdraw
-- `POST /xrepository/suche` mit `{"typen": ["CODELISTE"]}` und verschiedenen Filtern
+- `GET` auf die Metadaten des Standards `urn:xoev-de:agxfinanz:standard:xfinanz` und der Version
+  `xfinanz_2.0.2`
+- Header-Abfragen (`Range: bytes=0-0`) auf alle Download-Endpunkte, für Standards mit `xfinanz_2.0.2`,
+  `xfinanz_1.7`, `urn:xoev-de:xdomea:kosit:standard:xdomea_3.0.0` und `xdomea_3.1.0`, für die Dokumentation
+  mit `urn:xoev-de:agxamtshilfe:standard:xamtshilfe`
+- `POST /xrepository/suche` mit verschiedenen Typen und Filtern. Für die Schemaprüfung wurden alle 2374
+  Codelisten und Standards, alle 534 Standardversionen und 2000 von 5889 Codelistenversionen geladen.
 
-Die Standard-Endpunkte (`/version_standard/...`) und die Dokument-Downloads unter `/xrepository/{kennung}/...`
-hat die Prüfung nicht abgefragt.
+Ein Skript hat danach die gespeicherten Antworten mit `openapi-schema-validator` gegen die Schemas der
+`openapi.yml` 1.1.0 geprüft, also Feldnamen, Typen und `nullable`. Alle Antworten sind fehlerfrei durch die
+Prüfung gekommen.
 
 Eine offizielle OpenAPI-Beschreibung der API gibt es unter den üblichen Pfaden nicht. `/api/v3/api-docs`,
 `/api/openapi.json`, `/api/openapi.yml` und `/api/swagger-ui.html` liefern 404. Versionierte Pfade wie
 `/api/v1` bis `/api/v3` gibt es ebenfalls nicht.
 
-## Was noch stimmt
+## Was schon in 1.0.0 stimmte
 
-- Alle Pfade der Spec existieren und antworten mit HTTP 200.
-- `GET /xrepository/{kennung}` und `GET /codeliste/{kennung}` liefern genau die Felder von `InhaltMetadaten`.
+- `GET /xrepository/{kennung}` und `GET /codeliste/{kennung}` liefern für Codelisten genau die Felder des
+  damaligen Schemas `InhaltMetadaten`.
 - `GET /version_codeliste/{kennung}` und `GET /codeliste/{kennung}/gueltigeVersion` liefern die Felder von
-  `VersionCodelisteMetadaten`. Die Antworten sind gleich groß.
+  `VersionCodelisteMetadaten`. Für `erreichbarkeit` sind beide Antworten byte-gleich.
 - genericode, excel und markdown liefern die Content-Types aus der Spec.
+- `GET /xrepository/{kennung}/dokumente` und `GET /version_standard/{kennung}/xmlschema` liefern ein ZIP.
+- `GET /version_standard/{kennung}/genutzteAktuelleCodelisten` liefert für `xdomea_3.0.0` ein ZIP mit genau
+  dem `Content-Disposition`-Header aus dem Beispiel der Spec.
 - Die Suche wertet `page`, `size` und den Filter `herausgebernameKurz` aus. Mit `["Destatis"]` kommen 9 statt
-  2281 Treffer.
+  2281 Codelisten. `size=3&page=2` liefert 3 Treffer mit `offset` 6.
 
-## Abweichungen
+## Änderungen in 1.1.0
 
-### 1. `VersionCodelisteMetadaten`: ein neues Feld
+### 1. Neues Feld `schematron-output`
 
-Die Antwort enthält zusätzlich `schematron-output`. Den Inhalt des Felds hat die Prüfung nicht ausgewertet.
+Codelistenversionen und Standardversionen haben ein Objekt `schematron-output`. Es beginnt mit `text` und
+`ns-prefix-in-attribute-values`, einer Liste von Namensraum-Präfixen wie `gc_1_0` für Genericode.
 
-### 2. `CodelisteJson` (`GET /version_codeliste/{kennung}/json`)
+In der Spec: neues Schema `SchematronOutput` mit diesen beiden Feldern und `additionalProperties: true`,
+verwendet in `VersionCodelisteMetadaten` und `VersionStandardMetadaten`.
 
-Hier ist die Abweichung am größten.
+### 2. JSON-Download einer Codeliste
 
-Die Antwort hat nur noch die Felder `metadaten`, `spalten` und `daten`. Die Felder `empfohleneCodes` und
-`codes` gibt es nicht mehr. Beide müssen aus dem Schema und aus dem Beispiel raus.
+`GET /version_codeliste/{kennung}/json` liefert nur noch `metadaten`, `spalten` und `daten`. Die Felder
+`empfohleneCodes` und `codes` gibt es nicht mehr.
 
-In `metadaten` liefert die API diese Felder:
+In `metadaten` sind neu: `kennung` (Versionskennung mit Suffix), `versionBeschreibung` (in 1.0.0 als
+`beschreibungVersion`), `handbuchVersion` (String, z. B. `"1.2"`), `xoevHandbuch` (Boolean), `gueltigAb`
+(Datum, z. B. `"2025-02-03"`) und `bezugsorte` (Array). Die Namens- und Beschreibungsfelder sind Arrays aus
+Objekten mit `value`, ohne `lang`.
 
-| Feld | Typ laut Antwort | In der Spec |
-|------|------------------|-------------|
-| `kennung` | String, Versionskennung mit Suffix | fehlt |
-| `kennungInhalt` | String | vorhanden |
-| `version` | String | vorhanden |
-| `nameTechnisch` | String | vorhanden |
-| `nameKurz`, `nameLang` | Array aus `{"value": ...}` | als `LocalizedValue` |
-| `herausgebernameKurz`, `herausgebernameLang` | Array aus `{"value": ...}` | als `LocalizedValue` |
-| `beschreibung` | Array aus `{"value": ...}` | als `LocalizedValue` |
-| `versionBeschreibung` | Array aus `{"value": ...}` | fehlt, in der Spec heißt es `beschreibungVersion` |
-| `aenderungZurVorversion` | Array aus `{"value": ...}` | als `LocalizedValue` |
-| `handbuchVersion` | String, z. B. `"1.2"` | fehlt |
-| `xoevHandbuch` | Boolean | fehlt |
-| `gueltigAb` | Datum, z. B. `"2025-02-03"` | fehlt |
-| `bezugsorte` | Array | fehlt |
+In der Spec:
 
-Das Schema `LocalizedValue` mit `first`, `defaultValue` und `liste` passt nicht zur Antwort. Die
-Namensfelder sind schlichte Arrays aus Objekten mit `value`. Dafür reicht ein Array von `LocalizedString`.
-Ein `lang`-Feld enthielten die Einträge im Beispiel nicht.
+- `CodelisteJson` hat `empfohleneCodes` und `codes` verloren.
+- `CodelisteJsonMetadaten` hat die neuen Felder, die Namensfelder sind Arrays von `LocalizedString`.
+- Das Schema `LocalizedValue` mit `first`, `defaultValue` und `liste` ist entfernt.
+- Das Beispiel zeigt die echten vier Spalten von `erreichbarkeit_4.1`, z. B. `["01", "E-Mail", "Email", "mailto"]`.
 
-In `spalten` kann `sprache` fehlen. Bei `erreichbarkeit_4.1` haben manche Spalten das Feld, andere nicht.
-`verwendung` ist hier ein String wie `"required"`. In `VersionCodelisteMetadaten.spalte` ist es dagegen ein
-Objekt `{"code": "required"}`. Die Spec bildet beides schon so ab.
-
-Im Beispiel der Spec hat jede Zeile in `daten` zwei Werte. Die echte Antwort hat bei `erreichbarkeit_4.1`
-vier Spalten, z. B. `["01", "E-Mail", "Email", "mailto"]`.
+In `spalten` fehlt `sprache` bei manchen Spalten, und `verwendung` ist ein String wie `"required"`. In
+`VersionCodelisteMetadaten.spalte` ist `verwendung` dagegen ein Objekt `{"code": "required"}`. Die
+Beschreibung von `CodelistenSpalte` weist darauf hin.
 
 ### 3. MagicDraw-Download
 
-`GET /version_codeliste/{kennung}/magicdraw` liefert `Content-Type: application/x-uml`. In der Spec steht
-`application/xml`.
+`GET /version_codeliste/{kennung}/magicdraw` liefert `Content-Type: application/x-uml`. Die Spec hatte
+`application/xml`, jetzt steht dort `application/x-uml`.
 
-### 4. `SucheResponse`
+### 4. Seiteninformation und Aggregationen der Suche
 
-Die Antwort enthält zusätzlich `pageable`:
-
-```json
-{
-  "offset": 0,
-  "pageSize": 2,
-  "pageNumber": 0,
-  "paged": true,
-  "unpaged": false,
-  "sort": {
-    "sorted": true,
-    "unsorted": false,
-    "orders": [
-      {"direction": "DESC", "property": "_score", "ascending": false, "descending": true}
-    ]
-  }
-}
-```
+Die Antwort der Suche enthält `pageable` mit `offset`, `pageSize`, `pageNumber`, `paged`, `unpaged` und
+`sort`. Sortiert wird absteigend nach `_score`. In der Spec gibt es dafür das neue Schema `Pageable`.
 
 Die Aggregationen heißen `statusZertifizierung`, `herausgebernameLang`, `herausgebernameKurz`,
-`datenSprachen` und `metadatenSprachen`. Ein Bucket kann eigene `aggregations` enthalten. Unter
-`herausgebernameLang` hängt zum Beispiel pro Bucket eine Aggregation `herausgebernameKurz`.
-`AggregationBucket` braucht deshalb ein Feld `aggregations` vom Typ Array aus `Aggregation`.
+`datenSprachen` und `metadatenSprachen`. Unter `herausgebernameLang` hängt in jedem Bucket eine Aggregation
+`herausgebernameKurz`. `AggregationBucket` hat dafür jetzt das Feld `aggregations`.
 
-### 5. `SucheHit` und `SucheHitReferenz`
+### 5. Suchtreffer
 
-Ein Treffer hat deutlich mehr Felder, als `SucheHit` beschreibt. Diese Felder fehlen in der Spec:
+`SucheHit` kannte in 1.0.0 nur einen Teil der Felder. Neu im Schema sind:
 
 `aktualisierungszyklus`, `alleVersionsKennungen`, `anzahlBeziehungenZuStandards`, `beziehungen`,
 `bezugsort`, `datumGueltigkeitAb`, `datumGueltigkeitBis`, `dokumente`, `dokumentederletztenversion`,
@@ -113,28 +95,131 @@ Ein Treffer hat deutlich mehr Felder, als `SucheHit` beschreibt. Diese Felder fe
 `versionCodelistenHandbuch`, `versionModellierungswerkzeug`, `versionXGenerator`, `versionXOEVHandbuch`,
 `versionXOEVProduktionsumgebung`, `versionXOEVProfil`, `xrepository2Kennung`, `zeitpunktLetzteBearbeitung`.
 
-Die Typen dieser Felder hat die Prüfung nicht einzeln erfasst. Vor dem Eintragen in die Spec sollte man sie
-an einer Antwort nachsehen.
+Welche Felder gefüllt sind, hängt vom Treffertyp ab. Zwei Typen fallen aus dem Rahmen:
 
-In `i18n` stehen die Schlüssel `datenSprachen`, `metadatenSprachen`, `nameKurz`, `nameLang` und `no-lang`.
-Unter `no-lang` liegen `aenderungZurVorversion`, `beschreibung`, `herausgebernameKurz`,
-`herausgebernameLang`, `nameKurz`, `nameLang`, `terme` und `versionBeschreibung`.
+- `statusZertifizierungAllerVersionen` ist bei Standards ein Array, z. B.
+  `["NICHT_ZERTIFIZIERT", "ZERTIFIZIERUNG_BEANTRAGT"]`, sonst `null`.
+- `bezugsort` ist bei Codelisten- und Standardversionen ein Array. Bei Standardversionen stehen dort URLs.
 
-In `SucheHitReferenz` fehlen `nameKurz`, `nameLang`, `beschreibung` und `statusZertifizierung`.
+In allen 4928 geprüften Treffern waren `dokumentederletztenversion`, `lizenz` und `mimeType` immer `null`.
+Für `lizenz` und `mimeType` nimmt die Spec den Typ String an, `dokumentederletztenversion` hat keinen Typ.
 
-### 6. Volltextsuche funktioniert nicht über `suchbegriff`
+`dokumente` beschreibt das neue Schema `SucheDokument` mit `name`, `kennung`, `beschreibung`,
+`dokumentenkategorie` (hier ein String) und `zeitpunktLetzteBearbeitung`. Seine Dateien in `datei`
+beschreibt `SucheDatei`. Die Datei-Kennung in `datei[].kennung` braucht man für die Downloads aus Punkt 10.
 
-Mit `"suchbegriff": "erreichbarkeit"` im Request-Body bleibt die Trefferzahl bei 2281, die API ignoriert
-das Feld also. Die Feldnamen `suchtext`, `text`, `query`, `q`, `volltext`, `freitext`, `suche`,
-`searchTerm` und `term` im Body sowie `q` und `suchbegriff` als Query-Parameter haben ebenfalls nichts
-geändert. Wie man die Volltextsuche anspricht, ist offen.
+`SucheHitReferenz` hat zusätzlich `nameKurz`, `nameLang`, `beschreibung` und `statusZertifizierung`. Die
+Einträge in `inverse` haben denselben Aufbau.
 
-Bis das geklärt ist, sollte die Beschreibung von `suchbegriff` sagen, dass die API das Feld derzeit
-ignoriert.
+### 6. Volltextsuche über `suchbegriff` wirkungslos
 
-Auch der Filter `statusVeroeffentlichung: ["VEROEFFENTLICHT"]` ändert ohne Token nichts an den 2281
-Treffern. Vermutlich sieht man ohne Token ohnehin nur veröffentlichte Inhalte. Mit Token ist das nicht
-geprüft.
+Mit `"suchbegriff": "erreichbarkeit"` bleibt die Trefferzahl bei 2281. Die Feldnamen `suchtext`, `text`,
+`query`, `q`, `volltext`, `freitext`, `suche`, `searchTerm` und `term` im Body sowie `q` und `suchbegriff`
+als Query-Parameter haben ebenfalls nichts geändert.
+
+In der Spec ist `suchbegriff` als `deprecated` markiert, die Beschreibung nennt die getesteten Varianten. Die
+Zusammenfassung des Endpunkts heißt jetzt „Filtersuche“ statt „Volltext- und Filtersuche“.
+
+Der Filter `statusVeroeffentlichung: ["VEROEFFENTLICHT"]` ändert ohne Token ebenfalls nichts. Vermutlich
+sieht man ohne Token nur veröffentlichte Inhalte. Die Beschreibung des Filters sagt das jetzt.
+
+### 7. Fachmodell-Downloads liefern ZIP
+
+| Endpunkt | Content-Type in 1.0.0 | Content-Type live | Dateiname bei `xfinanz_2.0.2` |
+|----------|-----------------------|-------------------|-------------------------------|
+| `normalisiertesFachmodellXMI` | `application/xml` | `application/zip` | `normalisiertes Fachmodell.zip` |
+| `originalFachmodellXMI` | `application/xml` | `application/zip` | `XFinanz.zip` |
+| `originalFachmodellProprietaer` | `application/octet-stream` | `application/zip` | `XFinanz_2.0.2_UML-Modell.zip` |
+
+Die Spec nennt jetzt `application/zip` und den `Content-Disposition`-Header. Geprüft ist nur `xfinanz_2.0.2`.
+
+### 8. `dokumentation/{name}` erwartet den Dokumentnamen
+
+Mit einem Dateinamen, wie ihn 1.0.0 beschrieb, liefert die API 404 mit der Meldung „Das Objekt mit der
+Kennung konnte nicht gefunden werden“. Erwartet wird der Dokumentname aus der Datei-Kennung. Für
+`urn:xoev-de:agxamtshilfe:standard:xamtshilfe:dokumentation:Steckbrief_XAmtshilfe:datei:X__V-Steckbrief.pdf`
+liefert `GET /xrepository/urn:xoev-de:agxamtshilfe:standard:xamtshilfe/dokumentation/Steckbrief_XAmtshilfe`
+das PDF.
+
+In den Metadaten steht der Name mit Leerzeichen (`Betriebs- und Pflegekonzept-XAmtshilfe`), in der
+Datei-Kennung mit Unterstrichen (`Betriebs-_und_Pflegekonzept-XAmtshilfe`). Getestet ist nur die Form mit
+Unterstrichen.
+
+`dokumentation` in den Metadaten ist ein Array, kein Objekt. Das neue Schema `Dokument` beschreibt die
+Einträge mit `name`, `beschreibung`, `dokumentenkategorie` (Objekt mit `code`), `zeitpunktLetzteBearbeitung`
+und `datei`.
+
+### 9. Metadaten von Standards und Standardversionen
+
+`GET /xrepository/{kennung}` liefert je nach Kennung einen anderen Aufbau. Die Spec beschreibt die Antwort
+jetzt per `oneOf` mit drei Schemas:
+
+- `CodelisteMetadaten` ist das bisherige `InhaltMetadaten`, umbenannt. `dokumentation` ist jetzt ein Array
+  von `Dokument`.
+- `StandardMetadaten` ist neu. Es hat `versionStandard.kennung` und `xrepository2Kennung`, aber keine
+  Codelisten-Felder wie `versionCodeliste.kennung`.
+- `VersionStandardMetadaten` ist neu, mit `standard.kennung`, `version`, den Status- und Zertifizierungsfeldern,
+  den Dateibereichen `xmlschema`, `originalFachmodellXMI`, `normalisiertesFachmodellXMI`,
+  `originalFachmodellProprietaer` und `liteFachmodell`, der Dokumentliste `dokument` und den
+  `genutzte...kennung`-Listen. Namen, Herausgeber und Ansprechpartner stehen dort nicht.
+
+Für die Dateibereiche gibt es das gemeinsame Schema `Dateibereich` mit `datei`, `zeitpunktLetzteEinstellung`
+und `created`. Eine Datei beschreibt `DateiInfo`, bei XML-Schemata zusätzlich mit `xsdNamensraum` und
+`xsdVersion`. `technischerBestandteilGenericode` nutzt dieselben Schemas. Das alte
+`TechnischerBestandteilDatei` ist entfernt.
+
+Felder, die bei `xfinanz_2.0.2` `null` waren (`abie`, `zertifizierung`, `liteFachmodell` und die
+`genutzte...kennung`-Listen), haben einen angenommenen Typ.
+
+### 10. Neue Download-Pfade
+
+Diese Pfade funktionieren und stehen jetzt in der Spec:
+
+- `GET /xrepository/{kennung}/dokument/{name}` lädt ein Dokument einer Version, z. B.
+  `/xrepository/urn:xoev-de:agxfinanz:standard:xfinanz_2.0.2/dokument/extern_eingebundene_XML-Schemata`.
+- `GET /version_standard/{kennung}/dokument/{name}` liefert dieselbe Datei.
+- `GET /datei/{kennung}` lädt eine Datei über ihre Datei-Kennung, z. B.
+  `urn:xoev-de:agxfinanz:standard:xfinanz_1.7:xmlschema:datei:Nachrichten.xsd`.
+
+`GET /xrepository/{kennung}` liefert mit einer Datei-Kennung oder einer Dokument-Kennung (Datei-Kennung
+ohne `:datei:...`) ebenfalls die Datei. Die Beschreibung des Endpunkts erwähnt das, die Antwort hat dafür
+zusätzlich den Content-Type `*/*`.
+
+### 11. `technischerBestandteil/{name}` nicht verifiziert
+
+Kein öffentlicher Inhalt hatte einen technischen Bestandteil. In der Suche kommen bei Codelisten und
+Standards nur die Dokumentkategorien `PFLEGEKONZEPT` und `WEITERE_DOKUMENTATION` vor, und alle abgefragten
+Inhalte hatten `technischerBestandteil: null`. Versuche mit XSD-Dateinamen einer Standardversion lieferten 404.
+
+Die Beschreibung des Endpunkts sagt das jetzt und verweist für einzelne XSD-Dateien auf `GET /datei/{kennung}`.
+Das Beispiel `xdomea-Nachrichten.xsd` ist entfernt.
+
+### 12. Fehlerantworten
+
+Die API liefert 404 in zwei Formen:
+
+- Bei einer unbekannten Kennung (`/xrepository/urn:gibt:es:nicht`) und bei unbekannten Pfaden kommt eine
+  HTML-Seite.
+- Bei `dokumentation/{name}` und `genutzteAktuelleCodelisten` kommt ein XML-Dokument `bdt:Fehler` mit
+  `zeitpunkt`, `status`, `fehler`, `meldung`, `pfad`, `methode` und `nutzer`.
+
+`genutzteAktuelleCodelisten` liefert 404 mit `fehler` „KEINE CODELISTEN“, wenn die Standardversion keine
+Codelisten referenziert, z. B. bei `xfinanz_2.0.2`.
+
+In der Spec beschreibt das neue Schema `Fehler` das XML-Dokument. Die Antwort `NotFound` hat die Content-Types
+`text/html` und `application/xml`, `genutzteAktuelleCodelisten` eine eigene 404-Beschreibung.
+
+## Offen
+
+- Antworten mit Token, also 401, 403 und der Filter `statusVeroeffentlichung` mit nicht veröffentlichten
+  Inhalten
+- Wie die Volltextsuche angesprochen wird
+- `technischerBestandteil/{name}`, weil ein Testbeispiel fehlt
+- Der Inhalt heruntergeladener Dateien. Die Prüfung hat nur Statuscode, `Content-Type` und
+  `Content-Disposition` gelesen.
+- Der Aufbau von `schematron-output` jenseits der ersten beiden Felder
+- Die Typen der Felder, die in allen geprüften Antworten `null` waren
+- 3889 der 5889 Codelistenversionen in der Suche
 
 ## Nach dem Ändern der Spec
 
@@ -142,9 +227,11 @@ geprüft.
    ```
    uv run --with pyyaml xrepo/swagger2.py
    ```
+   Swagger 2.0 kennt kein `oneOf`. Der Konverter schreibt die Varianten nach `x-oneOf`, Redoc 1 zeigt die
+   Antwort von `GET /xrepository/{kennung}` deshalb nur als Objekt mit dem Hinweis „Eines von: ...“.
 2. Beide Dateien validieren:
    ```
    uvx --from openapi-spec-validator openapi-spec-validator xrepo/openapi.yml
    uvx --from openapi-spec-validator openapi-spec-validator xrepo/openapi-swagger2.json
    ```
-3. `info.version` in der `openapi.yml` hochsetzen, z. B. auf `1.1.0`.
+3. `info.version` in der `openapi.yml` hochsetzen.

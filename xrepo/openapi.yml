@@ -11,7 +11,11 @@ info:
     Der Client sendet bei allen Anfragen `Accept: application/json` und folgt HTTP-Redirects
     automatisch. Timeout: 60 Sekunden. Binärdownloads werden als Streaming-Response
     in 64 KB-Chunks übertragen.
-  version: "1.0.0"
+
+    Diese Beschreibung ist am 27.11.2026 ohne Token mit der Live-API abgeglichen worden.
+    Was dabei offen blieb, steht in `update.md` und in den Beschreibungen der betroffenen
+    Endpunkte.
+  version: "1.1.0"
   contact:
     name: KoSIT – Koordinierungsstelle für IT-Standards
     url: https://www.xrepository.de
@@ -43,23 +47,32 @@ paths:
   /xrepository/{kennung}:
     get:
       tags: [Allgemein]
-      summary: Metadaten eines Inhalts abrufen
+      summary: Metadaten eines Inhalts oder eine Datei abrufen
       description: |
-        Liefert die Metadaten eines Inhalts (Codeliste oder Standard). Die Antwort enthält
-        Titel, Status, Herausgeber, Gültigkeitszeitraum sowie bei Codelisten das Feld
-        `versionCodeliste.kennung` mit der Liste aller Versionskennungen.
+        Liefert die Metadaten zu einer Kennung. Der Aufbau hängt von der Art der Kennung ab:
 
-        `GET /codeliste/{kennung}` ist ein Alias für diesen Endpunkt.
+        - Codeliste: `CodelisteMetadaten`, mit `versionCodeliste.kennung` als Liste aller
+          Versionskennungen. `GET /codeliste/{kennung}` ist ein Alias.
+        - Standard: `StandardMetadaten`, mit `versionStandard.kennung`.
+        - Standardversion: `VersionStandardMetadaten`.
+
+        Ist die Kennung eine Datei- oder Dokument-Kennung, liefert der Endpunkt die Datei selbst,
+        z. B. `urn:xoev-de:agxfinanz:standard:xfinanz_1.7:xmlschema:datei:Nachrichten.xsd`
+        (Datei-Kennung aus `dokumente[].datei[].kennung` der Suche) oder
+        `urn:xoev-de:agxfinanz:standard:xfinanz_2.0.2:dokument:extern_eingebundene_XML-Schemata`.
       operationId: getXrepositoryMetadaten
       parameters:
         - $ref: "#/components/parameters/kennung"
       responses:
         "200":
-          description: Metadaten des Inhalts
+          description: Metadaten des Inhalts oder, bei einer Datei-Kennung, die Datei
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/InhaltMetadaten"
+                oneOf:
+                  - $ref: "#/components/schemas/CodelisteMetadaten"
+                  - $ref: "#/components/schemas/StandardMetadaten"
+                  - $ref: "#/components/schemas/VersionStandardMetadaten"
               example:
                 kennung: "urn:de:xoev:codeliste:erreichbarkeit"
                 nameLang:
@@ -73,9 +86,17 @@ paths:
                   code: "VEROEFFENTLICHT"
                 statusVerwendung:
                   code: "AKTUELL"
+                aktualisierungszyklus:
+                  code: "UNREGELMAESSIGE_AKTUALISIERUNG"
                 versionCodeliste.kennung:
                   - "urn:de:xoev:codeliste:erreichbarkeit_1"
                   - "urn:de:xoev:codeliste:erreichbarkeit_4.1"
+                technischerBestandteil: null
+                dokumentation: null
+            "*/*":
+              schema:
+                type: string
+                format: binary
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -86,9 +107,9 @@ paths:
   /codeliste/{kennung}:
     get:
       tags: [Allgemein]
-      summary: Metadaten eines Inhalts abrufen (Alias)
+      summary: Metadaten einer Codeliste abrufen (Alias)
       description: |
-        Alias für `GET /xrepository/{kennung}`. Liefert dieselbe Antwort.
+        Alias für `GET /xrepository/{kennung}`. Liefert für eine Codeliste dieselbe Antwort.
         Wird vom Client verwendet, um die Liste aller Versions-Kennungen
         (`versionCodeliste.kennung`) abzufragen.
       operationId: getCodelisteMetadaten
@@ -96,11 +117,11 @@ paths:
         - $ref: "#/components/parameters/kennung"
       responses:
         "200":
-          description: Metadaten des Inhalts
+          description: Metadaten der Codeliste
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/InhaltMetadaten"
+                $ref: "#/components/schemas/CodelisteMetadaten"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -115,12 +136,16 @@ paths:
       description: |
         Lädt alle zum Inhalt oder einer Version des Inhalts angelegten Dokumente als
         ZIP-Datei herunter (Spezifikation, XÖV-Fachmodell, XML Schema-Definitionen etc.).
+        Der Dateiname im `Content-Disposition`-Header ist die Kennung mit der Endung `.zip`.
       operationId: getDokumente
       parameters:
         - $ref: "#/components/parameters/kennung"
       responses:
         "200":
           description: ZIP-Archiv mit allen Dokumenten
+          headers:
+            Content-Disposition:
+              $ref: "#/components/headers/ContentDisposition"
           content:
             application/zip:
               schema:
@@ -137,22 +162,77 @@ paths:
     get:
       tags: [Allgemein]
       summary: Einzelnes Dokumentationsdokument herunterladen
-      description: Lädt ein einzelnes Dokument aus dem Bereich Dokumentation herunter.
+      description: |
+        Lädt ein Dokument aus dem Bereich `dokumentation` eines Inhalts herunter.
+
+        `{name}` ist der Dokumentname, nicht der Dateiname. Er steht in der Datei-Kennung
+        zwischen `:dokumentation:` und `:datei:`. Für die Datei
+        `urn:xoev-de:agxamtshilfe:standard:xamtshilfe:dokumentation:Steckbrief_XAmtshilfe:datei:X__V-Steckbrief.pdf`
+        lautet er `Steckbrief_XAmtshilfe`. In den Metadaten (`dokumentation[].name`) steht der
+        Name mit Leerzeichen statt Unterstrichen. Getestet ist nur die Form mit Unterstrichen.
+
+        Mit dem Dateinamen antwortet die API mit 404.
       operationId: getDokumentationDatei
       parameters:
         - $ref: "#/components/parameters/kennung"
         - name: name
           in: path
           required: true
-          description: Dateiname des Dokuments
+          description: Dokumentname aus der Datei-Kennung
           schema:
             type: string
-          example: "xdomea-Nachrichten-Beschreibung.pdf"
+          example: "Steckbrief_XAmtshilfe"
       responses:
         "200":
-          description: Dateiinhalt (Content-Type abhängig von Dateiendung)
+          description: |
+            Dateiinhalt. Der Content-Type hängt von der Datei ab, z. B. `application/pdf`.
+            Der Dateiname steht im `Content-Disposition`-Header.
+          headers:
+            Content-Disposition:
+              $ref: "#/components/headers/ContentDisposition"
           content:
-            application/octet-stream:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /xrepository/{kennung}/dokument/{name}:
+    get:
+      tags: [Allgemein]
+      summary: Einzelnes Dokument einer Version herunterladen
+      description: |
+        Lädt ein Dokument einer Version herunter, z. B. einer Standardversion.
+
+        `{name}` ist der Dokumentname aus der Datei-Kennung, der zwischen `:dokument:` und
+        `:datei:` steht. Beispiel: Für
+        `urn:xoev-de:agxfinanz:standard:xfinanz_2.0.2:dokument:extern_eingebundene_XML-Schemata:datei:extern_eingebundene_XML-Schemata.zip`
+        lautet er `extern_eingebundene_XML-Schemata`.
+
+        `GET /version_standard/{kennung}/dokument/{name}` liefert dieselbe Datei.
+      operationId: getVersionDokument
+      parameters:
+        - $ref: "#/components/parameters/kennung"
+        - name: name
+          in: path
+          required: true
+          description: Dokumentname aus der Datei-Kennung
+          schema:
+            type: string
+          example: "extern_eingebundene_XML-Schemata"
+      responses:
+        "200":
+          description: Dateiinhalt. Der Content-Type hängt von der Datei ab.
+          headers:
+            Content-Disposition:
+              $ref: "#/components/headers/ContentDisposition"
+          content:
+            "*/*":
               schema:
                 type: string
                 format: binary
@@ -168,23 +248,63 @@ paths:
       tags: [Allgemein]
       summary: Technischen Bestandteil herunterladen
       description: |
-        Lädt ein Dokument aus dem Bereich `technischerBestandteil` herunter,
-        z.B. eine einzelne XSD-Datei.
+        Lädt ein Dokument aus dem Bereich `technischerBestandteil` eines Inhalts herunter.
+
+        **Nicht verifiziert.** Bei der Prüfung am 27.11.2026 hatte kein öffentlicher Inhalt
+        einen technischen Bestandteil (`technischerBestandteil: null`), es gab also kein
+        Testbeispiel. Versuche mit XSD-Dateinamen einer Standardversion lieferten 404.
+
+        Einzelne XSD-Dateien einer Standardversion lassen sich über ihre Datei-Kennung laden,
+        siehe `GET /xrepository/{kennung}` und `GET /datei/{kennung}`.
       operationId: getTechnischerBestandteil
       parameters:
         - $ref: "#/components/parameters/kennung"
         - name: name
           in: path
           required: true
-          description: Dateiname des technischen Bestandteils
+          description: Name des technischen Bestandteils
           schema:
             type: string
-          example: "xdomea-Nachrichten.xsd"
       responses:
         "200":
-          description: Dateiinhalt (Content-Type abhängig von Dateiendung)
+          description: Dateiinhalt (Content-Type abhängig von der Datei)
           content:
-            application/octet-stream:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /datei/{kennung}:
+    get:
+      tags: [Allgemein]
+      summary: Datei über ihre Datei-Kennung herunterladen
+      description: |
+        Lädt eine einzelne Datei über ihre Datei-Kennung. Die Kennung steht in der Suche unter
+        `dokumente[].datei[].kennung`. Dieselbe Datei liefert `GET /xrepository/{kennung}` mit
+        derselben Kennung.
+      operationId: getDatei
+      parameters:
+        - name: kennung
+          in: path
+          required: true
+          description: Datei-Kennung
+          schema:
+            type: string
+          example: "urn:xoev-de:agxfinanz:standard:xfinanz_1.7:xmlschema:datei:Nachrichten.xsd"
+      responses:
+        "200":
+          description: Dateiinhalt, z. B. `application/xml` für eine XSD-Datei
+          headers:
+            Content-Disposition:
+              $ref: "#/components/headers/ContentDisposition"
+          content:
+            "*/*":
               schema:
                 type: string
                 format: binary
@@ -202,10 +322,14 @@ paths:
   /xrepository/suche:
     post:
       tags: [Suche]
-      summary: Volltext- und Filtersuche
+      summary: Filtersuche
       description: |
         Ermöglicht die gefilterte Suche nach Inhalten im XRepository.
         Gibt eine paginierte Trefferliste sowie Aggregationen zurück.
+        Sortiert wird absteigend nach `_score`.
+
+        Die Volltextsuche ist offen: Die API ignoriert `suchbegriff` und alle anderen getesteten
+        Feldnamen, siehe `SucheRequest`.
       operationId: sucheInhalte
       parameters:
         - name: page
@@ -229,18 +353,18 @@ paths:
             schema:
               $ref: "#/components/schemas/SucheRequest"
             examples:
-              alleCodelisten:
+              destatisCodelisten:
                 summary: Alle Codelisten von Destatis
                 value:
                   typen: ["CODELISTE"]
                   herausgebernameKurz: ["Destatis"]
               herausgeberAggregation:
-                summary: Herausgeber-Aggregation abrufen
+                summary: Alle Codelisten mit Herausgeber-Aggregation
                 value:
                   typen: ["CODELISTE"]
       responses:
         "200":
-          description: Suchergebnis mit Trefferliste und Aggregationen
+          description: Suchergebnis mit Trefferliste, Seiteninformation und Aggregationen
           content:
             application/json:
               schema:
@@ -277,7 +401,9 @@ paths:
                 $ref: "#/components/schemas/VersionCodelisteMetadaten"
               example:
                 kennung: "urn:de:xoev:codeliste:erreichbarkeit_4.1"
+                kennungInhalt: "urn:de:xoev:codeliste:erreichbarkeit"
                 version: "4.1"
+                datumGueltigkeitAb: "2025-02-03T00:00:00.000+00:00"
                 statusVeroeffentlichung:
                   code: "VEROEFFENTLICHT"
                 statusVerwendung:
@@ -342,20 +468,56 @@ paths:
                 $ref: "#/components/schemas/CodelisteJson"
               example:
                 metadaten:
-                  version: "4.1"
+                  kennung: "urn:de:xoev:codeliste:erreichbarkeit_4.1"
                   kennungInhalt: "urn:de:xoev:codeliste:erreichbarkeit"
+                  version: "4.1"
+                  nameKurz:
+                    - value: "Erreichbarkeit"
+                  nameLang:
+                    - value: "Kommunikationskanal / Erreichbarkeit"
                   nameTechnisch: "erreichbarkeit"
+                  herausgebernameLang:
+                    - value: "Koordinierungsstelle für IT-Standards"
+                  herausgebernameKurz:
+                    - value: "KoSIT"
+                  versionBeschreibung:
+                    - value: "Ersetzende Korrektur zu Version 4"
+                  handbuchVersion: "1.2"
+                  xoevHandbuch: true
+                  gueltigAb: "2025-02-03"
+                  bezugsorte: []
                 spalten:
                   - spaltennameLang: "Code"
                     spaltennameTechnisch: "code"
-                    codeSpalte: true
-                    empfohleneCodeSpalte: true
                     datentyp: "string"
+                    codeSpalte: true
+                    verwendung: "required"
+                    empfohleneCodeSpalte: true
+                    sprache: null
+                  - spaltennameLang: "Description Deutsch"
+                    spaltennameTechnisch: "Description-Deutsch"
+                    datentyp: "string"
+                    codeSpalte: false
+                    verwendung: "required"
+                    empfohleneCodeSpalte: false
+                    sprache: "de-DE"
+                  - spaltennameLang: "Description English"
+                    spaltennameTechnisch: "Description-English"
+                    datentyp: "string"
+                    codeSpalte: false
+                    verwendung: "required"
+                    empfohleneCodeSpalte: false
+                    sprache: "en-US"
+                  - spaltennameLang: "IANA Uniform Resource Identifier - URI - Scheme"
+                    spaltennameTechnisch: "URI-Scheme"
+                    datentyp: "string"
+                    codeSpalte: false
+                    verwendung: "optional"
+                    empfohleneCodeSpalte: false
+                    sprache: null
                 daten:
-                  - ["01", "E-Mail"]
-                  - ["02", "Telefon Festnetz"]
-                empfohleneCodes: ["01", "02"]
-                codes: [["01", "02"]]
+                  - ["01", "E-Mail", "Email", "mailto"]
+                  - ["02", "Telefon Festnetz", "Landline", "tel"]
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -436,16 +598,18 @@ paths:
   /version_codeliste/{kennung}/magicdraw:
     get:
       tags: [Codeliste]
-      summary: Codeliste als MagicDraw-XML herunterladen
-      description: Liefert die MagicDraw-kompatible XML-Fassung (`.xml`) zu einer Codelistenversion.
+      summary: Codeliste als MagicDraw-UML herunterladen
+      description: |
+        Liefert die MagicDraw-kompatible Fassung zu einer Codelistenversion.
+        Die API sendet `Content-Type: application/x-uml`.
       operationId: getVersionCodelisteMagicdraw
       parameters:
         - $ref: "#/components/parameters/kennung"
       responses:
         "200":
-          description: MagicDraw-XML-Datei
+          description: MagicDraw-UML-Datei
           content:
-            application/xml:
+            application/x-uml:
               schema:
                 type: string
                 format: binary
@@ -464,15 +628,20 @@ paths:
     get:
       tags: [Standard]
       summary: Normalisiertes Fachmodell (XMI) herunterladen
-      description: Lädt das normalisierte XMI-Fachmodell einer Standardversion herunter.
+      description: |
+        Lädt das normalisierte XMI-Fachmodell einer Standardversion als ZIP-Archiv herunter.
+        Bei `xfinanz_2.0.2` heißt die Datei `normalisiertes Fachmodell.zip`.
       operationId: getNormalisiertesFachmodellXMI
       parameters:
         - $ref: "#/components/parameters/kennung"
       responses:
         "200":
-          description: Normalisiertes XMI-Fachmodell
+          description: ZIP-Archiv mit dem normalisierten XMI-Fachmodell
+          headers:
+            Content-Disposition:
+              $ref: "#/components/headers/ContentDisposition"
           content:
-            application/xml:
+            application/zip:
               schema:
                 type: string
                 format: binary
@@ -487,15 +656,20 @@ paths:
     get:
       tags: [Standard]
       summary: Originales Fachmodell (XMI) herunterladen
-      description: Lädt das originale XMI-Fachmodell einer Standardversion herunter.
+      description: |
+        Lädt das originale XMI-Fachmodell einer Standardversion als ZIP-Archiv herunter.
+        Bei `xfinanz_2.0.2` heißt die Datei `XFinanz.zip`.
       operationId: getOriginalFachmodellXMI
       parameters:
         - $ref: "#/components/parameters/kennung"
       responses:
         "200":
-          description: Originales XMI-Fachmodell
+          description: ZIP-Archiv mit dem originalen XMI-Fachmodell
+          headers:
+            Content-Disposition:
+              $ref: "#/components/headers/ContentDisposition"
           content:
-            application/xml:
+            application/zip:
               schema:
                 type: string
                 format: binary
@@ -511,16 +685,19 @@ paths:
       tags: [Standard]
       summary: Proprietäres Fachmodell herunterladen
       description: |
-        Lädt das proprietäre Originalmodell einer Standardversion herunter
-        (herstellerspezifisches Binärformat).
+        Lädt das proprietäre Originalmodell einer Standardversion als ZIP-Archiv herunter.
+        Bei `xfinanz_2.0.2` heißt die Datei `XFinanz_2.0.2_UML-Modell.zip`.
       operationId: getOriginalFachmodellProprietaer
       parameters:
         - $ref: "#/components/parameters/kennung"
       responses:
         "200":
-          description: Proprietäres Modell (Binärformat)
+          description: ZIP-Archiv mit dem proprietären Modell
+          headers:
+            Content-Disposition:
+              $ref: "#/components/headers/ContentDisposition"
           content:
-            application/octet-stream:
+            application/zip:
               schema:
                 type: string
                 format: binary
@@ -538,14 +715,52 @@ paths:
       description: |
         Lädt die XML Schema-Definitionen (XSD-Dateien) einer Standardversion als
         ZIP-Archiv herunter. Das ZIP enthält alle zugehörigen Schema-Dateien des Standards.
+        Bei `xfinanz_2.0.2` heißt die Datei `Xml Schema.zip`.
       operationId: getXmlschema
       parameters:
         - $ref: "#/components/parameters/kennung"
       responses:
         "200":
           description: ZIP-Archiv mit XSD-Dateien
+          headers:
+            Content-Disposition:
+              $ref: "#/components/headers/ContentDisposition"
           content:
             application/zip:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /version_standard/{kennung}/dokument/{name}:
+    get:
+      tags: [Standard]
+      summary: Einzelnes Dokument einer Standardversion herunterladen
+      description: |
+        Liefert dieselbe Datei wie `GET /xrepository/{kennung}/dokument/{name}`.
+      operationId: getVersionStandardDokument
+      parameters:
+        - $ref: "#/components/parameters/kennung"
+        - name: name
+          in: path
+          required: true
+          description: Dokumentname aus der Datei-Kennung
+          schema:
+            type: string
+          example: "extern_eingebundene_XML-Schemata"
+      responses:
+        "200":
+          description: Dateiinhalt. Der Content-Type hängt von der Datei ab.
+          headers:
+            Content-Disposition:
+              $ref: "#/components/headers/ContentDisposition"
+          content:
+            "*/*":
               schema:
                 type: string
                 format: binary
@@ -565,6 +780,9 @@ paths:
         herunter. Nicht abrufbare Codelisten werden im ZIP als XML-Fehlerdatei ausgewiesen.
         Der Dateiname im `Content-Disposition`-Header enthält den menschenlesbaren Namen
         des Standards.
+
+        Referenziert die Standardversion keine Codelisten, antwortet die API mit 404 und dem
+        Fehler `KEINE CODELISTEN`, z. B. bei `xfinanz_2.0.2`.
       operationId: getGenutzteAktuelleCodelisten
       parameters:
         - $ref: "#/components/parameters/kennung"
@@ -587,7 +805,14 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
+          description: |
+            Kennung nicht gefunden, oder die Standardversion referenziert keine Codelisten
+            (`fehler`: `KEINE CODELISTEN`, `meldung`: „Der abgefragte Inhalt referenziert
+            keine Codelisten“).
+          content:
+            application/xml:
+              schema:
+                $ref: "#/components/schemas/Fehler"
 
 # ---------------------------------------------------------------------------
 # Components
@@ -613,15 +838,76 @@ components:
         type: string
       example: "urn:de:xoev:codeliste:erreichbarkeit"
 
+  headers:
+    ContentDisposition:
+      description: Dateiname des Downloads
+      schema:
+        type: string
+      example: 'inline; filename="Xml Schema.zip"'
+
   responses:
     Unauthorized:
-      description: Kein oder ungültiger Bearer-Token
+      description: Kein oder ungültiger Bearer-Token (ohne Token nicht geprüft)
     Forbidden:
-      description: Zugriff auf diesen Inhalt nicht erlaubt
+      description: Zugriff auf diesen Inhalt nicht erlaubt (ohne Token nicht geprüft)
     NotFound:
-      description: Kennung nicht gefunden
+      description: |
+        Kennung oder Datei nicht gefunden. Die API antwortet je nach Endpunkt mit einer
+        HTML-Seite (z. B. unbekannte Kennung bei `GET /xrepository/{kennung}`, unbekannte
+        Pfade) oder mit einem XML-Dokument `bdt:Fehler` (z. B. bei `dokumentation/{name}`:
+        „Das Objekt mit der Kennung konnte nicht gefunden werden“).
+      content:
+        text/html:
+          schema:
+            type: string
+        application/xml:
+          schema:
+            $ref: "#/components/schemas/Fehler"
 
   schemas:
+
+    Fehler:
+      type: object
+      description: Fehlerdokument der API (XML)
+      xml:
+        name: Fehler
+        prefix: bdt
+        namespace: http://www.xoev.de/de/xrepository/framework/1/basisdatentypen
+      properties:
+        zeitpunkt:
+          type: string
+          format: date-time
+          xml:
+            prefix: bdt
+        status:
+          type: integer
+          example: 404
+          xml:
+            prefix: bdt
+        fehler:
+          type: string
+          example: "NOT FOUND"
+          xml:
+            prefix: bdt
+        meldung:
+          type: string
+          example: "Das Objekt mit der Kennung konnte nicht gefunden werden"
+          xml:
+            prefix: bdt
+        pfad:
+          type: string
+          xml:
+            prefix: bdt
+        methode:
+          type: string
+          example: "GET"
+          xml:
+            prefix: bdt
+        nutzer:
+          type: string
+          example: "urn:xrepository:nutzer:guest"
+          xml:
+            prefix: bdt
 
     LocalizedString:
       type: object
@@ -632,6 +918,7 @@ components:
         lang:
           type: string
           nullable: true
+          description: Fehlt in der JSON-Fassung einer Codeliste
 
     StatusCode:
       type: object
@@ -657,9 +944,90 @@ components:
           type: string
           nullable: true
 
-    InhaltMetadaten:
+    Besitzer:
       type: object
-      description: Metadaten eines Inhalts (Codeliste oder Standard)
+      nullable: true
+      properties:
+        kennung:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        typ:
+          type: string
+          example: "NUTZER"
+
+    DateiInfo:
+      type: object
+      description: Beschreibung einer Datei in den Metadaten
+      properties:
+        dateiname:
+          type: string
+        encoding:
+          type: string
+          nullable: true
+        mimeType:
+          type: string
+          nullable: true
+        dateiFormat:
+          type: string
+          nullable: true
+        xrepository2Kennung:
+          type: string
+          nullable: true
+        xsdNamensraum:
+          type: string
+          nullable: true
+          description: Nur bei Dateien in `xmlschema`
+        xsdVersion:
+          type: string
+          nullable: true
+          description: Nur bei Dateien in `xmlschema`
+
+    Dateibereich:
+      type: object
+      nullable: true
+      description: Gruppe von Dateien, z. B. Genericode-Datei, XML-Schemata oder Fachmodell
+      properties:
+        datei:
+          type: array
+          items:
+            $ref: "#/components/schemas/DateiInfo"
+        zeitpunktLetzteEinstellung:
+          type: string
+          format: date-time
+          nullable: true
+        created:
+          type: boolean
+
+    Dokument:
+      type: object
+      description: Dokument in `dokumentation` (Inhalt) oder `dokument` (Version)
+      properties:
+        name:
+          type: string
+          description: |
+            Dokumentname. Für den Download über `dokumentation/{name}` bzw. `dokument/{name}`
+            wird die Form aus der Datei-Kennung gebraucht, in der Leerzeichen als
+            Unterstriche stehen.
+        beschreibung:
+          type: string
+          nullable: true
+        dokumentenkategorie:
+          $ref: "#/components/schemas/StatusCode"
+        zeitpunktLetzteBearbeitung:
+          type: string
+          format: date-time
+          nullable: true
+        datei:
+          type: array
+          items:
+            $ref: "#/components/schemas/DateiInfo"
+
+    CodelisteMetadaten:
+      type: object
+      description: Metadaten einer Codeliste
       properties:
         kennung:
           type: string
@@ -712,7 +1080,7 @@ components:
         "versionCodeliste.kennung":
           type: array
           nullable: true
-          description: Liste aller Versions-Kennungen (nur bei Codelisten)
+          description: Liste aller Versions-Kennungen
           items:
             type: string
         "nutzendeVersionStandard.kennung":
@@ -733,26 +1101,250 @@ components:
         technischerBestandteil:
           type: object
           nullable: true
+          description: Bei allen geprüften Inhalten `null`, Aufbau unbekannt
         dokumentation:
-          type: object
+          type: array
           nullable: true
+          items:
+            $ref: "#/components/schemas/Dokument"
         ansprechpartner:
           type: array
           nullable: true
           items:
             $ref: "#/components/schemas/Ansprechpartner"
         besitzer:
+          $ref: "#/components/schemas/Besitzer"
+
+    StandardMetadaten:
+      type: object
+      description: Metadaten eines Standards
+      properties:
+        kennung:
+          type: string
+        xrepository2Kennung:
+          type: string
+          nullable: true
+        nameLang:
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalizedString"
+        nameKurz:
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalizedString"
+        nameTechnisch:
+          type: string
+          nullable: true
+        beschreibung:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/LocalizedString"
+        herausgebernameLang:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/LocalizedString"
+        herausgebernameKurz:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/LocalizedString"
+        externeWebsite:
+          type: string
+          nullable: true
+        zeitpunktAnlage:
+          type: string
+          format: date-time
+          nullable: true
+        zeitpunktLetzteBearbeitung:
+          type: string
+          format: date-time
+          nullable: true
+        statusVeroeffentlichung:
+          $ref: "#/components/schemas/StatusCode"
+        statusVerwendung:
+          $ref: "#/components/schemas/StatusCode"
+        aktualisierungszyklus:
+          $ref: "#/components/schemas/StatusCode"
+        vorentwurf:
+          type: boolean
+        "versionStandard.kennung":
+          type: array
+          nullable: true
+          description: Liste aller Versions-Kennungen des Standards
+          items:
+            type: string
+          example:
+            - "urn:xoev-de:agxfinanz:standard:xfinanz_3.0.0"
+            - "urn:xoev-de:agxfinanz:standard:xfinanz_2.0"
+        technischerBestandteil:
           type: object
           nullable: true
-          properties:
-            kennung:
-              type: string
-            email:
-              type: string
-            name:
-              type: string
-            typ:
-              type: string
+          description: Bei allen geprüften Inhalten `null`, Aufbau unbekannt
+        dokumentation:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/Dokument"
+        ansprechpartner:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/Ansprechpartner"
+        besitzer:
+          $ref: "#/components/schemas/Besitzer"
+
+    VersionStandardMetadaten:
+      type: object
+      description: |
+        Metadaten einer Standardversion. Namen, Herausgeber und Ansprechpartner stehen nicht
+        hier, sondern beim Standard (`standard.kennung`). Die Typen der Felder, die bei
+        `xfinanz_2.0.2` `null` waren, sind nicht geprüft.
+      properties:
+        kennung:
+          type: string
+        "standard.kennung":
+          type: string
+        version:
+          type: string
+        xrepository2Kennung:
+          type: string
+          nullable: true
+        vorentwurf:
+          type: boolean
+        beschreibung:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/LocalizedString"
+        datumGueltigkeitAb:
+          type: string
+          format: date-time
+          nullable: true
+        datumGueltigkeitBis:
+          type: string
+          format: date-time
+          nullable: true
+        zeitpunktEinstellung:
+          type: string
+          format: date-time
+          nullable: true
+        zeitpunktLetzteBearbeitung:
+          type: string
+          format: date-time
+          nullable: true
+        statusVeroeffentlichung:
+          $ref: "#/components/schemas/StatusCode"
+        statusVerwendung:
+          $ref: "#/components/schemas/StatusCode"
+        statusFassung:
+          $ref: "#/components/schemas/StatusCode"
+        statusZertifizierung:
+          $ref: "#/components/schemas/StatusCode"
+        zertifizierung:
+          type: object
+          nullable: true
+        versionXOEVProfil:
+          type: string
+          nullable: true
+        versionXOEVHandbuch:
+          type: string
+          nullable: true
+          example: "2.0 oder früher"
+        versionXGenerator:
+          type: string
+          nullable: true
+        versionXOEVProduktionsumgebung:
+          type: string
+          nullable: true
+        nameModellierungswerkzeug:
+          type: string
+          nullable: true
+          example: "MagicDraw"
+        versionModellierungswerkzeug:
+          type: string
+          nullable: true
+        lizenz:
+          type: string
+          nullable: true
+        bezugsort:
+          type: array
+          nullable: true
+          items:
+            type: string
+        xmlschema:
+          $ref: "#/components/schemas/Dateibereich"
+        originalFachmodellXMI:
+          $ref: "#/components/schemas/Dateibereich"
+        normalisiertesFachmodellXMI:
+          $ref: "#/components/schemas/Dateibereich"
+        originalFachmodellProprietaer:
+          $ref: "#/components/schemas/Dateibereich"
+        liteFachmodell:
+          $ref: "#/components/schemas/Dateibereich"
+        dokument:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/Dokument"
+        abie:
+          type: object
+          nullable: true
+        "genutzteCodeliste.kennung":
+          type: array
+          nullable: true
+          items:
+            type: string
+        "genutzteVersionCodeliste.kennung":
+          type: array
+          nullable: true
+          items:
+            type: string
+        "genutzteVersionStandard.kennung":
+          type: array
+          nullable: true
+          items:
+            type: string
+        "genutzteExterneABIE.kennung":
+          type: array
+          nullable: true
+          items:
+            type: string
+        "nutzendeVersionStandard.kennung":
+          type: array
+          nullable: true
+          items:
+            type: string
+        versionStandardExtrakt:
+          type: object
+          nullable: true
+          description: Zusammenfassung der Standard-Metadaten innerhalb der Version
+        schematron-output:
+          $ref: "#/components/schemas/SchematronOutput"
+
+    SchematronOutput:
+      type: object
+      nullable: true
+      description: |
+        Ergebnis der Schematron-Prüfung. Nur die ersten Felder sind geprüft, der weitere
+        Aufbau ist offen.
+      additionalProperties: true
+      properties:
+        text:
+          type: string
+          nullable: true
+        ns-prefix-in-attribute-values:
+          type: array
+          items:
+            type: object
+            properties:
+              prefix:
+                type: string
+                example: "gc_1_0"
+              uri:
+                type: string
+                example: "http://docs.oasis-open.org/codelist/ns/genericode/1.0/"
 
     Spalte:
       type: object
@@ -772,24 +1364,6 @@ components:
         verwendung:
           $ref: "#/components/schemas/StatusCode"
         sprache:
-          type: string
-          nullable: true
-
-    TechnischerBestandteilDatei:
-      type: object
-      properties:
-        dateiname:
-          type: string
-        encoding:
-          type: string
-          nullable: true
-        mimeType:
-          type: string
-          nullable: true
-        dateiFormat:
-          type: string
-          nullable: true
-        xrepository2Kennung:
           type: string
           nullable: true
 
@@ -871,19 +1445,7 @@ components:
           items:
             $ref: "#/components/schemas/Spalte"
         technischerBestandteilGenericode:
-          type: object
-          nullable: true
-          properties:
-            datei:
-              type: array
-              items:
-                $ref: "#/components/schemas/TechnischerBestandteilDatei"
-            zeitpunktLetzteEinstellung:
-              type: string
-              format: date-time
-              nullable: true
-            created:
-              type: boolean
+          $ref: "#/components/schemas/Dateibereich"
         dokument:
           type: object
           nullable: true
@@ -891,10 +1453,14 @@ components:
           type: object
           nullable: true
           description: Zusammenfassung der Codelisten-Metadaten innerhalb der Version
+        schematron-output:
+          $ref: "#/components/schemas/SchematronOutput"
 
     CodelistenSpalte:
       type: object
-      description: Spaltendefinition im JSON-Download-Format
+      description: |
+        Spaltendefinition im JSON-Download-Format. `sprache` fehlt bei manchen Spalten.
+        `verwendung` ist hier ein String, in `VersionCodelisteMetadaten.spalte` ein Objekt.
       properties:
         spaltennameLang:
           type: string
@@ -909,47 +1475,66 @@ components:
         sprache:
           type: string
           nullable: true
+          example: "de-DE"
         verwendung:
           type: string
           nullable: true
-
-    LocalizedValue:
-      type: object
-      properties:
-        first:
-          type: string
-          nullable: true
-        defaultValue:
-          type: string
-          nullable: true
-        liste:
-          type: array
-          items:
-            $ref: "#/components/schemas/LocalizedString"
+          example: "required"
 
     CodelisteJsonMetadaten:
       type: object
       properties:
-        version:
+        kennung:
           type: string
+          description: Versionskennung (mit Suffix)
         kennungInhalt:
+          type: string
+        version:
           type: string
         nameTechnisch:
           type: string
         nameKurz:
-          $ref: "#/components/schemas/LocalizedValue"
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalizedString"
         nameLang:
-          $ref: "#/components/schemas/LocalizedValue"
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalizedString"
         beschreibung:
-          $ref: "#/components/schemas/LocalizedValue"
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalizedString"
         herausgebernameKurz:
-          $ref: "#/components/schemas/LocalizedValue"
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalizedString"
         herausgebernameLang:
-          $ref: "#/components/schemas/LocalizedValue"
-        beschreibungVersion:
-          $ref: "#/components/schemas/LocalizedValue"
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalizedString"
+        versionBeschreibung:
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalizedString"
         aenderungZurVorversion:
-          $ref: "#/components/schemas/LocalizedValue"
+          type: array
+          items:
+            $ref: "#/components/schemas/LocalizedString"
+        handbuchVersion:
+          type: string
+          description: Version des Codelisten-Handbuchs
+          example: "1.2"
+        xoevHandbuch:
+          type: boolean
+        gueltigAb:
+          type: string
+          format: date
+          example: "2025-02-03"
+        bezugsorte:
+          type: array
+          items:
+            type: string
 
     CodelisteJson:
       type: object
@@ -969,18 +1554,6 @@ components:
             items:
               type: string
               nullable: true
-        empfohleneCodes:
-          type: array
-          description: Alle Werte der empfohlenen Code-Spalte als flache Liste
-          items:
-            type: string
-        codes:
-          type: array
-          description: Dieselben Werte, eingebettet in ein äußeres Array
-          items:
-            type: array
-            items:
-              type: string
 
     SucheRequest:
       type: object
@@ -1004,7 +1577,9 @@ components:
             type: string
         statusVeroeffentlichung:
           type: array
-          description: Status-Filter
+          description: |
+            Status-Filter. Ohne Token ändert der Filter nichts an der Trefferzahl, vermutlich
+            weil ohne Token nur veröffentlichte Inhalte sichtbar sind. Mit Token nicht geprüft.
           items:
             type: string
             enum:
@@ -1013,18 +1588,82 @@ components:
               - IN_BEARBEITUNG
         suchbegriff:
           type: string
-          description: Freitext-Suchbegriff
           nullable: true
+          deprecated: true
+          description: |
+            **Wirkungslos.** Die API ignoriert das Feld, die Trefferzahl bleibt gleich. Auch
+            `suchtext`, `text`, `query`, `q`, `volltext`, `freitext`, `suche`, `searchTerm` und
+            `term` im Body sowie `q` und `suchbegriff` als Query-Parameter wirken nicht.
+            Wie die Volltextsuche angesprochen wird, ist offen.
+
+    SucheDatei:
+      type: object
+      properties:
+        dateiname:
+          type: string
+        kennung:
+          type: string
+          description: Datei-Kennung für `GET /datei/{kennung}` und `GET /xrepository/{kennung}`
+        encoding:
+          type: string
+          nullable: true
+        mimeType:
+          type: string
+          nullable: true
+        dateiFormat:
+          type: string
+          nullable: true
+        xrepository2Kennung:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+
+    SucheDokument:
+      type: object
+      properties:
+        name:
+          type: string
+        kennung:
+          type: string
+        beschreibung:
+          type: string
+          nullable: true
+        dokumentenkategorie:
+          type: string
+          nullable: true
+          description: |
+            Bei Standardversionen z. B. `SPEZIFIKATION`, `XSD`, `WSDL`, `FACHMODELL_XMI`,
+            `FACHMODELL_PROPRIETAER`, `HANDLUNGSANWEISUNG`, `WEITERE_DOKUMENTATION`,
+            `WEITERER_TECHNISCHER_BESTANDTEIL`, `XOEV_BEANTRAGUNG`. Bei Inhalten
+            `PFLEGEKONZEPT` und `WEITERE_DOKUMENTATION`.
+        zeitpunktLetzteBearbeitung:
+          type: string
+          format: date-time
+          nullable: true
+        datei:
+          type: array
+          items:
+            $ref: "#/components/schemas/SucheDatei"
 
     SucheHitReferenz:
       type: object
       properties:
         kennung:
           type: string
+        nameKurz:
+          type: string
+        nameLang:
+          type: string
+        beschreibung:
+          type: string
+          nullable: true
         typ:
           type: string
         classification:
           type: string
+          example: "PARENT_CHILD"
         version:
           type: string
           nullable: true
@@ -1035,6 +1674,9 @@ components:
           type: string
           nullable: true
         statusVerwendung:
+          type: string
+          nullable: true
+        statusZertifizierung:
           type: string
           nullable: true
         vorentwurf:
@@ -1059,6 +1701,10 @@ components:
 
     SucheHit:
       type: object
+      description: |
+        Ein Suchtreffer. Welche Felder gefüllt sind, hängt von `typ` ab. Geprüft wurden am
+        27.11.2026 alle 2374 Codelisten und Standards, 534 Standardversionen und
+        2000 von 5889 Codelistenversionen.
       properties:
         kennung:
           type: string
@@ -1070,32 +1716,173 @@ components:
             - STANDARD
             - VERSION_STANDARD
             - DATEI
+        version:
+          type: string
+          nullable: true
+        nameTechnisch:
+          type: string
+          nullable: true
         vorentwurf:
           type: boolean
+        statusVeroeffentlichung:
+          type: string
+          nullable: true
+        statusVerwendung:
+          type: string
+          nullable: true
         statusFassung:
           type: string
           nullable: true
-        version:
+        statusZertifizierung:
+          type: string
+          nullable: true
+        statusZertifizierungAllerVersionen:
+          type: array
+          nullable: true
+          description: Bei Standards die Zertifizierungsstatus aller Versionen
+          items:
+            type: string
+            example: "ZERTIFIZIERUNG_BEANTRAGT"
+        aktualisierungszyklus:
           type: string
           nullable: true
         zeitpunktAnlage:
           type: string
           format: date-time
           nullable: true
+        zeitpunktLetzteBearbeitung:
+          type: string
+          format: date-time
+          nullable: true
+        datumGueltigkeitAb:
+          type: string
+          format: date-time
+          nullable: true
+        datumGueltigkeitBis:
+          type: string
+          format: date-time
+          nullable: true
+        eigentuemer:
+          type: string
+          nullable: true
+        eigentuemerName:
+          type: string
+          nullable: true
+        eigentuemerTyp:
+          type: string
+          nullable: true
+        externeWebsite:
+          type: string
+          nullable: true
+        xrepository2Kennung:
+          type: string
+          nullable: true
+        lizenz:
+          type: string
+          nullable: true
+          description: In allen geprüften Treffern `null`, der Typ ist angenommen
+        mimeType:
+          type: string
+          nullable: true
+          description: In allen geprüften Treffern `null`, der Typ ist angenommen
+        bezugsort:
+          type: array
+          nullable: true
+          description: Bei Standardversionen eine Liste von URLs
+          items:
+            type: string
+        versionCodelistenHandbuch:
+          type: string
+          nullable: true
+          description: Bei Codelistenversionen
+        versionXOEVHandbuch:
+          type: string
+          nullable: true
+        versionXOEVProfil:
+          type: string
+          nullable: true
+        versionXOEVProduktionsumgebung:
+          type: string
+          nullable: true
+        versionXGenerator:
+          type: string
+          nullable: true
+        nameModellierungswerkzeug:
+          type: string
+          nullable: true
+        versionModellierungswerkzeug:
+          type: string
+          nullable: true
+        alleVersionsKennungen:
+          type: array
+          nullable: true
+          description: Bei Codelisten alle Versionskennungen
+          items:
+            type: string
+        anzahlBeziehungenZuStandards:
+          type: integer
+        beziehungen:
+          type: object
+          properties:
+            referenzen:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+            inverse:
+              type: array
+              items:
+                type: object
+                properties:
+                  typ:
+                    type: string
+                  count:
+                    type: integer
+                  invers:
+                    type: boolean
+        referenzen:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/SucheHitReferenz"
+        inverse:
+          type: array
+          items:
+            $ref: "#/components/schemas/SucheHitReferenz"
+        dokumente:
+          type: array
+          items:
+            $ref: "#/components/schemas/SucheDokument"
+        dokumentederletztenversion:
+          nullable: true
+          description: In allen geprüften Treffern `null`, Aufbau unbekannt
+        validationData:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                example: "LegacyDatenOderProxyProfilLiegenVor"
+              role:
+                type: string
+                example: "INFORMATION"
+              text:
+                type: string
         i18n:
           type: object
-          description: Internationalisierte Metadaten
+          description: |
+            Internationalisierte Metadaten. Schlüssel sind `datenSprachen`,
+            `metadatenSprachen`, `nameKurz`, `nameLang` und je Sprache ein Objekt, z. B.
+            `no-lang` mit `aenderungZurVorversion`, `beschreibung`, `herausgebernameKurz`,
+            `herausgebernameLang`, `nameKurz`, `nameLang`, `terme` und `versionBeschreibung`.
           additionalProperties: true
         ansprechpartner:
           type: array
           nullable: true
           items:
             $ref: "#/components/schemas/Ansprechpartner"
-        referenzen:
-          type: array
-          nullable: true
-          items:
-            $ref: "#/components/schemas/SucheHitReferenz"
 
     AggregationBucket:
       type: object
@@ -1104,17 +1891,62 @@ components:
           type: string
         count:
           type: integer
+        aggregations:
+          type: array
+          description: Unteraggregationen, z. B. `herausgebernameKurz` unter `herausgebernameLang`
+          items:
+            $ref: "#/components/schemas/Aggregation"
 
     Aggregation:
       type: object
       properties:
         name:
           type: string
+          description: |
+            Geliefert werden `statusZertifizierung`, `herausgebernameLang`,
+            `herausgebernameKurz`, `datenSprachen` und `metadatenSprachen`.
           example: "herausgebernameKurz"
         buckets:
           type: array
           items:
             $ref: "#/components/schemas/AggregationBucket"
+
+    Pageable:
+      type: object
+      description: Seiteninformation der Suche
+      properties:
+        offset:
+          type: integer
+        pageSize:
+          type: integer
+        pageNumber:
+          type: integer
+        paged:
+          type: boolean
+        unpaged:
+          type: boolean
+        sort:
+          type: object
+          properties:
+            sorted:
+              type: boolean
+            unsorted:
+              type: boolean
+            orders:
+              type: array
+              items:
+                type: object
+                properties:
+                  direction:
+                    type: string
+                    example: "DESC"
+                  property:
+                    type: string
+                    example: "_score"
+                  ascending:
+                    type: boolean
+                  descending:
+                    type: boolean
 
     SucheResponse:
       type: object
@@ -1122,6 +1954,8 @@ components:
         total:
           type: integer
           description: Gesamtanzahl der Treffer
+        pageable:
+          $ref: "#/components/schemas/Pageable"
         hits:
           type: array
           items:

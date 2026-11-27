@@ -232,8 +232,8 @@
       </div>
     `;
     const sysRect = systemEl.getBoundingClientRect();
-    const isRightHalf = sysRect.left + sysRect.width / 2 > window.innerWidth / 2;
-    detail.classList.toggle('detail-left', isRightHalf);
+    const isLeftHalf = sysRect.left + sysRect.width / 2 <= window.innerWidth / 2;
+    detail.classList.toggle('detail-left', isLeftHalf);
     detail.classList.add('open');
 
     detailBody.querySelectorAll('.xlist li').forEach(li => {

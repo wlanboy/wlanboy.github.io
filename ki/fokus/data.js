@@ -78,6 +78,11 @@ window.CONSTELLATIONS = [
       ["distroless", "entrypoint-sh"],
       ["cds-base", "entrypoint-sh"],
       ["layers-xml", "entrypoint-sh"],
+      ["appcds", "builder-base"],
+      ["appcds", "layered-jar"],
+      ["appcds", "multi-stage"],
+      ["jlink", "multi-stage"],
+      ["jdeps", "multi-stage"],
     ],
   },
 
@@ -151,6 +156,13 @@ window.CONSTELLATIONS = [
       ["supply-chain", "tekton-pipeline"],
       ["supply-chain", "kaniko"],
       ["supply-chain", "k8s-workload"],
+      ["bitbucket-webhook", "tekton-pipeline"],
+      ["bitbucket-webhook", "secret-management"],
+      ["tekton-pipeline", "private-registry"],
+      ["tekton-pipeline", "cluster-registry"],
+      ["cluster-registry", "private-registry"],
+      ["serviceaccount-rbac", "cluster-registry"],
+      ["serviceaccount-rbac", "private-registry"],
     ],
   },
 
@@ -218,6 +230,9 @@ window.CONSTELLATIONS = [
       ["kube-state-metrics", "node-exporter"],
       ["kube-state-metrics", "grafana"],
       ["actuator", "otel-collector"],
+      ["node-exporter", "micrometer"],
+      ["opensearch-trace", "tempo"],
+      ["otel-collector", "prometheus-scrape"],
     ],
   },
 
@@ -273,6 +288,7 @@ window.CONSTELLATIONS = [
       ["resource-attrs", "log-correlation"],
       ["boot-otel-starter", "javaagent"],
       ["boot-otel-starter", "otlp-export"],
+      ["boot-otel-starter", "bytecode-instr"],
     ],
   },
 ];
@@ -285,6 +301,9 @@ window.CROSS_EDGES = [
   { from: "kaniko-layer-cache",  to: "layered-jar",        label: "cached stabile Layer" },
   { from: "helm",                to: "entrypoint-sh",      label: "deployt Runtime-Config" },
   { from: "tekton-pipeline",     to: "multi-stage",        label: "führt Docker-Build aus" },
+  { from: "kaniko-layer-cache",  to: "jlink",              label: "Custom-JRE-Layer aus dem Cache" },
+  { from: "kaniko-layer-cache",  to: "distroless",         label: "Basis-Layer aus dem Cache" },
+  { from: "kaniko-layer-cache",  to: "appcds",             label: "Cache-Miss erzwingt neues Training" },
   { from: "k8s-workload",        to: "entrypoint-sh",      label: "startet JVM-Prozess" },
 
   // JVM ↔ Observability
@@ -293,6 +312,10 @@ window.CROSS_EDGES = [
   { from: "micrometer",          to: "java-modules",       label: "java.management für GC" },
   { from: "layered-jar",         to: "micrometer",         label: "observability-dep Layer" },
   { from: "zgc",                 to: "micrometer",         label: "ZGC-Metriken (jvm.gc.pause)" },
+
+  // GitOps ↔ Observability (Probes, Cluster-Zustand)
+  { from: "actuator",            to: "k8s-workload",       label: "Liveness-/Readiness-Probes" },
+  { from: "kube-state-metrics",  to: "k8s-workload",       label: "Soll/Ist-Replicas, Restarts" },
 
   // GitOps ↔ Observability
   { from: "kube-state-metrics",  to: "argo-apps",          label: "beobachtet Sync-Status" },
@@ -309,6 +332,16 @@ window.CROSS_EDGES = [
   { from: "resource-attrs",      to: "otel-collector",     label: "k8sattributes ergänzt Pod-Daten" },
   { from: "boot-otel-starter",   to: "micrometer",         label: "OTLP-Export über Micrometer" },
   { from: "boot-otel-starter",   to: "appcds",             label: "kein Agent im AOT-Cache-Training" },
+  { from: "javaagent",           to: "appcds",             label: "Agent-Klassen im AOT-Cache-Training" },
+  { from: "javaagent",           to: "opentelemetry",      label: "implementiert den OTel-Standard" },
+  { from: "boot-otel-starter",   to: "opentelemetry",      label: "OpenTelemetry-API ohne Agent" },
+  { from: "jvm-telemetry",       to: "zgc",                label: "jvm.gc.duration für ZGC" },
+  { from: "otlp-export",         to: "otel-collector",     label: "OTLP an den Collector-Endpunkt" },
+  { from: "otlp-export",         to: "opentelemetry",      label: "OTLP als Wire-Protokoll" },
+  { from: "otlp-export",         to: "tempo",              label: "Spans im OTLP-Format" },
+  { from: "otlp-export",         to: "opensearch-trace",   label: "Data Prepper empfängt OTLP" },
+  { from: "http-server-instr",   to: "micrometer",         label: "SERVER-Spans neben http.server.requests" },
+  { from: "resource-attrs",      to: "grafana",            label: "Filter nach Pod/Namespace" },
 
   // GitOps ↔ JVM (Supply Chain)
   { from: "supply-chain",        to: "builder-base",       label: "Base-Images per Digest" },

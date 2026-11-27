@@ -438,6 +438,13 @@ window.CROSS_EDGES = [
   { from: "mcp-mrtr",            to: "multi-turn",         label: "gleiches Muster: input_required pausiert, Antwort setzt fort" },
   { from: "mcp-extensions",      to: "task-lifecycle",     label: "Tasks-Extension: langlaufende Aufrufe mit Task-Handle" },
   { from: "mcp-registry",        to: "agent-discovery",    label: "AI Catalog: Server Cards und Agent Cards an einer Stelle" },
+  { from: "server-discover",     to: "agent-card",         label: "Selbstauskunft: discover-Antwort vs. Agent Card" },
+  { from: "mcp-resources",       to: "artifacts",          label: "Ergebnisse per URI oder inline: Resource-Link vs. Part" },
+  { from: "mcp-elicitation",     to: "auth-a2a",           label: "URL-Modus für Drittanbieter-OAuth, A2A pausiert in auth-required" },
+  { from: "idempotency",         to: "tool-annotations",   label: "Wiederholbarkeit: idempotentHint vs. messageId" },
+  { from: "state-persistence",   to: "transport-http",     label: "zustandslose Instanzen, Zustand im externen Backend" },
+  { from: "extended-agent-card", to: "mcp-registry",       label: "öffentliche Beschreibung vorab, Details erst nach Auth bzw. Verbindung" },
+  { from: "multi-lora",          to: "multi-tenancy",      label: "ein Adapter pro Mandant auf gemeinsamem Basismodell" },
 
   // Observability & Guardrails ↔ Serving / MCP / A2A
   { from: "tracing",             to: "streaming-sse",      label: "gemeinsame Latenz-Instrumentierung (TTFT)" },
@@ -448,6 +455,15 @@ window.CROSS_EDGES = [
   { from: "guardrails",          to: "tool-annotations",   label: "Hints steuern Freigaberegeln, ersetzen aber keine Policy" },
   { from: "audit-trail",         to: "mcp-tools",          label: "ein Eintrag pro schreibender Tool-Aktion" },
   { from: "push-notifications",  to: "guardrails",         label: "Webhook-Ziele per Allowlist gegen SSRF prüfen" },
+  { from: "paged-attention",     to: "cost-metrics",       label: "weniger verschwendeter KV-Speicher, mehr Requests pro GPU" },
+  { from: "tensor-parallel",     to: "cost-metrics",       label: "GPUs pro Replika bestimmen die Kosten pro Token" },
+  { from: "inference-gateway",   to: "cost-metrics",       label: "Budgets und Fairness pro Mandant im Gateway" },
+  { from: "speculative-decoding", to: "latency-metrics",   label: "senkt TPOT ohne Qualitätsverlust" },
+  { from: "disaggregated-serving", to: "latency-metrics",  label: "Prefill-Pool bestimmt TTFT, Decode-Pool TPOT" },
+  { from: "triton-server",       to: "llm-dashboards",     label: "Prometheus-Endpoint liefert Queue-Zeit und GPU-Auslastung" },
+  { from: "signed-agent-card",   to: "supply-chain",       label: "Signatur prüfen statt der Quelle blind zu vertrauen" },
+  { from: "owasp-top10",         to: "agent-permissions",  label: "Excessive Agency (LLM03): Rechte des Agenten begrenzen" },
+  { from: "transport-stdio",     to: "supply-chain",       label: "stdio-Server sind lokal gestarteter fremder Code" },
 
   // Agent Tooling ↔ MCP / A2A / Observability / Serving
   { from: "tool-search",         to: "mcp-tools",          label: "lädt MCP-Tool-Schemas erst bei Bedarf" },
@@ -463,6 +479,9 @@ window.CROSS_EDGES = [
   { from: "compaction",          to: "open-responses",     label: "Compaction-Endpoint seit Spec 2026-04-24" },
   { from: "durable-execution",   to: "multi-turn",         label: "Pause und Fortsetzen wie bei input-required" },
   { from: "agent-memory",        to: "context-id",         label: "contextId als Schlüssel für geteilten Context-Cache" },
+  { from: "kv-cache",            to: "context-engineering", label: "jedes Token im Kontext belegt KV-Cache-Speicher" },
+  { from: "task-store",          to: "durable-execution",  label: "Fortschritt persistent, Neustart setzt beim letzten Stand fort" },
+  { from: "mcp-roots",           to: "agent-permissions",  label: "Roots sind nur ein Hinweis, durchsetzen muss die Sandbox" },
 
   // Testing & Evals ↔ alle
   { from: "agent-evals",         to: "agent-loop",         label: "Trajektorie des Agent-Loops als Eval-Gegenstand" },
@@ -478,4 +497,9 @@ window.CROSS_EDGES = [
   { from: "eval-benchmarks",     to: "mcp-tools",          label: "MCP-Bench, MCPMark, MCP-Atlas messen Tool-Nutzung" },
   { from: "human-feedback",      to: "task-lifecycle",     label: "Feedback schließt den Task-Loop" },
   { from: "hallucination-detection", to: "guardrails",     label: "Grounding-Check als Laufzeit-Guard" },
+  { from: "pass-k",              to: "continuous-batching", label: "Batching macht auch Temperatur 0 nicht deterministisch" },
+  { from: "mcp-sdk",             to: "component-tests",    label: "SDK-Client gegen In-Memory-Server statt Netzwerk" },
+  { from: "test-strategy",       to: "agent-loop",         label: "getestet wird immer Modell und Harness zusammen" },
+  { from: "multi-turn-sim",      to: "compaction",         label: "lange Gespräche zeigen, welche frühen Angaben verloren gehen" },
+  { from: "rag-eval",            to: "context-engineering", label: "Recall@k entscheidet, was im Kontextfenster landet" },
 ];

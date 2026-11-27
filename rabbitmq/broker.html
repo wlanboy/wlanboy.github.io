@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RabbitMQ: Konzepte und Stärken</title>
+  <link rel="stylesheet" href="broker.css" />
+</head>
+<body>
+
+<!-- ═══════════════════ NAV ═══════════════════ -->
+<nav>
+  <span class="brand">RabbitMQ</span>
+  <a href="#basics">Grundlagen</a>
+  <a href="#exchanges">Exchanges</a>
+  <a href="#queues">Queue-Typen</a>
+  <a href="#reliability">Zuverlässigkeit</a>
+  <a href="#staerken">Stärken</a>
+  <a href="#kafka">Vergleich Kafka</a>
+  <a href="bad-case.html">Bad Use Cases</a>
+</nav>
+
+<!-- ═══════════════════ HERO ═══════════════════ -->
+<div class="hero">
+  <div class="tag">Messaging &middot; RabbitMQ 4.x</div>
+  <h1>RabbitMQ: Routing im Broker</h1>
+  <p>RabbitMQ entscheidet beim Eintreffen einer Nachricht, welche Queues sie bekommen. Consumer erhalten nur,
+     was zu ihren Bindings passt, und bestätigen jede Nachricht einzeln.<br>Stand: November 2026</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. GRUNDLAGEN ═══════════════════ -->
+<section id="basics">
+  <h2><span class="num">1</span> Grundlagen</h2>
+
+  <p>
+    Ein Producer schreibt nie direkt in eine Queue. Er publiziert an einen <strong>Exchange</strong> und gibt einen
+    <strong>Routing Key</strong> mit. Der Exchange vergleicht den Key mit seinen <strong>Bindings</strong> und legt
+    die Nachricht in jede passende Queue. Consumer lesen aus Queues, nicht aus Exchanges.
+  </p>
+
+  <div class="grid-4">
+    <div class="card info">
+      <h3 style="margin-top:0">Exchange</h3>
+      <p>Nimmt Nachrichten an und verteilt sie nach Regeln. Er speichert selbst nichts.</p>
+    </div>
+    <div class="card info">
+      <h3 style="margin-top:0">Binding</h3>
+      <p>Verbindet einen Exchange mit einer Queue. Das Binding enthält das Muster, auf das der Routing Key passen muss.</p>
+    </div>
+    <div class="card info">
+      <h3 style="margin-top:0">Queue</h3>
+      <p>Hält Nachrichten, bis ein Consumer sie bestätigt. Nach dem Ack löscht RabbitMQ die Nachricht.</p>
+    </div>
+    <div class="card info">
+      <h3 style="margin-top:0">Consumer</h3>
+      <p>Abonniert eine Queue. RabbitMQ schickt Nachrichten per Push, begrenzt durch den Prefetch-Wert.</p>
+    </div>
+  </div>
+
+  <h3>Nachrichtenfluss</h3>
+  <div class="diagram" id="diag-1"></div>
+
+  <div class="card note">
+    <p style="margin-bottom:0">
+      Clients öffnen eine langlebige TCP-<strong>Connection</strong> und darin mehrere <strong>Channels</strong>.
+      Ein <strong>Virtual Host</strong> trennt Exchanges, Queues und Rechte wie ein eigener Mandant auf demselben
+      Cluster. Findet ein Exchange keine passende Queue, verwirft er die Nachricht. Das verhindern das
+      <code>mandatory</code>-Flag (Rückgabe an den Producer) oder ein <em>Alternate Exchange</em>.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 2. EXCHANGES ═══════════════════ -->
+<section id="exchanges">
+  <h2><span class="num">2</span> Exchange-Typen</h2>
+
+  <div class="grid-4">
+    <div class="card">
+      <h3 style="margin-top:0">Direct</h3>
+      <p>Der Routing Key muss exakt dem Binding Key entsprechen.</p>
+      <pre style="margin:0;font-size:.78rem"><span class="cm"># key = invoice</span>
+<span class="key">binding</span>: <span class="str">invoice</span>  <span class="cm">✓</span>
+<span class="key">binding</span>: <span class="str">order</span>    <span class="cm">✗</span></pre>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Topic</h3>
+      <p>Muster auf punktgetrennten Keys. <code>*</code> steht für genau ein Wort, <code>#</code> für null oder mehr.</p>
+      <pre style="margin:0;font-size:.78rem"><span class="cm"># key = order.eu.created</span>
+<span class="key">binding</span>: <span class="str">order.*.created</span> <span class="cm">✓</span>
+<span class="key">binding</span>: <span class="str">order.#</span>         <span class="cm">✓</span>
+<span class="key">binding</span>: <span class="str">payment.#</span>       <span class="cm">✗</span></pre>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Fanout</h3>
+      <p>Ignoriert den Routing Key. Jede gebundene Queue bekommt eine eigene Kopie.</p>
+      <pre style="margin:0;font-size:.78rem"><span class="cm"># 3 Queues gebunden</span>
+<span class="cm"># → 3 Kopien</span></pre>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Headers</h3>
+      <p>Vergleicht Header-Felder statt des Keys. <code>x-match</code> legt fest, ob alle oder ein Feld passen müssen.</p>
+      <pre style="margin:0;font-size:.78rem"><span class="key">x-match</span>: <span class="str">all</span>
+<span class="key">region</span>:  <span class="str">eu</span>
+<span class="key">type</span>:    <span class="str">order</span></pre>
+    </div>
+  </div>
+
+  <h3>Topic-Exchange: der Broker filtert</h3>
+  <div class="diagram" id="diag-2"></div>
+
+  <div class="card good">
+    <p style="margin-bottom:0">
+      Das Filtern passiert <strong>im Broker, vor dem Speichern</strong>. Eine Queue, deren Binding nicht passt,
+      bekommt keine Kopie, und ihr Consumer liest nichts. Bei Kafka liest dagegen jede Consumer Group jedes Event
+      des Topics und verwirft nicht passende Events erst im Client
+      (siehe <a href="../kafka/bad-case.html" style="color:#60a5fa">Kafka Bad Case</a>).
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 3. QUEUE-TYPEN ═══════════════════ -->
+<section id="queues">
+  <h2><span class="num">3</span> Queue-Typen</h2>
+
+  <table>
+    <thead>
+      <tr><th></th><th>Classic Queue</th><th>Quorum Queue</th><th>Stream</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Speicherung</strong></td><td>ein Knoten</td><td>Raft-Log, repliziert (Standard: 3 Knoten)</td><td>Append-only-Log, repliziert</td></tr>
+      <tr><td><strong>Nach dem Ack</strong></td><td>gelöscht</td><td>gelöscht</td><td>bleibt bis zur Retention</td></tr>
+      <tr><td><strong>Replay</strong></td><td>nein</td><td>nein</td><td>ja, ab Offset oder Zeitpunkt</td></tr>
+      <tr><td><strong>Ausfallsicherheit</strong></td><td>keine Replikation</td><td>übersteht Ausfall einer Minderheit</td><td>übersteht Ausfall einer Minderheit</td></tr>
+      <tr><td><strong>Fan-out</strong></td><td>eine Kopie pro Queue</td><td>eine Kopie pro Queue und Replikat</td><td>ein Log, viele Leser</td></tr>
+      <tr><td><strong>Einsatz</strong></td><td>temporäre, exklusive oder Reply-Queues</td><td>Standard für dauerhafte Arbeits-Queues</td><td>Broadcast, Replay, große Backlogs</td></tr>
+    </tbody>
+  </table>
+
+  <div class="card warn">
+    <p style="margin-bottom:0">
+      RabbitMQ 4.0 hat <strong>Classic Mirrored Queues entfernt</strong>. Wer Replikation braucht, nutzt Quorum
+      Queues oder Streams. Quorum Queues haben seit 4.0 ein Standard-<code>delivery-limit</code> von 20 und
+      unterstützen zwei Prioritätsstufen.
+    </p>
+  </div>
+
+  <h3>Quorum Queue: Bestätigung durch die Mehrheit</h3>
+  <div class="diagram" id="diag-3"></div>
+</section>
+
+<!-- ═══════════════════ 4. ZUVERLÄSSIGKEIT ═══════════════════ -->
+<section id="reliability">
+  <h2><span class="num">4</span> Zuverlässigkeit</h2>
+
+  <div class="grid-2">
+    <div class="card info">
+      <h3 style="margin-top:0">Publisher Confirms</h3>
+      <p>Der Broker bestätigt dem Producer, dass die Nachricht gespeichert ist. Bei Quorum Queues kommt das Confirm,
+         sobald die Mehrheit der Replikate geschrieben hat. Ohne Confirms weiß der Producer nicht, ob eine Nachricht
+         angekommen ist.</p>
+    </div>
+    <div class="card info">
+      <h3 style="margin-top:0">Consumer Acks und Prefetch</h3>
+      <p>Der Consumer bestätigt jede Nachricht mit <code>ack</code> oder lehnt sie mit <code>nack</code> ab.
+         Stirbt er vorher, stellt RabbitMQ die Nachricht neu zu. <code>basic.qos</code> begrenzt, wie viele
+         unbestätigte Nachrichten ein Consumer gleichzeitig hält.</p>
+    </div>
+    <div class="card info">
+      <h3 style="margin-top:0">Dead Letter Exchange</h3>
+      <p>Abgelehnte, abgelaufene (TTL) oder wegen <code>max-length</code> verdrängte Nachrichten leitet die Queue an
+         einen Dead Letter Exchange weiter. Der Header <code>x-death</code> zählt, wie oft das passiert ist.</p>
+    </div>
+    <div class="card info">
+      <h3 style="margin-top:0">Poison Messages</h3>
+      <p>Quorum Queues zählen Zustellversuche. Nach Erreichen des <code>delivery-limit</code> verwirft die Queue die
+         Nachricht oder schickt sie an den Dead Letter Exchange, statt sie endlos neu zuzustellen.</p>
+    </div>
+  </div>
+
+  <h3>Retry mit Wartezeit über DLX und TTL</h3>
+  <div class="diagram" id="diag-4"></div>
+
+  <pre><span class="cm"># Arbeits-Queue: Ablehnungen gehen an den DLX</span>
+rabbitmqctl set_policy orders <span class="str">"^orders$"</span> \
+  <span class="str">'{"dead-letter-exchange":"orders.dlx","delivery-limit":5}'</span> --apply-to queues
+
+<span class="cm"># Retry-Queue: nach 30 s zurück an den Arbeits-Exchange</span>
+rabbitmqctl set_policy orders-retry <span class="str">"^orders\.retry$"</span> \
+  <span class="str">'{"message-ttl":30000,"dead-letter-exchange":"orders"}'</span> --apply-to queues</pre>
+</section>
+
+<!-- ═══════════════════ 5. STÄRKEN ═══════════════════ -->
+<section id="staerken">
+  <h2><span class="num">5</span> Stärken</h2>
+
+  <div class="grid-2">
+    <div class="card good">
+      <h3 style="margin-top:0">Routing im Broker</h3>
+      <p>Topic-, Direct- und Headers-Exchanges filtern vor dem Speichern. Nicht passende Consumer erzeugen weder
+         Speicher- noch Leselast. Neue Routen entstehen durch ein neues Binding, ohne Änderung am Producer.</p>
+    </div>
+    <div class="card good">
+      <h3 style="margin-top:0">Arbeit pro Nachricht</h3>
+      <p>Mehrere Consumer an einer Queue teilen sich die Arbeit (Competing Consumers). Jede Nachricht wird einzeln
+         bestätigt, abgelehnt oder neu zugestellt. Ein langsamer Job blockiert die anderen nicht.</p>
+    </div>
+    <div class="card good">
+      <h3 style="margin-top:0">Niedrige Latenz</h3>
+      <p>Der Broker schiebt Nachrichten per Push zum Consumer, ohne Polling-Intervall. Bei leeren oder kurzen
+         Queues liegt die Ende-zu-Ende-Latenz im Bereich weniger Millisekunden.</p>
+    </div>
+    <div class="card good">
+      <h3 style="margin-top:0">Steuerung pro Nachricht</h3>
+      <p>TTL, Prioritäten, Dead Lettering, Längenlimits und Request/Reply über <code>Direct Reply-To</code> sind
+         eingebaut. Für viele Workflows braucht es keine eigene Logik im Client.</p>
+    </div>
+    <div class="card good">
+      <h3 style="margin-top:0">Mehrere Protokolle</h3>
+      <p>AMQP 0-9-1, AMQP 1.0 (seit 4.0 im Kern), MQTT 3.1.1 und 5.0, STOMP und das Stream-Protokoll laufen auf
+         demselben Broker. IoT-Geräte per MQTT und Backend-Services per AMQP teilen sich Exchanges.</p>
+    </div>
+    <div class="card good">
+      <h3 style="margin-top:0">Betrieb</h3>
+      <p>Die Management-UI zeigt Queues, Raten und Consumer. Ein Prometheus-Endpunkt liefert Metriken, und der
+         RabbitMQ Cluster Operator betreibt Cluster auf Kubernetes.</p>
+    </div>
+  </div>
+
+  <div class="card warn">
+    <p style="margin-bottom:0">
+      Diese Stärken gelten für kurze Queues, die Consumer schnell leeren. Welche Muster RabbitMQ teuer oder instabil
+      machen, zeigt die Seite <a href="bad-case.html" style="color:#60a5fa">Bad Use Cases</a>.
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 6. VERGLEICH KAFKA ═══════════════════ -->
+<section id="kafka">
+  <h2><span class="num">6</span> Vergleich mit Kafka</h2>
+
+  <table>
+    <thead>
+      <tr><th></th><th>RabbitMQ (Queues)</th><th>Kafka</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Modell</strong></td><td>Broker routet, Consumer bekommt passende Nachrichten</td><td>Broker speichert ein Log, Consumer verwaltet seinen Offset</td></tr>
+      <tr><td><strong>Filtern</strong></td><td>im Broker per Binding, vor dem Speichern</td><td>im Consumer, nach dem Lesen</td></tr>
+      <tr><td><strong>Fan-out-Kosten</strong></td><td>eine Kopie pro Queue (Streams: ein Log)</td><td>ein Log, jede Consumer Group liest alles</td></tr>
+      <tr><td><strong>Nach dem Lesen</strong></td><td>gelöscht nach Ack</td><td>bleibt bis zur Retention</td></tr>
+      <tr><td><strong>Replay</strong></td><td>nur mit Streams</td><td>ja</td></tr>
+      <tr><td><strong>Reihenfolge</strong></td><td>pro Queue, mit einem aktiven Consumer</td><td>pro Partition</td></tr>
+      <tr><td><strong>Fehlerbehandlung</strong></td><td>pro Nachricht: nack, Requeue, DLX, delivery-limit</td><td>pro Offset, Retry-Topics baut der Client</td></tr>
+      <tr><td><strong>Stark bei</strong></td><td>Aufgaben-Queues, selektives Routing, Request/Reply, IoT</td><td>Event-Logs, Replay, Stream-Processing, sehr hoher Durchsatz</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+<script src="diagrams.js"></script>
+</body>
+</html>

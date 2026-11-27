@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RabbitMQ: Bad Use Cases</title>
+  <link rel="stylesheet" href="bad-case.css" />
+</head>
+<body>
+  <div class="sheet">
+
+    <!-- ============ KOPF ============ -->
+    <header class="doc-head">
+      <div class="kicker">RabbitMQ · Bad Use Cases</div>
+      <h1>Wann wird RabbitMQ <span class="hl-blue">teuer</span>?</h1>
+      <p class="lead">
+        RabbitMQ filtert im Broker und speichert pro passender Queue eine Kopie. Bei selektivem Routing ist das
+        günstig. Bei Fan-out an viele Queues wächst die Last mit der Zahl der Queues und Replikate.
+      </p>
+      <p class="lead">Stand: November 2026 · <a href="broker.html">Konzepte und Stärken</a></p>
+    </header>
+
+    <!-- ============ 4 STUFEN ============ -->
+    <section class="stages-explainer">
+      <ol class="stage-chips">
+        <li class="chip">
+          <span class="chip-num">1</span>
+          <span class="chip-name">Publizieren</span>
+          <span class="chip-desc">Der Producer schickt die Nachricht <strong>einmal</strong> an einen Exchange.</span>
+        </li>
+        <li class="chip chip-key">
+          <span class="chip-num">2</span>
+          <span class="chip-name">Routen</span>
+          <span class="chip-desc">Der Exchange vergleicht den Key mit den Bindings. <strong>Jede</strong> passende
+            Queue bekommt eine eigene Kopie.</span>
+        </li>
+        <li class="chip">
+          <span class="chip-num">3</span>
+          <span class="chip-name">Replizieren</span>
+          <span class="chip-desc">Jede Quorum Queue schreibt ihre Kopie in ein eigenes Raft-Log auf
+            <strong>3 Knoten</strong>.</span>
+        </li>
+        <li class="chip">
+          <span class="chip-num">4</span>
+          <span class="chip-name">Zustellen</span>
+          <span class="chip-desc">Der Broker schiebt die Nachricht zum Consumer. Nach dem Ack löscht er sie.</span>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============ SZENARIO 1: TOPIC ============ -->
+    <section class="scenario" id="sc-topic">
+      <div class="scenario-head">
+        <div class="scenario-badge badge-green">Szenario 1</div>
+        <h2>Topic-Exchange: gezieltes Routing</h2>
+        <p>Jede Queue bindet nur die Keys, die ihr Consumer braucht. Erhöhe die Zahl der Queues und beobachte,
+          dass die Kosten pro Nachricht gleich bleiben.</p>
+      </div>
+      <div class="diagram-wrap">
+        <div class="diagram" data-scenario="topic" aria-label="Diagramm Topic-Exchange">
+          <div class="stage"></div>
+          <svg class="edges" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="tokens"></div>
+          <div class="amp-badge" data-amp>×1</div>
+        </div>
+        <aside class="panel" data-panel="topic">
+          <div class="scoreboard">
+            <div class="stat" data-stat="published"><span class="stat-num">0</span><span class="stat-label">Publiziert</span></div>
+            <div class="stat stat-hero" data-stat="copies"><span class="stat-num">0</span><span class="stat-label">Queue-Kopien</span></div>
+            <div class="stat" data-stat="disk"><span class="stat-num">0</span><span class="stat-label">Disk-Writes</span></div>
+            <div class="stat" data-stat="delivered"><span class="stat-num">0</span><span class="stat-label">Zugestellt</span></div>
+          </div>
+          <div class="step-indicator"><span class="step-dots"></span><span class="step-count" data-stepcount>Start</span></div>
+          <p class="caption" data-caption></p>
+          <div class="trigger-control">
+            <div class="trigger-control-hd">
+              <span class="trigger-control-label">Queues am Exchange</span>
+              <strong class="trigger-count-val" data-queue-val="topic">3</strong>
+            </div>
+            <input type="range" data-queue-slider="topic" min="3" max="1000" value="3" step="1" class="trigger-slider">
+            <div class="trigger-control-range"><span>3</span><span>1.000</span></div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-ghost" data-act="prev">‹ Zurück</button>
+            <button class="btn btn-primary" data-act="next">Nächster Schritt ›</button>
+            <button class="btn btn-ghost" data-act="reset">↺ Reset</button>
+          </div>
+          <button class="btn btn-play" data-act="auto">▶ Abspielen</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ SZENARIO 2: FANOUT ============ -->
+    <section class="scenario" id="sc-fanout">
+      <div class="scenario-head">
+        <div class="scenario-badge badge-red">Szenario 2</div>
+        <h2>Fanout an viele Quorum Queues</h2>
+        <p>Jeder Service bekommt eine eigene Queue am Fanout-Exchange. Verfolge eine Nachricht von
+          <em>Service A</em> und zähle die Kopien.</p>
+      </div>
+      <div class="diagram-wrap">
+        <div class="diagram" data-scenario="fanout" aria-label="Diagramm Fanout-Exchange">
+          <div class="stage"></div>
+          <svg class="edges" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="tokens"></div>
+          <div class="amp-badge" data-amp>×3</div>
+        </div>
+        <aside class="panel" data-panel="fanout">
+          <div class="scoreboard">
+            <div class="stat" data-stat="published"><span class="stat-num">0</span><span class="stat-label">Publiziert</span></div>
+            <div class="stat stat-hero" data-stat="copies"><span class="stat-num">0</span><span class="stat-label">Queue-Kopien</span></div>
+            <div class="stat" data-stat="disk"><span class="stat-num">0</span><span class="stat-label">Disk-Writes</span></div>
+            <div class="stat" data-stat="delivered"><span class="stat-num">0</span><span class="stat-label">Zugestellt</span></div>
+          </div>
+          <div class="step-indicator"><span class="step-dots"></span><span class="step-count" data-stepcount>Start</span></div>
+          <p class="caption" data-caption></p>
+          <div class="trigger-control">
+            <div class="trigger-control-hd">
+              <span class="trigger-control-label">Queues am Exchange</span>
+              <strong class="trigger-count-val" data-queue-val="fanout">3</strong>
+            </div>
+            <input type="range" data-queue-slider="fanout" min="3" max="1000" value="3" step="1" class="trigger-slider">
+            <div class="trigger-control-range"><span>3</span><span>1.000</span></div>
+          </div>
+          <div class="controls">
+            <button class="btn btn-ghost" data-act="prev">‹ Zurück</button>
+            <button class="btn btn-primary" data-act="next">Nächster Schritt ›</button>
+            <button class="btn btn-ghost" data-act="reset">↺ Reset</button>
+          </div>
+          <button class="btn btn-play" data-act="auto">▶ Abspielen</button>
+        </aside>
+      </div>
+    </section>
+
+    <div class="page-break"></div>
+
+    <!-- ============ FORMEL ============ -->
+    <section class="cost">
+      <h2 class="block-title">Die Last in einer Formel</h2>
+      <div class="cost-grid">
+        <div class="cost-card cost-red">
+          <div class="cost-tag">Fanout auf Quorum Queues</div>
+          <div class="formula">Writes/s ≈ Msg/s × <span class="f-em">Queues<sub>passend</sub></span> × 3</div>
+          <p>Jede gebundene Queue speichert eine eigene Kopie, jede Quorum Queue repliziert sie auf 3 Knoten.</p>
+        </div>
+        <div class="cost-card cost-green">
+          <div class="cost-tag">Stream</div>
+          <div class="formula">Writes/s ≈ Msg/s × 3 &nbsp;·&nbsp; <span class="f-em">Leser</span> lesen dasselbe Log</div>
+          <p>Ein Stream speichert jede Nachricht einmal. Jeder Consumer hält nur einen eigenen Offset.</p>
+        </div>
+      </div>
+      <div class="cost-example">
+        <span class="ce-label">Beispielrechnung</span>
+        <p>10.000 Nachrichten/s, Fanout an 200 Quorum Queues.
+          <span class="ce-red">Fanout: 6.000.000&nbsp;Disk-Writes/s</span>, bei 1&nbsp;KB pro Nachricht rund 6&nbsp;GB/s
+          im Cluster. &nbsp;<span class="ce-green">Stream: 30.000&nbsp;Disk-Writes/s</span>, also Faktor&nbsp;200
+          weniger. Die 200 Leser lesen dasselbe Log.</p>
+      </div>
+      <p class="nuance">
+        Bei Topic- und Direct-Exchanges zählen nur die Queues, deren Binding passt. Solange jede Nachricht wenige
+        Queues trifft, bleiben die Kosten pro Nachricht konstant, egal wie viele Queues am Exchange hängen.
+      </p>
+    </section>
+
+    <!-- ============ BAD USE CASES ============ -->
+    <section class="bad">
+      <h2 class="block-title">Bad Use Cases</h2>
+      <div class="bad-grid">
+
+        <div class="bad-card">
+          <h3><span class="bad-num">01</span> Event-Log mit Replay</h3>
+          <p>Event Sourcing, Audit-Trails oder neue Services, die die Historie nachlesen sollen.</p>
+          <p><span class="bad-label why">Problem</span>Eine Queue löscht jede Nachricht nach dem Ack. Ein neuer Consumer
+            sieht nur Nachrichten, die nach dem Anlegen seiner Queue ankommen.</p>
+          <p><span class="bad-label fix">Besser</span>RabbitMQ Streams oder Kafka, beide lesen ab Offset oder Zeitpunkt.</p>
+        </div>
+
+        <div class="bad-card">
+          <h3><span class="bad-num">02</span> Broadcast an hunderte Consumer</h3>
+          <p>Jeder Service bekommt eine eigene Quorum Queue an einem Fanout-Exchange (Szenario 2).</p>
+          <p><span class="bad-label why">Problem</span>Pro Queue entsteht eine Kopie, pro Replikat ein Disk-Write.
+            Speicher, Disk-I/O und Netzwerk zwischen den Knoten wachsen linear mit der Zahl der Queues.</p>
+          <p><span class="bad-label fix">Besser</span>Ein Stream mit vielen Lesern, oder Topic-Bindings, die nur
+            die nötigen Keys abonnieren.</p>
+        </div>
+
+        <div class="bad-card">
+          <h3><span class="bad-num">03</span> Queue als Datenspeicher</h3>
+          <p>Millionen Nachrichten bleiben über Stunden oder Tage liegen, weil Consumer langsamer sind als Producer.</p>
+          <p><span class="bad-label why">Problem</span>Lange Queues belegen Speicher und Disk. Erreicht ein Knoten den
+            Memory- oder Disk-Alarm, blockiert RabbitMQ alle publizierenden Connections im Cluster.</p>
+          <p><span class="bad-label fix">Besser</span>Consumer skalieren, <code>max-length</code> oder TTL setzen,
+            große Backlogs in einen Stream oder eine Datenbank legen.</p>
+        </div>
+
+        <div class="bad-card">
+          <h3><span class="bad-num">04</span> Große Payloads</h3>
+          <p>Dateien, Bilder oder Exporte im Megabyte-Bereich als Nachrichteninhalt.</p>
+          <p><span class="bad-label why">Problem</span>Seit 4.0 liegt die maximale Nachrichtengröße standardmäßig bei
+            16 MiB. Große Nachrichten blockieren Channels, und Quorum Queues schreiben jede davon dreimal.</p>
+          <p><span class="bad-label fix">Besser</span>Claim-Check: Die Datei liegt im Object Storage, die Nachricht
+            enthält nur die Referenz.</p>
+        </div>
+
+        <div class="bad-card">
+          <h3><span class="bad-num">05</span> Connection pro Nachricht</h3>
+          <p>Der Client öffnet für jede Nachricht eine Connection, publiziert und schließt sie wieder.</p>
+          <p><span class="bad-label why">Problem</span>Jede Connection kostet TCP-, TLS- und AMQP-Handshake sowie
+            Erlang-Prozesse auf dem Broker. Hoher Connection-Churn belastet die Knoten stärker als die Nachrichten.</p>
+          <p><span class="bad-label fix">Besser</span>Eine langlebige Connection pro Prozess, Channels wiederverwenden,
+            bei kurzlebigen Funktionen einen Proxy oder Pool vorschalten.</p>
+        </div>
+
+        <div class="bad-card">
+          <h3><span class="bad-num">06</span> Eine Quorum Queue pro Nutzer oder Session</h3>
+          <p>Zehntausende dauerhafte Queues, etwa eine pro WebSocket-Client oder Kunde.</p>
+          <p><span class="bad-label why">Problem</span>Jede Quorum Queue ist eine eigene Raft-Gruppe mit Log,
+            Speicher und Heartbeats. Viele Queues verlängern Neustart und Recovery deutlich.</p>
+          <p><span class="bad-label fix">Besser</span>Exklusive Auto-Delete-Classic-Queues für Sessions, MQTT für
+            Geräte, oder wenige Queues mit Routing nach Key.</p>
+        </div>
+
+        <div class="bad-card">
+          <h3><span class="bad-num">07</span> Globale Reihenfolge bei parallelen Consumern</h3>
+          <p>Mehrere Consumer an einer Queue, die Nachrichten trotzdem in Reihenfolge verarbeiten sollen.</p>
+          <p><span class="bad-label why">Problem</span>RabbitMQ garantiert die Reihenfolge nur pro Queue. Parallele
+            Consumer und Requeue nach <code>nack</code> mischen sie.</p>
+          <p><span class="bad-label fix">Besser</span><code>Single Active Consumer</code>, oder Partitionierung über
+            den Consistent-Hash-Exchange oder Super Streams.</p>
+        </div>
+
+        <div class="bad-card">
+          <h3><span class="bad-num">08</span> Exactly-once erwartet</h3>
+          <p>Zahlungen oder Zähler, die bei doppelter Verarbeitung falsch werden.</p>
+          <p><span class="bad-label why">Problem</span>RabbitMQ liefert at-least-once. Stirbt ein Consumer nach der
+            Verarbeitung, aber vor dem Ack, stellt der Broker die Nachricht erneut zu.</p>
+          <p><span class="bad-label fix">Besser</span>Idempotente Consumer mit Dedup-Schlüssel, etwa einer
+            Message-ID in einer Tabelle mit Unique-Constraint.</p>
+        </div>
+
+        <div class="bad-card">
+          <h3><span class="bad-num">09</span> autoAck, unbegrenzter Prefetch, Polling</h3>
+          <p>Consumer mit <code>autoAck=true</code>, ohne <code>basic.qos</code> oder mit <code>basic.get</code> in einer Schleife.</p>
+          <p><span class="bad-label why">Problem</span>Mit autoAck gehen Nachrichten beim Crash verloren. Ohne
+            Prefetch-Limit schiebt der Broker die ganze Queue in den Speicher eines Consumers. Polling erzeugt
+            einen Roundtrip pro Nachricht.</p>
+          <p><span class="bad-label fix">Besser</span>Manuelles Ack, Prefetch passend zur Verarbeitungszeit
+            (oft 10 bis 300), <code>basic.consume</code> statt <code>basic.get</code>.</p>
+        </div>
+
+        <div class="bad-card">
+          <h3><span class="bad-num">10</span> Headers-Exchange mit tausenden Bindings</h3>
+          <p>Feingranulares Routing über viele Header-Kombinationen an einem Exchange.</p>
+          <p><span class="bad-label why">Problem</span>Der Headers-Exchange prüft jedes Binding einzeln. Die
+            Routing-Zeit pro Nachricht wächst mit der Zahl der Bindings.</p>
+          <p><span class="bad-label fix">Besser</span>Topic-Exchange mit strukturierten Keys, oder das Routing auf
+            mehrere Exchanges aufteilen.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <footer class="doc-foot">
+      <span>RabbitMQ · Bad Use Cases</span>
+      <span><a href="broker.html">Konzepte und Stärken</a> · <a href="../kafka/bad-case.html">Kafka-Gegenstück</a></span>
+    </footer>
+
+  </div>
+  <script src="bad-case.js" defer></script>
+</body>
+</html>

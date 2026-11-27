@@ -17,6 +17,7 @@
         Wenn viele Microservices über <em>einen</em> gemeinsamen Knative-Broker laufen, wächst die
         Kafka-Last nicht mit dem Nutzen, sondern mit der Zahl <em>aller</em> Trigger.
       </p>
+      <p class="lead">Stand: November 2026</p>
     </header>
 
     <!-- ============ 4 STUFEN: WO/WANN FILTERN ============ -->
@@ -75,6 +76,7 @@
             <button class="btn btn-primary" data-act="next">Nächster Schritt ›</button>
             <button class="btn btn-ghost" data-act="reset">↺ Reset</button>
           </div>
+          <button class="btn btn-play" data-act="auto">▶ Abspielen</button>
         </aside>
       </div>
     </section>
@@ -141,9 +143,9 @@
       </div>
       <div class="cost-example">
         <span class="ce-label">Beispielrechnung</span>
-        <p>1.000.000 Events/s, 50 Trigger.
+        <p>1.000.000 Events/s, 50 Trigger, verteilt auf 50 Domänen mit je 1 Trigger.
           <span class="ce-red">Global: bis zu&nbsp;50.000.000&nbsp;Reads/s</span> auf einem Topic. &nbsp;
-          <span class="ce-green">Dezentral: ~20.000&nbsp;Reads/s</span></p>
+          <span class="ce-green">Dezentral: 1.000.000&nbsp;Reads/s</span>, also 20.000 pro Topic und Faktor&nbsp;50 weniger.</p>
       </div>
     </section>
 

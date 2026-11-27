@@ -232,8 +232,9 @@
       </div>
     `;
     const sysRect = systemEl.getBoundingClientRect();
-    const isRightHalf = sysRect.left + sysRect.width / 2 > window.innerWidth / 2;
-    detail.classList.toggle('detail-left', isRightHalf);
+    // The panel opens on the same side as the system it belongs to.
+    const isLeftHalf = sysRect.left + sysRect.width / 2 <= window.innerWidth / 2;
+    detail.classList.toggle('detail-left', isLeftHalf);
     detail.classList.add('open');
   }
 

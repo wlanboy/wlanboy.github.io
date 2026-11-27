@@ -118,7 +118,7 @@
 
     bx(s, 15, 186, 100, 76, 'Event Sources', null, C.yel);
     ar(s, 115, 224, 148, 224, M.r, C.red);
-    bx(s, 148, 156, 175, 120, 'Globaler KNative Broker', 'Topic: "global-events"', C.red);
+    bx(s, 148, 156, 175, 120, 'Globaler Knative Broker', 'Topic: "global-events"', C.red);
 
     const rows = [
       { y: 76,  ns: 'NS: alpha', clr: C.grn,  svcs: ['Svc-A1', 'Svc-A2'] },
@@ -140,7 +140,7 @@
       }
 
       const nsn = ns.split(': ')[1];
-      bx(s, 450, y + 2, 148, nbh - 4, 'KNative Broker', `Topic: "ns-${nsn}"`, clr);
+      bx(s, 450, y + 2, 148, nbh - 4, 'Knative Broker', `Topic: "ns-${nsn}"`, clr);
 
       const svcX = 622, svcW = 96, svcH = 32;
       ar(s, 598, myc, svcX, myc, M.y, C.yel);
@@ -182,16 +182,15 @@
     rows.forEach(({ y, cg, ns, clr }) => {
       const rc = y + RH / 2;
       ar(s, spineX, rc, 172, rc, M.b, C.blue);
-      bx(s, 172, y, 140, RH, 'KafkaSource', cg, clr);
-      ar(s, 312, rc, 332, rc, M.b, clr);
-      bx(s, 332, y, 128, RH, 'Broker', ns, clr);
-      ar(s, 460, rc, 480, rc, M.g, C.grn);
-      bx(s, 480, y, 78, RH, 'Trigger', null, C.grn);
-      ar(s, 558, rc, 576, rc, M.y, C.yel);
-      bx(s, 576, y, 122, RH, 'Service', null, C.yel);
+      bx(s, 172, y, 170, RH, 'Kafka Broker', ns + ' · external.topic', clr);
+      ar(s, 342, rc, 366, rc, M.g, C.grn);
+      bx(s, 366, y, 150, RH, 'Trigger', cg + ' · Filter', C.grn);
+      ar(s, 516, rc, 540, rc, M.y, C.yel);
+      bx(s, 540, y, 140, RH, 'Service', null, C.yel);
     });
 
-    s.appendChild(tx(242, topicY + topicH + 14, 'pro Namespace eine Consumer Group', C.dim, 9, 'middle', false));
+    s.appendChild(tx(257, topicY + topicH + 14, 'kein eigenes Topic, liest global-events', C.dim, 9, 'middle', false));
+    s.appendChild(tx(441, topicY + topicH + 14, 'pro Trigger eine Consumer Group', C.dim, 9, 'middle', false));
     cont.innerHTML = '';
     cont.appendChild(s);
   }
@@ -205,11 +204,10 @@
     s.appendChild(rr(0, 0, W, H, C.bg, 'none', 10));
 
     const items = [
-      { x: 18,  w: 112, label: 'Kafka Topic',      sub: null,          clr: C.blue },
-      { x: 164, w: 132, label: 'KafkaSource',       sub: null,          clr: C.blue },
-      { x: 334, w: 152, label: 'Namespace Broker',  sub: null,          clr: C.blue },
-      { x: 530, w: 108, label: 'Trigger',           sub: '▲ Filter',    clr: C.grn  },
-      { x: 684, w: 120, label: 'Service',           sub: null,          clr: C.yel  },
+      { x: 18,  w: 132, label: 'Kafka Topic',       sub: 'global-events',   clr: C.blue },
+      { x: 200, w: 210, label: 'Namespace Broker',  sub: 'Kafka, external.topic', clr: C.blue },
+      { x: 470, w: 228, label: 'Trigger',           sub: '▲ Filter',        clr: C.grn  },
+      { x: 726, w: 78,  label: 'Service',           sub: null,              clr: C.yel  },
     ];
     const bh = 52, by = 52;
 
@@ -223,7 +221,7 @@
     // Annotation lines and labels
     const f2cx = 584;
     ln(s, f2cx, by + bh, f2cx, 130, C.grn, 1);
-    s.appendChild(tx(f2cx, 145, 'Exact-Match / CeSQl', C.grn, 9.5, 'middle', false, true));
+    s.appendChild(tx(f2cx, 145, 'Exact-Match / CESQL', C.grn, 9.5, 'middle', false, true));
     s.appendChild(tx(f2cx, 163, 'im Trigger-CRD', C.dim, 9, 'middle', false, true));
     s.appendChild(tx(f2cx, 181, 'Consumer-Side Filtering', C.dim, 8.5, 'middle', false, true));
 

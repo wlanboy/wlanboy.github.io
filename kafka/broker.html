@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KNative Eventing – Hierarchische Broker-Architektur</title>
+  <title>Knative Eventing – Hierarchische Broker-Architektur</title>
   <link rel="stylesheet" href="broker.css" />
 </head>
 <body>
 
 <!-- ═══════════════════ NAV ═══════════════════ -->
 <nav>
-  <span class="brand">KNative Eventing</span>
+  <span class="brand">Knative Eventing</span>
   <a href="#basics">Grundlagen</a>
   <a href="#problem">Das Problem</a>
   <a href="#warum">Warum kritisch</a>
@@ -21,15 +21,17 @@
 
 <!-- ═══════════════════ HERO ═══════════════════ -->
 <div class="hero">
-  <div class="tag">KNative Eventing &middot; Kafka Betrieb</div>
-  <h1>Hierarchische KNative Broker</h1>
+  <div class="tag">Knative Eventing &middot; Kafka Betrieb</div>
+  <h1>Hierarchische Knative Broker</h1>
+  <p>Ein Topic, viele Broker: Ein Kafka Broker mit externem Topic vermeidet Kopien. Die Lesekosten bleiben
+     und wachsen mit der Zahl aller Trigger.<br>Stand: November 2026</p>
 </div>
 
 <main>
 
 <!-- ═══════════════════ 1. GRUNDLAGEN ═══════════════════ -->
 <section id="basics">
-  <h2><span class="num">1</span> KNative Eventing – Grundlagen</h2>
+  <h2><span class="num">1</span> Knative Eventing – Grundlagen</h2>
 
   <div class="grid-3">
     <div class="card info">
@@ -56,8 +58,8 @@
 
   <p>
     Die intuitive Lösung für "global → namespace" sieht so aus:
-    Ein globaler KNative Broker empfängt alle Events.
-    Pro Namespace gibt es einen eigenen KNative Broker mit mehreren Triggern.
+    Ein globaler Knative Broker empfängt alle Events.
+    Pro Namespace gibt es einen eigenen Knative Broker mit mehreren Triggern.
     Trigger auf dem globalen Broker leiten gefilterte Events an den jeweiligen Namespace-Broker weiter.
   </p>
 
@@ -115,17 +117,17 @@
 <section id="loesungen">
   <h2><span class="num">4</span> Lösungen – Optimierungsansätze</h2>
 
-  <h3>Ansatz I – Consumer-seitige Filterung (aktueller KNative-Stand)</h3>
+  <h3>Ansatz I – Consumer-seitige Filterung (aktueller Knative-Stand)</h3>
   <div class="card info">
     <p>
-      KNative filtert <strong>ausschließlich consumer-seitig im Trigger</strong>: Alle Events landen im Kafka-Topic des
+      Knative filtert <strong>ausschließlich consumer-seitig im Trigger</strong>: Alle Events landen im Kafka-Topic des
       Namespace-Brokers; der Trigger liest sie und verwirft nicht passende Events lokal.
     </p>
     <p>
       Eine Propagation der Filter upstream zur Quelle ist <em>nicht implementiert</em> (Details dazu in
       Abschnitt&nbsp;6). Die Filterdialekte stehen aber bereits bereit.
     </p>
-    <pre><span class="cm"># Filter-Dialekte die KNative Trigger unterstützt:</span>
+    <pre><span class="cm"># Filter-Dialekte die Knative Trigger unterstützt:</span>
 <span class="cm"># 1. Legacy Exact-Match (spec.filter.attributes)</span>
 <span class="key">spec:</span>
   <span class="key">filter:</span>
@@ -133,7 +135,7 @@
       <span class="key">type:</span> <span class="str">com.example.order.created</span>
       <span class="key">source:</span> <span class="str">team-alpha</span>
 
-<span class="cm"># 2. Modern CeSQl-Ausdruck (spec.filters)</span>
+<span class="cm"># 2. Modern CESQL-Ausdruck (spec.filters)</span>
 <span class="key">spec:</span>
   <span class="key">filters:</span>
     - <span class="key">cesql:</span> <span class="str">"type LIKE 'com.example.order%' AND team = 'alpha'"</span></pre>
@@ -144,12 +146,17 @@
     <p>
       Der Producer setzt beim Schreiben einen <strong>Partition Key = Namespace/Team-Name</strong>.
       Kafka verteilt Events damit deterministisch auf feste Partitionen.
-      Jede KafkaSource-Instanz pro Namespace abonniert <strong>nur die ihr zugewiesenen Partitionen</strong>
-      über explizite Consumer-Group-Partition-Assignments.
+      Pro Namespace liest ein eigener Kafka-Consumer <strong>nur die ihm zugewiesenen Partitionen</strong>
+      über eine feste Zuweisung (<code>assign()</code> statt Consumer-Group-Rebalancing).
     </p>
     <p>
-      Das Routing findet auf reiner Kafka-Infrastruktur-Ebene statt. Es läuft vollständig außerhalb von KNative Eventing.
-      Kein Filtering, kein Broker-Hop, keine CPU für CEL-Auswertung.
+      Das Routing findet auf reiner Kafka-Infrastruktur-Ebene statt. Es läuft vollständig außerhalb von Knative Eventing.
+      Kein Filtering, kein Broker-Hop, keine CPU für CESQL-Auswertung.
+    </p>
+    <p>
+      Mit Knative-Bordmitteln geht das nicht: <code>KafkaSource</code> kennt nur <code>topics</code>,
+      <code>consumerGroup</code>, <code>initialOffset</code> und <code>consumers</code>. Die Partitionen verteilt Kafka
+      über die Consumer Group selbst. Ansatz II braucht deshalb eigene Consumer.
     </p>
     <div class="grid-2">
       <div>
@@ -167,7 +174,8 @@
           <li>Partition-Count limitiert Namespace-Anzahl</li>
           <li>Re-Partitionierung erfordert Topic-Neuanlage</li>
           <li>Kein Attribut-basiertes Routing möglich</li>
-          <li>Routing-Logik liegt beim Producer, nicht bei KNative</li>
+          <li>Routing-Logik liegt beim Producer, nicht bei Knative</li>
+          <li>Eigener Consumer-Code statt <code>KafkaSource</code></li>
         </ul>
       </div>
     </div>
@@ -179,44 +187,54 @@
   <h2><span class="num">5</span> Zu testender Lösungsansatz</h2>
 
   <p>
-    Der Ansatz kombiniert <strong>Ansatz I und II</strong>. Ein einziges zentrales Kafka-Topic nimmt alle Events auf,
-    pro Namespace liest eine eigene <code>KafkaSource</code> mit dedizierter Kafka Consumer Group.
-    <br>Aus <strong>Ansatz I</strong> kommt das Trigger-basierte Feinrouting. Die Filterung findet consumer-seitig
-    im Namespace-Broker statt, ohne globalen KNative Broker als Zwischenschicht.
-    <br>Aus <strong>Ansatz II</strong> kommt die Kafka-native Isolation. Jede Consumer Group verwaltet
-    ihren Offset vollständig unabhängig, ohne Partition-Neuzuweisung oder Producer-Änderungen.
+    Ein zentrales Kafka-Topic nimmt alle Events auf. Pro Namespace gibt es einen eigenen <strong>Kafka Broker</strong>,
+    der kein eigenes Topic anlegt, sondern über die Annotation <code>kafka.eventing.knative.dev/external.topic</code>
+    direkt auf dieses zentrale Topic zeigt.
+    <br>Aus <strong>Ansatz I</strong> kommt das Trigger-basierte Feinrouting. Gefiltert wird consumer-seitig im
+    Trigger, ohne globalen Knative Broker als Zwischenschicht.
+    <br>Aus <strong>Ansatz II</strong> kommt die Kafka-native Isolation: Jeder Trigger ist eine eigene Consumer Group
+    mit eigenem Offset, ohne Partition-Zuweisung oder Producer-Änderungen.
   </p>
 
   <div class="card note">
     <h3 style="margin-top:0">Wie der Ansatz funktioniert – Schritt für Schritt</h3>
     <ol style="margin-top:.7rem">
       <li>Alle Produzenten schreiben Events in <strong>ein zentrales Kafka-Topic</strong> (<code>global-events</code>), ohne Änderung am Producer.</li>
-      <li>Pro Namespace ist eine <code>KafkaSource</code> konfiguriert, die dieses Topic mit einer <strong>eigenen Consumer Group</strong> (z.B. <code>cg-alpha</code>, <code>cg-beta</code>) liest.</li>
-      <li>Jede <code>KafkaSource</code> liest alle Events aus dem zentralen Topic und liefert sie an den namespace-lokalen Broker. Der <strong>Trigger filtert consumer-seitig</strong>. Nur passende Events werden an Services weitergeleitet, nicht passende werden verworfen.</li>
-      <li>Gefilterte Events werden direkt an den <strong>namespace-lokalen Broker</strong> geliefert, ohne globalen KNative Broker als Zwischenschicht.</li>
-      <li>Innerhalb des Namespace routen <strong>Trigger</strong> die Events fein-granular an die zuständigen Services. Konfiguration liegt vollständig beim Namespace-Team.</li>
+      <li>Pro Namespace legt das Team einen Kafka Broker mit <code>external.topic: global-events</code> an. Der Broker legt kein eigenes Topic an. Events, die per HTTP an ihn gehen, landen ebenfalls im zentralen Topic.</li>
+      <li>Jeder Trigger an diesem Broker bekommt eine <strong>eigene Consumer Group</strong> und liest alle Events aus dem zentralen Topic.</li>
+      <li>Der Dispatcher wertet den <strong>Trigger-Filter</strong> aus. Passende Events gehen per HTTP an den Service, nicht passende werden verworfen.</li>
+      <li>Trigger und Filter liegen vollständig beim Namespace-Team.</li>
     </ol>
+    <pre><span class="key">apiVersion:</span> eventing.knative.dev/v1
+<span class="key">kind:</span> Broker
+<span class="key">metadata:</span>
+  <span class="key">name:</span> <span class="str">alpha</span>
+  <span class="key">namespace:</span> <span class="str">team-alpha</span>
+  <span class="key">annotations:</span>
+    <span class="key">eventing.knative.dev/broker.class:</span> <span class="str">Kafka</span>
+    <span class="key">kafka.eventing.knative.dev/external.topic:</span> <span class="str">global-events</span></pre>
   </div>
 
   <div class="grid-2">
     <div class="card good">
       <h3 style="margin-top:0">Vorteile dieses Ansatzes</h3>
       <ul>
-        <li>Events werden <strong>genau 1× in Kafka gespeichert</strong>, ohne Topic-Duplikat und ohne physische Kopien durch Broker-Ketten</li>
-        <li>Rückstand oder Fehler in einem Namespace beeinflussen andere Namespaces nicht, dank <strong>voller Consumer-Group-Isolation</strong></li>
-        <li>Eine neue <code>KafkaSource</code> + Consumer Group genügt für <strong>neue Namespaces ohne zentralen Eingriff</strong>, Producer und zentrales Topic bleiben unverändert</li>
-        <li><strong>Fein-Routing im Namespace</strong> durch Trigger, Teams definieren Filterregeln und Ziele selbstständig, ohne Abhängigkeit von einer zentralen Konfiguration</li>
-        <li><strong>Nur 1 Kafka-Hop</strong> vom globalen Topic bis zum Service, mit minimaler Latenz und ohne zusätzlichen HTTP-Weiterleitungs-Zyklus</li>
-        <li>Kein globaler KNative Broker als <strong>Single Point of Failure</strong> im Event-Fluss zwischen Producer und Namespace</li>
+        <li>Events werden <strong>genau 1× in Kafka gespeichert</strong>, ohne Topic-Duplikat und ohne Kopien durch Broker-Ketten</li>
+        <li>Rückstand oder Fehler bei einem Trigger beeinflussen andere nicht, dank <strong>eigener Consumer Group pro Trigger</strong></li>
+        <li>Ein neuer Broker mit externem Topic genügt für <strong>neue Namespaces ohne zentralen Eingriff</strong>, Producer und zentrales Topic bleiben unverändert</li>
+        <li><strong>Fein-Routing im Namespace</strong> durch Trigger, Teams definieren Filterregeln und Ziele selbstständig</li>
+        <li><strong>Nur 1 Kafka-Hop</strong> vom zentralen Topic bis zum Service, ohne zusätzliche HTTP-Weiterleitung zwischen Brokern</li>
+        <li>Kein globaler Knative Broker als <strong>Single Point of Failure</strong> zwischen Producer und Namespace</li>
       </ul>
     </div>
     <div class="card warn">
       <h3 style="margin-top:0">Voraussetzungen &amp; Risiken</h3>
       <ul>
-        <li>Jede <code>KafkaSource</code> liest <strong>alle Events</strong> aus dem zentralen Topic. Bei n Namespaces und hohem Volumen steigt der Kafka-Leseaufwand linear mit der Namespace-Anzahl</li>
-        <li>Events ohne passenden Trigger-Filter bleiben unverarbeitet, eine <strong>Dead-Letter-Strategie</strong> für nicht konsumierte Events ist empfohlen</li>
-        <li>Die Anzahl aktiver <code>KafkaSource</code>-Instanzen skaliert linear mit der Namespace-Anzahl. Bei sehr vielen Namespaces sollte der <strong>Connection-Overhead</strong> zum Kafka-Cluster im Blick behalten werden</li>
-        <li><strong>Fehlende Mandantentrennung auf Topic-Ebene:</strong> Da alle Namespaces dasselbe zentrale Topic lesen, kann grundsätzlich jede <code>KafkaSource</code> ohne oder mit falschem Filter Events fremder Teams einsehen. Ohne zusätzliche <strong>Kafka-ACLs</strong> bzw. RBAC-Kontrolle darüber, wer <code>KafkaSource</code>/<code>Trigger</code> anlegen darf, ist das ein Isolations-Risiko gegenüber Ansatz II</li>
+        <li>Jeder Trigger liest <strong>alle Events</strong> aus dem zentralen Topic. Der Leseaufwand wächst mit der Zahl <strong>aller</strong> Trigger auf dem Topic, nicht mit der Zahl der Namespaces (siehe <a href="kosten.html" style="color:#60a5fa">Kostenrechnung</a>)</li>
+        <li>Das externe Topic verwaltet Knative nicht: <strong>Anlage, Partitionen, Retention und Löschung</strong> liegen beim Betreiber</li>
+        <li>Ein Dead Letter Sink greift nur bei Zustellfehlern. Events, auf die kein Filter passt, werden still verworfen. Wer sie sehen will, braucht einen eigenen Auffang-Trigger</li>
+        <li><strong>Fehlende Mandantentrennung auf Topic-Ebene:</strong> Jeder Broker auf dem Topic sieht alle Events, auch die fremder Teams. Ohne <strong>Kafka-ACLs</strong> und RBAC-Kontrolle darüber, wer Broker und Trigger anlegen darf, ist das ein Isolations-Risiko gegenüber Ansatz II</li>
+        <li>Wer Consumer mit KEDA skaliert: Das Plugin <code>eventing-autoscaler-keda</code> ist seit Knative 1.24 abgekündigt und wird archiviert</li>
       </ul>
     </div>
   </div>
@@ -230,8 +248,9 @@
   <h2><span class="num">6</span> Filter-System im Detail</h2>
 
   <p>
-    KNative Trigger unterstützen mehrere Filter-Dialekte: von einfachem Exact-Match über Prefix/Suffix bis zum mächtigen
-    <strong>CeSQl (CloudEvents SQL Query Language)</strong>. Filter lassen sich zu kombinierten Ausdrücken zusammenfassen, das passt für Multi-Tenant-Umgebungen mit mehreren Teams pro Broker.
+    Knative Trigger unterstützen mehrere Filter-Dialekte: von einfachem Exact-Match über Prefix/Suffix bis zum mächtigen
+    <strong>CESQL (CloudEvents SQL Query Language)</strong>. Filter lassen sich zu kombinierten Ausdrücken zusammenfassen, das passt für Multi-Tenant-Umgebungen mit mehreren Teams pro Broker.
+    Das Feld <code>filters</code> ist seit Knative 1.12 Beta und standardmäßig aktiv. Ist es gesetzt, überschreibt es das ältere <code>filter</code>.
   </p>
 
   <div class="grid-4">
@@ -253,7 +272,7 @@
         <span class="key">type</span>: <span class="str">order.</span></pre>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">CeSQl-Ausdruck</h3>
+      <h3 style="margin-top:0">CESQL-Ausdruck</h3>
       <p>Mächtige Filterung mit SQL-ähnlichen Operatoren (LIKE, IN, AND/OR).</p>
       <pre style="margin:0;font-size:.78rem"><span class="key">spec</span>:
   <span class="key">filters</span>:
@@ -262,13 +281,14 @@
     </div>
     <div class="card">
       <h3 style="margin-top:0">Kombiniert</h3>
-      <p>Mehrere Dialekte kombinierbar via <code>all</code>: Exact-Match und Prefix gemeinsam.</p>
+      <p>Mehrere Dialekte kombinierbar via <code>all</code> (UND) oder <code>any</code> (ODER). Mehrere Einträge direkt unter <code>filters</code> sind ebenfalls UND-verknüpft.</p>
       <pre style="margin:0;font-size:.78rem"><span class="key">spec</span>:
   <span class="key">filters</span>:
-    - <span class="key">exact</span>:
-        <span class="key">team</span>: <span class="str">alpha</span>
-    - <span class="key">prefix</span>:
-        <span class="key">type</span>: <span class="str">order</span></pre>
+    - <span class="key">all</span>:
+        - <span class="key">exact</span>:
+            <span class="key">team</span>: <span class="str">alpha</span>
+        - <span class="key">prefix</span>:
+            <span class="key">type</span>: <span class="str">order</span></pre>
     </div>
   </div>
 
@@ -281,14 +301,22 @@
     </p>
     <p>
       <strong>Upstream Propagation (nicht implementiert):</strong> Die Idee, Trigger-Filter upstream zur Quelle zu propagieren,
-      wurde als Design-Ziel konzipiert (KNative Issue #934), aber explizit als <em>„wont-fix"</em> geschlossen.
-      Das CeSQl-Filtersystem wurde bewusst kompatibel dazu entworfen. Aktuell findet Filterung jedoch
+      wurde als Design-Ziel konzipiert (Knative Issue #934), aber explizit als <em>„wont-fix"</em> geschlossen.
+      Das CESQL-Filtersystem wurde bewusst kompatibel dazu entworfen. Aktuell findet Filterung jedoch
       ausschließlich consumer-seitig im Trigger statt.
     </p>
   </div>
 
   <h3>Übersicht: Wer filtert wann?</h3>
   <div class="diagram" id="diag-6"></div>
+
+  <h3>Betriebshinweise Kafka Broker</h3>
+  <div class="card info">
+    <ul>
+      <li>Seit Knative 1.24 unterstützt der Kafka Broker <strong>OAUTHBEARER</strong>. <code>sasl.jaas.config</code> und <code>sasl.login.callback.handler.class</code> kommen aus dem Auth-Secret.</li>
+      <li>Knative 1.22 hat die veraltete Einstellung <code>DefaultPartition</code> entfernt. Wer sie noch gesetzt hat, muss sie <strong>vor dem Upgrade</strong> entfernen.</li>
+    </ul>
+  </div>
 </section>
 
 </main>

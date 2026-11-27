@@ -13,15 +13,20 @@
   <div class="topbar">
     <div class="tb-left">
       <a class="back-link" href="../index.html" title="Zurück zur Startseite">← zurück</a>
-      <span class="dot"></span><span>orbit://topics.system</span>
+      <span class="dot"></span><span>orbit://tech.topics.system</span>
     </div>
-    <div class="tb-mid">TOPIC ORBIT SYSTEMS</div>
+    <div class="tb-mid">TECH TOPIC ORBIT SYSTEMS</div>
     <div class="tb-right" id="stats"></div>
   </div>
 
   <main>
     <div class="intro">
-      <h1>Fokusthemen</h1>
+      <h1>Fokusthemen Technologie</h1>
+      <div class="search" role="search">
+        <input type="search" id="search" placeholder="suchen …" autocomplete="off" spellcheck="false" aria-label="Themen durchsuchen" aria-controls="searchResults">
+        <span class="search-count" id="searchCount"></span>
+        <ul class="search-results" id="searchResults" role="listbox" hidden></ul>
+      </div>
     </div>
     <div class="grid" id="grid"></div>
   </main>

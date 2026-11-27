@@ -311,4 +311,93 @@
   window.addEventListener('resize', () => {
     beamLayer.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
   });
+
+  // ---- search ----
+  // Matches label, id, description and system name. All space-separated terms must hit.
+  // The view stays untouched: hits only show up in the result list, and picking one
+  // scrolls to its system and opens the node like a click would.
+  const searchInput = document.getElementById('search');
+  const searchResults = document.getElementById('searchResults');
+  const searchCount = document.getElementById('searchCount');
+  if (searchInput) {
+    const norm = s => String(s || '').toLowerCase();
+    const index = [];
+    DATA.forEach(c => {
+      const sys = systems.find(s => s.id === c.id);
+      c.stars.forEach(s => index.push({
+        star: s, cluster: c, sys,
+        label: norm(s.label) + ' ' + norm(s.id),
+        text: norm(s.desc) + ' ' + norm(c.name) + ' ' + norm(c.catalog)
+      }));
+    });
+
+    let hits = [];
+    let active = -1;
+
+    function setActive(i) {
+      const items = searchResults.querySelectorAll('li[data-id]');
+      if (!items.length) { active = -1; return; }
+      active = (i + items.length) % items.length;
+      items.forEach((li, n) => li.classList.toggle('active', n === active));
+      items[active].scrollIntoView({ block: 'nearest' });
+    }
+
+    function runSearch() {
+      const terms = norm(searchInput.value).trim().split(/\s+/).filter(Boolean);
+      active = -1;
+      if (!terms.length) {
+        hits = [];
+        searchResults.hidden = true;
+        searchResults.innerHTML = '';
+        searchCount.textContent = '';
+        return;
+      }
+
+      hits = index
+        .filter(e => terms.every(t => e.label.includes(t) || e.text.includes(t)))
+        .map(e => ({ e, rank: terms.every(t => e.label.includes(t)) ? 0 : 1 }))
+        .sort((a, b) => a.rank - b.rank || a.e.star.mag - b.e.star.mag)
+        .map(x => x.e);
+
+      searchCount.textContent = `${hits.length} treffer`;
+      searchResults.innerHTML = hits.length
+        ? hits.map(h => `<li role="option" data-id="${esc(h.star.id)}"><span class="xdot" style="background:oklch(0.85 0.12 ${h.cluster.hue})"></span>${esc(h.star.label)}<span class="sr-sys">${esc(h.cluster.name)}</span></li>`).join('')
+        : '<li class="sr-empty">nichts gefunden</li>';
+      searchResults.hidden = false;
+    }
+
+    function openHit(id) {
+      const h = hits.find(x => x.star.id === id);
+      if (!h) return;
+      searchResults.hidden = true;
+      h.sys.el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      selectStar(h.star.id, h.sys.el, h.sys);
+    }
+
+    searchInput.addEventListener('input', runSearch);
+    searchInput.addEventListener('focus', () => { if (hits.length || searchInput.value.trim()) searchResults.hidden = false; });
+    searchInput.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); searchResults.hidden = false; setActive(active + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        const items = searchResults.querySelectorAll('li[data-id]');
+        const li = items[active] || items[0];
+        if (li) openHit(li.dataset.id);
+      } else if (e.key === 'Escape') {
+        if (!searchResults.hidden) { e.stopPropagation(); searchResults.hidden = true; }
+        else if (searchInput.value) { e.stopPropagation(); searchInput.value = ''; runSearch(); }
+      }
+    });
+    // mousedown instead of click so the list does not vanish on blur first
+    searchResults.addEventListener('mousedown', e => {
+      const li = e.target.closest('li[data-id]');
+      if (!li) return;
+      e.preventDefault();
+      openHit(li.dataset.id);
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.search')) searchResults.hidden = true;
+    });
+  }
 })();

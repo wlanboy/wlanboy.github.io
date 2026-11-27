@@ -58,12 +58,48 @@ body {
 
 /* --- main / intro --- */
 main { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 28px 20px 80px; }
-.intro { max-width: 640px; margin: 4px 0 34px; }
+.intro {
+  margin: 4px 0 34px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px;
+}
 .intro h1 {
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 22px; font-weight: 600; letter-spacing: 0.2px;
-  margin: 0 0 8px; color: oklch(0.96 0.02 250);
+  margin: 0; color: oklch(0.96 0.02 250);
 }
+
+/* --- search --- */
+.search { position: relative; display: flex; align-items: center; gap: 10px; flex: 0 1 360px; min-width: 220px; }
+.search input {
+  flex: 1; min-width: 0;
+  font: inherit; font-size: 12px; letter-spacing: 0.4px;
+  padding: 7px 10px;
+  background: oklch(0.11 0.024 258);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.search input::placeholder { color: var(--text-faint); }
+.search input:focus { border-color: oklch(0.85 0.12 80 / 0.7); }
+.search-count { font-size: 10.5px; color: var(--text-faint); letter-spacing: 0.5px; white-space: nowrap; }
+.search-results {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 90;
+  list-style: none; margin: 0; padding: 4px 0;
+  max-height: 340px; overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.search-results li {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 6px 10px; cursor: pointer; font-size: 12px; color: var(--text);
+}
+.search-results li .sr-sys { margin-left: auto; font-size: 10px; color: var(--text-faint); white-space: nowrap; }
+.search-results li .xdot { align-self: center; }
+.search-results li.active, .search-results li:hover { background: oklch(0.19 0.04 260); }
+.search-results li.sr-empty { cursor: default; color: var(--text-faint); }
+.search-results li.sr-empty:hover { background: none; }
 .intro p {
   font-family: ui-sans-serif, system-ui, sans-serif;
   font-size: 13px; line-height: 1.6; color: var(--text-dim); margin: 0;
@@ -201,6 +237,7 @@ main { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; paddin
   .detail.open { transform: translateY(0); }
   .detail .close { top: 10px; right: 12px; }
   .tb-right { display: none; }
+  .search { flex: 1 1 100%; }
   .planet-label { font-size: 10.5px; }
 }
 

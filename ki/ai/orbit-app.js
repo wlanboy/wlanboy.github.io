@@ -62,7 +62,7 @@
     wrap.className = 'system';
     wrap.style.setProperty('--hue', c.hue);
 
-    const sys = { id: c.id, el: wrap, hue: c.hue, elapsed: 0, frozen: false, pinned: false, rings: { 1: [], 2: [], 3: [] } };
+    const sys = { id: c.id, el: wrap, hue: c.hue, elapsed: 0, frozen: false, pinned: false, visible: true, planets: [] };
 
     // Golden-angle distribution across ALL stars in the system (not per-ring) so
     // labels on different rings never cluster at similar angles and collide.
@@ -71,12 +71,16 @@
     c.stars.forEach((s, i) => {
       const m = s.mag;
       const baseAngle = (i * GOLDEN_ANGLE + clusterPhase) % 360 + jitter(s.id, 6);
+      const col = starColor(c.hue, m);
       ringsMarkup += `<g class="planet" data-id="${s.id}" tabindex="0" role="button" aria-label="${esc(s.label)}">
-        <circle class="planet-hit" r="11"/>
-        <circle class="planet-core" r="${PLANET_R[m]}" style="fill:${starColor(c.hue, m)}"/>
+        <g class="planet-body">
+          <circle class="planet-hit" r="11"/>
+          <circle class="planet-halo" r="${PLANET_R[m] + 3}" style="fill:${col}"/>
+          <circle class="planet-core" r="${PLANET_R[m]}" style="fill:${col}"/>
+        </g>
         <text class="planet-label">${esc(truncateLabel(s.label))}</text>
       </g>`;
-      sys.rings[m].push({ baseAngle, r: RING_R[m], star: s });
+      sys.planets.push({ baseAngle, r: RING_R[m], speed: RING_SPEED[m], star: s });
     });
 
     wrap.innerHTML = `
@@ -88,10 +92,10 @@
             <stop offset="100%" stop-color="oklch(0.8 0.16 ${c.hue} / 0)"/>
           </radialGradient>
         </defs>
+        <circle class="sun-glow" r="60" fill="url(#glow-${c.id})"/>
         <circle class="ring-guide" r="${RING_R[1]}"/>
         <circle class="ring-guide" r="${RING_R[2]}"/>
         <circle class="ring-guide" r="${RING_R[3]}"/>
-        <circle class="sun-glow" r="60" fill="url(#glow-${c.id})"/>
         <circle class="sun" r="20"/>
         ${ringsMarkup}
       </svg>
@@ -102,17 +106,14 @@
 
     // wire up live element refs by id (DOM order follows c.stars, not ring grouping)
     const planetEls = wrap.querySelectorAll('.planet');
-    [1, 2, 3].forEach(m => {
-      sys.rings[m].forEach(entry => {
-        const g = wrap.querySelector(`.planet[data-id="${entry.star.id}"]`);
-        entry.hitEl = g.querySelector('.planet-hit');
-        entry.circleEl = g.querySelector('.planet-core');
-        entry.labelEl = g.querySelector('.planet-label');
-      });
+    sys.planets.forEach(entry => {
+      const g = wrap.querySelector(`.planet[data-id="${entry.star.id}"]`);
+      entry.bodyEl = g.querySelector('.planet-body');
+      entry.labelEl = g.querySelector('.planet-label');
     });
 
     wrap.addEventListener('mouseenter', () => { sys.frozen = true; });
-    wrap.addEventListener('mouseleave', () => { if (!sys.pinned) sys.frozen = false; });
+    wrap.addEventListener('mouseleave', () => { if (!sys.pinned) { sys.frozen = false; wake(); } });
 
     planetEls.forEach(pEl => {
       const activate = () => selectStar(pEl.dataset.id, wrap, sys);
@@ -123,52 +124,69 @@
     systems.push(sys);
   });
 
-  // Position via CSS transform (compositor-friendly) instead of cx/cy/x/y attributes,
-  // which force the SVG engine to recompute geometry every frame. text-anchor only
-  // gets written when the label actually flips sides, not every frame.
+  // One transform per planet body (hit area, halo and core move together) plus one
+  // for the label. text-anchor only gets written when the label actually flips sides.
+  const DEG = Math.PI / 180;
   function layoutSystem(sys) {
-    [1, 2, 3].forEach(m => {
-      const speed = RING_SPEED[m];
-      sys.rings[m].forEach(p => {
-        const angle = (p.baseAngle + sys.elapsed * speed) * Math.PI / 180;
-        const x = Math.cos(angle) * p.r, y = Math.sin(angle) * p.r;
-        const tf = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`;
-        p.hitEl.style.transform = tf;
-        p.circleEl.style.transform = tf;
-        const lr = p.r + 11;
-        const lx = Math.cos(angle) * lr, ly = Math.sin(angle) * lr;
-        p.labelEl.style.transform = `translate(${lx.toFixed(2)}px,${ly.toFixed(2)}px)`;
-        const anchor = lx >= 0 ? 'start' : 'end';
-        if (p.lastAnchor !== anchor) { p.labelEl.setAttribute('text-anchor', anchor); p.lastAnchor = anchor; }
-      });
-    });
+    for (const p of sys.planets) {
+      const angle = (p.baseAngle + sys.elapsed * p.speed) * DEG;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      p.bodyEl.style.transform = `translate(${(cos * p.r).toFixed(2)}px,${(sin * p.r).toFixed(2)}px)`;
+      const lr = p.r + 11;
+      p.labelEl.style.transform = `translate(${(cos * lr).toFixed(2)}px,${(sin * lr).toFixed(2)}px)`;
+      const anchor = cos >= 0 ? 'start' : 'end';
+      if (p.lastAnchor !== anchor) { p.labelEl.setAttribute('text-anchor', anchor); p.lastAnchor = anchor; }
+    }
   }
 
   // ---- animation loop ----
-  let lastT = performance.now();
+  // The orbits drift by only ~3 screen px per second, so 30 updates per second look
+  // just as smooth as 60–144 and halve (or better) the style/paint work. The loop
+  // stops completely when no system is both visible and unfrozen; wake() restarts it.
+  const FRAME_MS = 1000 / 30;
+  let rafId = 0;
+  let lastT = 0;
+  const isActive = sys => sys.visible && !sys.frozen;
+
   function tick(t) {
-    const dt = Math.min(0.05, (t - lastT) / 1000);
-    lastT = t;
-    systems.forEach(sys => {
-      if (sys.frozen) return; // frozen systems already show their last computed frame
-      sys.elapsed += dt;
-      layoutSystem(sys);
-    });
-    requestAnimationFrame(tick);
+    rafId = 0;
+    if (t - lastT >= FRAME_MS - 2) {
+      const dt = Math.min(0.1, (t - lastT) / 1000);
+      lastT = t;
+      for (const sys of systems) {
+        if (!isActive(sys)) continue;
+        sys.elapsed += dt;
+        layoutSystem(sys);
+      }
+    }
+    if (systems.some(isActive)) rafId = requestAnimationFrame(tick);
   }
-  if (reduceMotion) {
-    // draw once at rest positions, still using the same math with elapsed = 0
-    systems.forEach(layoutSystem);
-  } else {
-    requestAnimationFrame(tick);
+  function wake() {
+    if (reduceMotion || rafId || !systems.some(isActive)) return;
+    lastT = performance.now();
+    rafId = requestAnimationFrame(tick);
   }
+
+  // Draw every system once at its start position, then animate only what is on screen.
+  systems.forEach(layoutSystem);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        const sys = systems.find(s => s.el === e.target);
+        if (sys) sys.visible = e.isIntersecting;
+      }
+      wake();
+    }, { rootMargin: '80px' });
+    systems.forEach(sys => io.observe(sys.el));
+  }
+  wake();
 
   // ---- selection / detail panel ----
   let pinnedSystem = null;
   let selectedPlanetEl = null;
 
   function selectStar(id, systemEl, sys) {
-    if (pinnedSystem && pinnedSystem.sys !== sys) { pinnedSystem.sys.pinned = false; pinnedSystem.sys.frozen = pinnedSystem.el.matches(':hover'); }
+    if (pinnedSystem && pinnedSystem.sys !== sys) { pinnedSystem.sys.pinned = false; pinnedSystem.sys.frozen = pinnedSystem.el.matches(':hover'); wake(); }
     sys.pinned = true; sys.frozen = true;
     pinnedSystem = { el: systemEl, sys };
 
@@ -239,6 +257,7 @@
     detail.classList.remove('open');
     if (pinnedSystem) { pinnedSystem.sys.pinned = false; pinnedSystem.sys.frozen = pinnedSystem.el.matches(':hover'); pinnedSystem = null; }
     if (selectedPlanetEl) { selectedPlanetEl.classList.remove('selected'); selectedPlanetEl = null; }
+    wake();
   }
 
   function fireBeam(fromEl, toEl, hue, onDone) {
@@ -274,10 +293,13 @@
       const cx = mx + nx * bow, cy = my + ny * bow;
       path.setAttribute('d', `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
       const elapsed = t - start;
-      const prog = Math.min(1, elapsed / dur);
-      const total = path.getTotalLength();
-      const pt = path.getPointAtLength(total * prog);
-      dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y);
+      const lin = Math.min(1, elapsed / dur);
+      // ease-in-out, then evaluate the quadratic Bézier directly instead of
+      // getTotalLength()/getPointAtLength(), which re-measure the path every frame
+      const p = lin < 0.5 ? 2 * lin * lin : 1 - Math.pow(-2 * lin + 2, 2) / 2;
+      const u = 1 - p;
+      dot.setAttribute('cx', u * u * x1 + 2 * u * p * cx + p * p * x2);
+      dot.setAttribute('cy', u * u * y1 + 2 * u * p * cy + p * p * y2);
       const fadeOut = elapsed > dur ? Math.max(0, 1 - (elapsed - dur) / 500) : 1;
       path.style.opacity = fadeOut; dot.style.opacity = fadeOut;
       if (elapsed < dur + 500) requestAnimationFrame(frame);

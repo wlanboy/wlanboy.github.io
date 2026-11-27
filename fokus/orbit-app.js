@@ -219,12 +219,12 @@
         </div>
         <div class="d-sec">
           <div class="d-h">Im System verbunden</div>
-          ${intraStars.length ? `<ul class="pills">${intraStars.map(s => `<li>${esc(s.label)}</li>`).join('')}</ul>` : '<div class="d-empty">keine</div>'}
+          ${intraStars.length ? `<ul class="pills">${intraStars.map(s => `<li data-target="${esc(s.id)}" tabindex="0" role="button">${esc(s.label)}</li>`).join('')}</ul>` : '<div class="d-empty">keine</div>'}
         </div>
         <div class="d-sec">
           <div class="d-h">Cross-Domain</div>
           ${crossOut.length ? `<ul class="xlist">${crossOut.map(x => `
-            <li data-target="${esc(x.otherId)}">
+            <li data-target="${esc(x.otherId)}" tabindex="0" role="button">
               <div class="xrel">${esc(x.edge.label)}</div>
               <div class="xtgt"><span class="xdot" style="background:oklch(0.85 0.12 ${x.other.cluster.hue})"></span>${esc(x.other.star.label)} <span style="opacity:.5">· ${esc(x.other.cluster.name)}</span></div>
             </li>`).join('')}</ul>` : '<div class="d-empty">keine</div>'}
@@ -235,21 +235,43 @@
     const isRightHalf = sysRect.left + sysRect.width / 2 > window.innerWidth / 2;
     detail.classList.toggle('detail-left', isRightHalf);
     detail.classList.add('open');
-
-    detailBody.querySelectorAll('.xlist li').forEach(li => {
-      li.addEventListener('click', () => {
-        const targetId = li.dataset.target;
-        const targetEl = document.querySelector(`.planet[data-id="${targetId}"] .planet-core`);
-        const sourceEl = selectedPlanetEl?.querySelector('.planet-core');
-        if (!targetEl || !sourceEl) return;
-        const targetSystemEl = targetEl.closest('.system');
-        const targetSys = systems.find(s => s.el === targetSystemEl);
-        fireBeam(sourceEl, targetEl, cluster.hue, () => {
-          if (targetSys) selectStar(targetId, targetSystemEl, targetSys);
-        });
-      });
-    });
   }
+
+  // Pills and cross-domain entries both jump to their node. Within the
+  // same system the node opens directly; a visible other system gets the beam; a system
+  // off screen is scrolled into view first.
+  function goToStar(targetId) {
+    const targetPlanet = document.querySelector(`.planet[data-id="${CSS.escape(targetId)}"]`);
+    if (!targetPlanet) return;
+    const targetSystemEl = targetPlanet.closest('.system');
+    const targetSys = systems.find(s => s.el === targetSystemEl);
+    if (!targetSys) return;
+    const sourceCore = selectedPlanetEl?.querySelector('.planet-core');
+    const r = targetSystemEl.getBoundingClientRect();
+    const onScreen = r.bottom > 0 && r.top < window.innerHeight;
+    if (!sourceCore || targetSys === pinnedSystem?.sys) {
+      selectStar(targetId, targetSystemEl, targetSys);
+    } else if (onScreen) {
+      const hue = getComputedStyle(selectedPlanetEl.closest('.system')).getPropertyValue('--hue');
+      fireBeam(sourceCore, targetPlanet.querySelector('.planet-core'), hue, () => selectStar(targetId, targetSystemEl, targetSys));
+    } else {
+      targetSystemEl.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      selectStar(targetId, targetSystemEl, targetSys);
+    }
+  }
+  detailBody.addEventListener('click', e => {
+    const el = e.target.closest('[data-target]');
+    if (!el) return;
+    e.preventDefault();
+    goToStar(el.dataset.target);
+  });
+  detailBody.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target.closest('li[data-target]');
+    if (!el) return;
+    e.preventDefault();
+    goToStar(el.dataset.target);
+  });
 
   document.getElementById('closeDetail').addEventListener('click', closeDetail);
   window.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });

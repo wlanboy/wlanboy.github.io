@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XRepository REST API – Redoc 2</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <!--
+    Redoc 2 rendert openapi.yml (OpenAPI 3.0) nur zur Ansicht. Es gibt keine
+    "Try it out"-Funktion, die Seite schickt also keine Anfragen an die XRepository-API.
+  -->
+  <style>
+    body { margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="api"></div>
+  <script src="https://cdn.jsdelivr.net/npm/redoc@2.5.4/bundles/redoc.standalone.js"></script>
+  <script>
+    Redoc.init("openapi.yml", {
+      expandResponses: "200",
+      jsonSampleExpandLevel: 2,
+      theme: {
+        typography: { fontFamily: "system-ui, sans-serif", headings: { fontFamily: "system-ui, sans-serif" } }
+      }
+    }, document.getElementById("api"));
+  </script>
+</body>
+</html>

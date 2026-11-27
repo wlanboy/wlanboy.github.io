@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XRepository REST API – OpenAPI</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <!--
+    Dieselbe Spec in Redoc 1, 2 und 3. Jede Version läuft in einem eigenen iframe,
+    weil alle drei Bundles ein globales "Redoc" anlegen. Ein Tab wird erst beim
+    ersten Öffnen geladen. Keine der Seiten ruft die XRepository-API auf.
+  -->
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --fg: #1d2330;
+      --muted: #5b6475;
+      --line: #d5d9e0;
+      --accent: #0b5cad;
+      --tab-active: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161a21;
+        --fg: #e4e7ec;
+        --muted: #9aa3b2;
+        --line: #2d3440;
+        --accent: #6aa8ec;
+        --tab-active: #222832;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex;
+      flex-direction: column;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 0.5rem 1.5rem;
+      padding: 0.6rem 1rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .title {
+      padding-bottom: 0.6rem;
+      font-weight: 600;
+    }
+    .title a {
+      color: var(--muted);
+      font-weight: 400;
+      text-decoration: none;
+      margin-right: 0.75rem;
+    }
+    .title a:hover { color: var(--accent); }
+    [role="tablist"] { display: flex; gap: 0.25rem; }
+    [role="tab"] {
+      font: inherit;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 6px 6px 0 0;
+      padding: 0.45rem 0.9rem;
+      margin-bottom: -1px;
+      cursor: pointer;
+    }
+    [role="tab"]:hover { color: var(--fg); }
+    [role="tab"][aria-selected="true"] {
+      color: var(--fg);
+      background: var(--tab-active);
+      border-color: var(--line);
+      border-bottom: 1px solid var(--tab-active);
+    }
+    [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    [role="tab"] small { color: var(--muted); font-size: 0.8em; margin-left: 0.3em; }
+    .note {
+      margin-left: auto;
+      padding-bottom: 0.6rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    main { flex: 1; position: relative; }
+    iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #fff;
+    }
+    iframe[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title"><a href="../index.html">← Übersicht</a>XRepository REST API</div>
+    <div role="tablist" aria-label="Redoc-Version">
+      <button role="tab" id="tab-v1" aria-controls="frame-v1" data-src="redoc-v1.html"
+              data-note="Redoc 1.22 · zeigt die erzeugte Swagger-2.0-Fassung">Redoc 1<small>1.22</small></button>
+      <button role="tab" id="tab-v2" aria-controls="frame-v2" data-src="redoc-v2.html"
+              data-note="Redoc 2.5 · OpenAPI 3.0">Redoc 2<small>2.5</small></button>
+      <button role="tab" id="tab-v3" aria-controls="frame-v3" data-src="redoc-v3.html"
+              data-note="Redoc 3.2 · OpenAPI 3.0, Telemetrie aus">Redoc 3<small>3.2</small></button>
+    </div>
+    <div class="note" id="note"></div>
+  </header>
+  <main id="frames"></main>
+
+  <script>
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const frames = document.getElementById("frames");
+    const note = document.getElementById("note");
+
+    function show(tab) {
+      for (const t of tabs) {
+        const selected = t === tab;
+        t.setAttribute("aria-selected", selected);
+        t.tabIndex = selected ? 0 : -1;
+        const frame = document.getElementById(t.getAttribute("aria-controls"));
+        if (frame) frame.hidden = !selected;
+      }
+      let frame = document.getElementById(tab.getAttribute("aria-controls"));
+      if (!frame) {
+        frame = document.createElement("iframe");
+        frame.id = tab.getAttribute("aria-controls");
+        frame.title = tab.textContent;
+        frame.setAttribute("role", "tabpanel");
+        frame.setAttribute("aria-labelledby", tab.id);
+        frame.src = tab.dataset.src;
+        frames.append(frame);
+      }
+      note.textContent = tab.dataset.note;
+      history.replaceState(null, "", "#" + tab.id.replace("tab-", ""));
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener("click", () => show(tab));
+      tab.addEventListener("keydown", (e) => {
+        const i = tabs.indexOf(tab);
+        let next = null;
+        if (e.key === "ArrowRight") next = tabs[(i + 1) % tabs.length];
+        if (e.key === "ArrowLeft") next = tabs[(i - 1 + tabs.length) % tabs.length];
+        if (next) { next.focus(); show(next); e.preventDefault(); }
+      });
+    }
+
+    const start = document.getElementById("tab-" + location.hash.slice(1)) || document.getElementById("tab-v2");
+    show(start);
+  </script>
+</body>
+</html>

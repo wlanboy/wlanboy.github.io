@@ -21,7 +21,7 @@
 </nav>
 
 <div class="hero">
-  <div class="tag">Service Mesh · Kubernetes · Envoy</div>
+  <div class="tag">Service Mesh · Kubernetes · Envoy · Stand: November 2026 · Istio 1.32</div>
   <h1>Wie Istio den Traffic durch euren Cluster lenkt</h1>
   <p>Ein Rundgang durch die wichtigsten Bausteine: vom externen Request bis zur Antwort eines internen Microservice,
      inklusive kontrolliertem Zugriff auf externe Systeme wie RabbitMQ.</p>
@@ -48,8 +48,10 @@
     </div>
     <div class="card security">
       <h3>Data Plane: Envoy Sidecar</h3>
-      <p>Ein Envoy-Proxy pro Pod, injiziert als zweiter Container. Fängt <strong>jeden</strong> ein- und ausgehenden
-      Netzwerkverkehr des Pods ab (via <code>iptables</code> oder eBPF).</p>
+      <p>Jeder Pod bekommt einen eigenen Envoy-Proxy. Seit Istio 1.27 läuft er als nativer Kubernetes-Sidecar, also
+      als Init-Container mit <code>restartPolicy: Always</code>, und startet damit vor der App und endet nach ihr.
+      Er fängt <strong>jeden</strong> ein- und ausgehenden Netzwerkverkehr des Pods ab, per <code>iptables</code>
+      oder alternativ per <code>nftables</code>.</p>
     </div>
     <div class="card data">
       <h3>Transparent für die App</h3>
@@ -148,6 +150,18 @@
             <span class="key">host</span>: <span class="str">reviews.prod.svc.cluster.local</span>
             <span class="key">subset</span>: <span class="str">v2</span>
           <span class="key">weight</span>: <span class="val">10</span></code></pre>
+
+  <div class="card routing">
+    <h3>Ausblick: Kubernetes Gateway API</h3>
+    <p>
+      Istio unterstützt auch die herstellerneutrale <strong>Gateway API</strong> von Kubernetes und will sie
+      langfristig zum Standard machen. Dort ersetzt ein <code>Gateway</code> aus <code>gateway.networking.k8s.io</code>
+      das Istio-Gateway, und eine <code>HTTPRoute</code> übernimmt Matching, Gewichtung und Header-Regeln des
+      VirtualService. Istio legt
+      Deployment und Service des Gateways dabei automatisch an. Seit Istio 1.32 lassen sich AuthorizationPolicies
+      experimentell an einzelne HTTPRoutes binden. Die Istio-APIs aus diesem Rundgang bleiben weiter unterstützt.
+    </p>
+  </div>
 </section>
 
 <!-- ═══════════════════ 4. DESTINATION RULE ═══════════════════ -->
@@ -267,7 +281,8 @@
       Layer-7-Zugriffskontrolle. Der Inbound-Sidecar wertet <code>AuthorizationPolicy</code>-Regeln aus,
       <strong>bevor</strong> der Request an die Anwendung weitergereicht wird, ohne dass die App selbst
       Auth-Logik implementieren muss. Ohne passende <code>ALLOW</code>-Regel wird der Request mit <code>403</code>
-      abgelehnt, sobald für den Namespace/Workload mindestens eine <code>AuthorizationPolicy</code> existiert.
+      abgelehnt, sobald für den Workload mindestens eine <code>ALLOW</code>-Policy greift. Gibt es nur
+      <code>DENY</code>-Policies, geht alles durch, was sie nicht ausdrücklich verbieten.
     </p>
   </div>
 
@@ -293,7 +308,9 @@
       <h3>B) Egress Gateway (kontrolliert)</h3>
       <p>Der Sidecar routet den Traffic stattdessen zu einem dedizierten <strong>Egress Gateway</strong> (Envoy am
       Mesh-Rand). Nur dieses Gateway benötigt Netzwerkzugriff nach außen. Das macht es zur zentralen Stelle für
-      TLS-Origination, Logging und Policy-Durchsetzung (z.B. Compliance-Vorgabe: "nur über Egress Gateway nach draußen").</p>
+      TLS-Origination, Logging und Policy-Durchsetzung (z.B. Compliance-Vorgabe: "nur über Egress Gateway nach draußen").
+      Durchsetzen lässt sich diese Vorgabe erst, wenn die Mesh-Config <code>outboundTrafficPolicy.mode: REGISTRY_ONLY</code>
+      setzt. Dann blockieren die Sidecars jedes Ziel ohne <code>ServiceEntry</code>.</p>
     </div>
   </div>
 
@@ -351,7 +368,7 @@
           <span class="key">sniHosts</span>: [<span class="str">rabbitmq.partner.example.com</span>]
       <span class="key">route</span>:
         - <span class="key">destination</span>:
-            <span class="key">host</span>: <span class="str">rabbitmq-egress-gw.istio-system.svc.cluster.local</span>
+            <span class="key">host</span>: <span class="str">istio-egressgateway.istio-system.svc.cluster.local</span>
             <span class="key">port</span>:
               <span class="key">number</span>: <span class="val">5671</span>
     - <span class="key">match</span>:
@@ -385,6 +402,7 @@
     <tbody>
       <tr><td><span class="badge b-ingress">Ingress Gateway</span></td><td>Envoy (dediziert, Mesh-Rand)</td><td>Empfang &amp; TLS-Termination von externem Traffic</td><td><code>Gateway</code></td></tr>
       <tr><td><span class="badge b-routing">VirtualService</span></td><td>Konfiguration</td><td>L7-Routing: Host, Pfad, Header, Gewichtung, Retries</td><td><code>VirtualService</code></td></tr>
+      <tr><td><span class="badge b-routing">Gateway API</span></td><td>Konfiguration (K8s-Standard)</td><td>Herstellerneutrale Alternative zu Istio-Gateway und VirtualService</td><td><code>Gateway</code>, <code>HTTPRoute</code></td></tr>
       <tr><td><span class="badge b-policy">DestinationRule</span></td><td>Konfiguration</td><td>Subsets, Load Balancing, mTLS-Modus, Circuit Breaking</td><td><code>DestinationRule</code></td></tr>
       <tr><td><span class="badge b-data">Service</span></td><td>Kubernetes-Objekt</td><td>Stabiler DNS-Name / ClusterIP, kein echter Hop</td><td><code>Service</code></td></tr>
       <tr><td><span class="badge b-security">Sidecar / HTTP Client</span></td><td>Envoy (injiziert je Pod)</td><td>Transparente Interception, mTLS, Policy-Enforcement</td><td>automatische Injection</td></tr>

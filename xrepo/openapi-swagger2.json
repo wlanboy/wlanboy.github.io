@@ -2,8 +2,8 @@
   "swagger": "2.0",
   "info": {
     "title": "XRepository REST API",
-    "description": "Maschinelle Abfrage von Codelisten und Standards aus dem XRepository (xrepository.de).\n\nAlle Pfade sind relativ zur Basis-URL `https://www.xrepository.de/api`.\nÖffentliche Inhalte sind ohne Token abrufbar. Geschützte Inhalte erfordern einen\nBearer-Token (Umgebungsvariable `XREP_TOKEN`).\n\nDer Client sendet bei allen Anfragen `Accept: application/json` und folgt HTTP-Redirects\nautomatisch. Timeout: 60 Sekunden. Binärdownloads werden als Streaming-Response\nin 64 KB-Chunks übertragen.\n",
-    "version": "1.0.0",
+    "description": "Maschinelle Abfrage von Codelisten und Standards aus dem XRepository (xrepository.de).\n\nAlle Pfade sind relativ zur Basis-URL `https://www.xrepository.de/api`.\nÖffentliche Inhalte sind ohne Token abrufbar. Geschützte Inhalte erfordern einen\nBearer-Token (Umgebungsvariable `XREP_TOKEN`).\n\nDer Client sendet bei allen Anfragen `Accept: application/json` und folgt HTTP-Redirects\nautomatisch. Timeout: 60 Sekunden. Binärdownloads werden als Streaming-Response\nin 64 KB-Chunks übertragen.\n\nDiese Beschreibung ist am 27.11.2026 ohne Token mit der Live-API abgeglichen worden.\nWas dabei offen blieb, steht in `update.md` und in den Beschreibungen der betroffenen\nEndpunkte.\n",
+    "version": "1.1.0",
     "contact": {
       "name": "KoSIT – Koordinierungsstelle für IT-Standards",
       "url": "https://www.xrepository.de"
@@ -52,8 +52,8 @@
         "tags": [
           "Allgemein"
         ],
-        "summary": "Metadaten eines Inhalts abrufen",
-        "description": "Liefert die Metadaten eines Inhalts (Codeliste oder Standard). Die Antwort enthält\nTitel, Status, Herausgeber, Gültigkeitszeitraum sowie bei Codelisten das Feld\n`versionCodeliste.kennung` mit der Liste aller Versionskennungen.\n\n`GET /codeliste/{kennung}` ist ein Alias für diesen Endpunkt.\n",
+        "summary": "Metadaten eines Inhalts oder eine Datei abrufen",
+        "description": "Liefert die Metadaten zu einer Kennung. Der Aufbau hängt von der Art der Kennung ab:\n\n- Codeliste: `CodelisteMetadaten`, mit `versionCodeliste.kennung` als Liste aller\n  Versionskennungen. `GET /codeliste/{kennung}` ist ein Alias.\n- Standard: `StandardMetadaten`, mit `versionStandard.kennung`.\n- Standardversion: `VersionStandardMetadaten`.\n\nIst die Kennung eine Datei- oder Dokument-Kennung, liefert der Endpunkt die Datei selbst,\nz. B. `urn:xoev-de:agxfinanz:standard:xfinanz_1.7:xmlschema:datei:Nachrichten.xsd`\n(Datei-Kennung aus `dokumente[].datei[].kennung` der Suche) oder\n`urn:xoev-de:agxfinanz:standard:xfinanz_2.0.2:dokument:extern_eingebundene_XML-Schemata`.\n",
         "operationId": "getXrepositoryMetadaten",
         "parameters": [
           {
@@ -62,9 +62,21 @@
         ],
         "responses": {
           "200": {
-            "description": "Metadaten des Inhalts",
+            "description": "Metadaten des Inhalts oder, bei einer Datei-Kennung, die Datei",
             "schema": {
-              "$ref": "#/definitions/InhaltMetadaten"
+              "type": "object",
+              "description": "Eines von: CodelisteMetadaten, StandardMetadaten, VersionStandardMetadaten",
+              "x-oneOf": [
+                {
+                  "$ref": "#/definitions/CodelisteMetadaten"
+                },
+                {
+                  "$ref": "#/definitions/StandardMetadaten"
+                },
+                {
+                  "$ref": "#/definitions/VersionStandardMetadaten"
+                }
+              ]
             },
             "examples": {
               "application/json": {
@@ -88,10 +100,15 @@
                 "statusVerwendung": {
                   "code": "AKTUELL"
                 },
+                "aktualisierungszyklus": {
+                  "code": "UNREGELMAESSIGE_AKTUALISIERUNG"
+                },
                 "versionCodeliste.kennung": [
                   "urn:de:xoev:codeliste:erreichbarkeit_1",
                   "urn:de:xoev:codeliste:erreichbarkeit_4.1"
-                ]
+                ],
+                "technischerBestandteil": null,
+                "dokumentation": null
               }
             }
           },
@@ -106,7 +123,8 @@
           }
         },
         "produces": [
-          "application/json"
+          "application/json",
+          "*/*"
         ]
       }
     },
@@ -115,8 +133,8 @@
         "tags": [
           "Allgemein"
         ],
-        "summary": "Metadaten eines Inhalts abrufen (Alias)",
-        "description": "Alias für `GET /xrepository/{kennung}`. Liefert dieselbe Antwort.\nWird vom Client verwendet, um die Liste aller Versions-Kennungen\n(`versionCodeliste.kennung`) abzufragen.\n",
+        "summary": "Metadaten einer Codeliste abrufen (Alias)",
+        "description": "Alias für `GET /xrepository/{kennung}`. Liefert für eine Codeliste dieselbe Antwort.\nWird vom Client verwendet, um die Liste aller Versions-Kennungen\n(`versionCodeliste.kennung`) abzufragen.\n",
         "operationId": "getCodelisteMetadaten",
         "parameters": [
           {
@@ -125,9 +143,9 @@
         ],
         "responses": {
           "200": {
-            "description": "Metadaten des Inhalts",
+            "description": "Metadaten der Codeliste",
             "schema": {
-              "$ref": "#/definitions/InhaltMetadaten"
+              "$ref": "#/definitions/CodelisteMetadaten"
             }
           },
           "401": {
@@ -151,7 +169,7 @@
           "Allgemein"
         ],
         "summary": "Alle Dokumente eines Inhalts herunterladen",
-        "description": "Lädt alle zum Inhalt oder einer Version des Inhalts angelegten Dokumente als\nZIP-Datei herunter (Spezifikation, XÖV-Fachmodell, XML Schema-Definitionen etc.).\n",
+        "description": "Lädt alle zum Inhalt oder einer Version des Inhalts angelegten Dokumente als\nZIP-Datei herunter (Spezifikation, XÖV-Fachmodell, XML Schema-Definitionen etc.).\nDer Dateiname im `Content-Disposition`-Header ist die Kennung mit der Endung `.zip`.\n",
         "operationId": "getDokumente",
         "parameters": [
           {
@@ -164,6 +182,13 @@
             "schema": {
               "type": "string",
               "format": "binary"
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "Dateiname des Downloads",
+                "type": "string",
+                "x-example": "inline; filename=\"Xml Schema.zip\""
+              }
             }
           },
           "401": {
@@ -187,7 +212,7 @@
           "Allgemein"
         ],
         "summary": "Einzelnes Dokumentationsdokument herunterladen",
-        "description": "Lädt ein einzelnes Dokument aus dem Bereich Dokumentation herunter.",
+        "description": "Lädt ein Dokument aus dem Bereich `dokumentation` eines Inhalts herunter.\n\n`{name}` ist der Dokumentname, nicht der Dateiname. Er steht in der Datei-Kennung\nzwischen `:dokumentation:` und `:datei:`. Für die Datei\n`urn:xoev-de:agxamtshilfe:standard:xamtshilfe:dokumentation:Steckbrief_XAmtshilfe:datei:X__V-Steckbrief.pdf`\nlautet er `Steckbrief_XAmtshilfe`. In den Metadaten (`dokumentation[].name`) steht der\nName mit Leerzeichen statt Unterstrichen. Getestet ist nur die Form mit Unterstrichen.\n\nMit dem Dateinamen antwortet die API mit 404.\n",
         "operationId": "getDokumentationDatei",
         "parameters": [
           {
@@ -197,17 +222,24 @@
             "name": "name",
             "in": "path",
             "required": true,
-            "description": "Dateiname des Dokuments",
+            "description": "Dokumentname aus der Datei-Kennung",
             "type": "string",
-            "x-example": "xdomea-Nachrichten-Beschreibung.pdf"
+            "x-example": "Steckbrief_XAmtshilfe"
           }
         ],
         "responses": {
           "200": {
-            "description": "Dateiinhalt (Content-Type abhängig von Dateiendung)",
+            "description": "Dateiinhalt. Der Content-Type hängt von der Datei ab, z. B. `application/pdf`.\nDer Dateiname steht im `Content-Disposition`-Header.\n",
             "schema": {
               "type": "string",
               "format": "binary"
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "Dateiname des Downloads",
+                "type": "string",
+                "x-example": "inline; filename=\"Xml Schema.zip\""
+              }
             }
           },
           "401": {
@@ -221,7 +253,58 @@
           }
         },
         "produces": [
-          "application/octet-stream"
+          "*/*"
+        ]
+      }
+    },
+    "/xrepository/{kennung}/dokument/{name}": {
+      "get": {
+        "tags": [
+          "Allgemein"
+        ],
+        "summary": "Einzelnes Dokument einer Version herunterladen",
+        "description": "Lädt ein Dokument einer Version herunter, z. B. einer Standardversion.\n\n`{name}` ist der Dokumentname aus der Datei-Kennung, der zwischen `:dokument:` und\n`:datei:` steht. Beispiel: Für\n`urn:xoev-de:agxfinanz:standard:xfinanz_2.0.2:dokument:extern_eingebundene_XML-Schemata:datei:extern_eingebundene_XML-Schemata.zip`\nlautet er `extern_eingebundene_XML-Schemata`.\n\n`GET /version_standard/{kennung}/dokument/{name}` liefert dieselbe Datei.\n",
+        "operationId": "getVersionDokument",
+        "parameters": [
+          {
+            "$ref": "#/parameters/kennung"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Dokumentname aus der Datei-Kennung",
+            "type": "string",
+            "x-example": "extern_eingebundene_XML-Schemata"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dateiinhalt. Der Content-Type hängt von der Datei ab.",
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "Dateiname des Downloads",
+                "type": "string",
+                "x-example": "inline; filename=\"Xml Schema.zip\""
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/NotFound"
+          }
+        },
+        "produces": [
+          "*/*"
         ]
       }
     },
@@ -231,7 +314,7 @@
           "Allgemein"
         ],
         "summary": "Technischen Bestandteil herunterladen",
-        "description": "Lädt ein Dokument aus dem Bereich `technischerBestandteil` herunter,\nz.B. eine einzelne XSD-Datei.\n",
+        "description": "Lädt ein Dokument aus dem Bereich `technischerBestandteil` eines Inhalts herunter.\n\n**Nicht verifiziert.** Bei der Prüfung am 27.11.2026 hatte kein öffentlicher Inhalt\neinen technischen Bestandteil (`technischerBestandteil: null`), es gab also kein\nTestbeispiel. Versuche mit XSD-Dateinamen einer Standardversion lieferten 404.\n\nEinzelne XSD-Dateien einer Standardversion lassen sich über ihre Datei-Kennung laden,\nsiehe `GET /xrepository/{kennung}` und `GET /datei/{kennung}`.\n",
         "operationId": "getTechnischerBestandteil",
         "parameters": [
           {
@@ -241,14 +324,13 @@
             "name": "name",
             "in": "path",
             "required": true,
-            "description": "Dateiname des technischen Bestandteils",
-            "type": "string",
-            "x-example": "xdomea-Nachrichten.xsd"
+            "description": "Name des technischen Bestandteils",
+            "type": "string"
           }
         ],
         "responses": {
           "200": {
-            "description": "Dateiinhalt (Content-Type abhängig von Dateiendung)",
+            "description": "Dateiinhalt (Content-Type abhängig von der Datei)",
             "schema": {
               "type": "string",
               "format": "binary"
@@ -265,7 +347,55 @@
           }
         },
         "produces": [
-          "application/octet-stream"
+          "*/*"
+        ]
+      }
+    },
+    "/datei/{kennung}": {
+      "get": {
+        "tags": [
+          "Allgemein"
+        ],
+        "summary": "Datei über ihre Datei-Kennung herunterladen",
+        "description": "Lädt eine einzelne Datei über ihre Datei-Kennung. Die Kennung steht in der Suche unter\n`dokumente[].datei[].kennung`. Dieselbe Datei liefert `GET /xrepository/{kennung}` mit\nderselben Kennung.\n",
+        "operationId": "getDatei",
+        "parameters": [
+          {
+            "name": "kennung",
+            "in": "path",
+            "required": true,
+            "description": "Datei-Kennung",
+            "type": "string",
+            "x-example": "urn:xoev-de:agxfinanz:standard:xfinanz_1.7:xmlschema:datei:Nachrichten.xsd"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dateiinhalt, z. B. `application/xml` für eine XSD-Datei",
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "Dateiname des Downloads",
+                "type": "string",
+                "x-example": "inline; filename=\"Xml Schema.zip\""
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/NotFound"
+          }
+        },
+        "produces": [
+          "*/*"
         ]
       }
     },
@@ -274,8 +404,8 @@
         "tags": [
           "Suche"
         ],
-        "summary": "Volltext- und Filtersuche",
-        "description": "Ermöglicht die gefilterte Suche nach Inhalten im XRepository.\nGibt eine paginierte Trefferliste sowie Aggregationen zurück.\n",
+        "summary": "Filtersuche",
+        "description": "Ermöglicht die gefilterte Suche nach Inhalten im XRepository.\nGibt eine paginierte Trefferliste sowie Aggregationen zurück.\nSortiert wird absteigend nach `_score`.\n\nDie Volltextsuche ist offen: Die API ignoriert `suchbegriff` und alle anderen getesteten\nFeldnamen, siehe `SucheRequest`.\n",
         "operationId": "sucheInhalte",
         "parameters": [
           {
@@ -303,7 +433,7 @@
             },
             "x-examples": {
               "application/json": {
-                "alleCodelisten": {
+                "destatisCodelisten": {
                   "summary": "Alle Codelisten von Destatis",
                   "value": {
                     "typen": [
@@ -315,7 +445,7 @@
                   }
                 },
                 "herausgeberAggregation": {
-                  "summary": "Herausgeber-Aggregation abrufen",
+                  "summary": "Alle Codelisten mit Herausgeber-Aggregation",
                   "value": {
                     "typen": [
                       "CODELISTE"
@@ -328,7 +458,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Suchergebnis mit Trefferliste und Aggregationen",
+            "description": "Suchergebnis mit Trefferliste, Seiteninformation und Aggregationen",
             "schema": {
               "$ref": "#/definitions/SucheResponse"
             }
@@ -370,7 +500,9 @@
             "examples": {
               "application/json": {
                 "kennung": "urn:de:xoev:codeliste:erreichbarkeit_4.1",
+                "kennungInhalt": "urn:de:xoev:codeliste:erreichbarkeit",
                 "version": "4.1",
+                "datumGueltigkeitAb": "2025-02-03T00:00:00.000+00:00",
                 "statusVeroeffentlichung": {
                   "code": "VEROEFFENTLICHT"
                 },
@@ -455,37 +587,90 @@
             "examples": {
               "application/json": {
                 "metadaten": {
-                  "version": "4.1",
+                  "kennung": "urn:de:xoev:codeliste:erreichbarkeit_4.1",
                   "kennungInhalt": "urn:de:xoev:codeliste:erreichbarkeit",
-                  "nameTechnisch": "erreichbarkeit"
+                  "version": "4.1",
+                  "nameKurz": [
+                    {
+                      "value": "Erreichbarkeit"
+                    }
+                  ],
+                  "nameLang": [
+                    {
+                      "value": "Kommunikationskanal / Erreichbarkeit"
+                    }
+                  ],
+                  "nameTechnisch": "erreichbarkeit",
+                  "herausgebernameLang": [
+                    {
+                      "value": "Koordinierungsstelle für IT-Standards"
+                    }
+                  ],
+                  "herausgebernameKurz": [
+                    {
+                      "value": "KoSIT"
+                    }
+                  ],
+                  "versionBeschreibung": [
+                    {
+                      "value": "Ersetzende Korrektur zu Version 4"
+                    }
+                  ],
+                  "handbuchVersion": "1.2",
+                  "xoevHandbuch": true,
+                  "gueltigAb": "2025-02-03",
+                  "bezugsorte": []
                 },
                 "spalten": [
                   {
                     "spaltennameLang": "Code",
                     "spaltennameTechnisch": "code",
+                    "datentyp": "string",
                     "codeSpalte": true,
+                    "verwendung": "required",
                     "empfohleneCodeSpalte": true,
-                    "datentyp": "string"
+                    "sprache": null
+                  },
+                  {
+                    "spaltennameLang": "Description Deutsch",
+                    "spaltennameTechnisch": "Description-Deutsch",
+                    "datentyp": "string",
+                    "codeSpalte": false,
+                    "verwendung": "required",
+                    "empfohleneCodeSpalte": false,
+                    "sprache": "de-DE"
+                  },
+                  {
+                    "spaltennameLang": "Description English",
+                    "spaltennameTechnisch": "Description-English",
+                    "datentyp": "string",
+                    "codeSpalte": false,
+                    "verwendung": "required",
+                    "empfohleneCodeSpalte": false,
+                    "sprache": "en-US"
+                  },
+                  {
+                    "spaltennameLang": "IANA Uniform Resource Identifier - URI - Scheme",
+                    "spaltennameTechnisch": "URI-Scheme",
+                    "datentyp": "string",
+                    "codeSpalte": false,
+                    "verwendung": "optional",
+                    "empfohleneCodeSpalte": false,
+                    "sprache": null
                   }
                 ],
                 "daten": [
                   [
                     "01",
-                    "E-Mail"
+                    "E-Mail",
+                    "Email",
+                    "mailto"
                   ],
                   [
                     "02",
-                    "Telefon Festnetz"
-                  ]
-                ],
-                "empfohleneCodes": [
-                  "01",
-                  "02"
-                ],
-                "codes": [
-                  [
-                    "01",
-                    "02"
+                    "Telefon Festnetz",
+                    "Landline",
+                    "tel"
                   ]
                 ]
               }
@@ -618,8 +803,8 @@
         "tags": [
           "Codeliste"
         ],
-        "summary": "Codeliste als MagicDraw-XML herunterladen",
-        "description": "Liefert die MagicDraw-kompatible XML-Fassung (`.xml`) zu einer Codelistenversion.",
+        "summary": "Codeliste als MagicDraw-UML herunterladen",
+        "description": "Liefert die MagicDraw-kompatible Fassung zu einer Codelistenversion.\nDie API sendet `Content-Type: application/x-uml`.\n",
         "operationId": "getVersionCodelisteMagicdraw",
         "parameters": [
           {
@@ -628,7 +813,7 @@
         ],
         "responses": {
           "200": {
-            "description": "MagicDraw-XML-Datei",
+            "description": "MagicDraw-UML-Datei",
             "schema": {
               "type": "string",
               "format": "binary"
@@ -645,7 +830,7 @@
           }
         },
         "produces": [
-          "application/xml"
+          "application/x-uml"
         ]
       }
     },
@@ -655,7 +840,7 @@
           "Standard"
         ],
         "summary": "Normalisiertes Fachmodell (XMI) herunterladen",
-        "description": "Lädt das normalisierte XMI-Fachmodell einer Standardversion herunter.",
+        "description": "Lädt das normalisierte XMI-Fachmodell einer Standardversion als ZIP-Archiv herunter.\nBei `xfinanz_2.0.2` heißt die Datei `normalisiertes Fachmodell.zip`.\n",
         "operationId": "getNormalisiertesFachmodellXMI",
         "parameters": [
           {
@@ -664,118 +849,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Normalisiertes XMI-Fachmodell",
+            "description": "ZIP-Archiv mit dem normalisierten XMI-Fachmodell",
             "schema": {
               "type": "string",
               "format": "binary"
-            }
-          },
-          "401": {
-            "$ref": "#/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/responses/NotFound"
-          }
-        },
-        "produces": [
-          "application/xml"
-        ]
-      }
-    },
-    "/version_standard/{kennung}/originalFachmodellXMI": {
-      "get": {
-        "tags": [
-          "Standard"
-        ],
-        "summary": "Originales Fachmodell (XMI) herunterladen",
-        "description": "Lädt das originale XMI-Fachmodell einer Standardversion herunter.",
-        "operationId": "getOriginalFachmodellXMI",
-        "parameters": [
-          {
-            "$ref": "#/parameters/kennung"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Originales XMI-Fachmodell",
-            "schema": {
-              "type": "string",
-              "format": "binary"
-            }
-          },
-          "401": {
-            "$ref": "#/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/responses/NotFound"
-          }
-        },
-        "produces": [
-          "application/xml"
-        ]
-      }
-    },
-    "/version_standard/{kennung}/originalFachmodellProprietaer": {
-      "get": {
-        "tags": [
-          "Standard"
-        ],
-        "summary": "Proprietäres Fachmodell herunterladen",
-        "description": "Lädt das proprietäre Originalmodell einer Standardversion herunter\n(herstellerspezifisches Binärformat).\n",
-        "operationId": "getOriginalFachmodellProprietaer",
-        "parameters": [
-          {
-            "$ref": "#/parameters/kennung"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Proprietäres Modell (Binärformat)",
-            "schema": {
-              "type": "string",
-              "format": "binary"
-            }
-          },
-          "401": {
-            "$ref": "#/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/responses/NotFound"
-          }
-        },
-        "produces": [
-          "application/octet-stream"
-        ]
-      }
-    },
-    "/version_standard/{kennung}/xmlschema": {
-      "get": {
-        "tags": [
-          "Standard"
-        ],
-        "summary": "XML Schema-Definitionen herunterladen",
-        "description": "Lädt die XML Schema-Definitionen (XSD-Dateien) einer Standardversion als\nZIP-Archiv herunter. Das ZIP enthält alle zugehörigen Schema-Dateien des Standards.\n",
-        "operationId": "getXmlschema",
-        "parameters": [
-          {
-            "$ref": "#/parameters/kennung"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "ZIP-Archiv mit XSD-Dateien",
-            "schema": {
-              "type": "string",
-              "format": "binary"
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "Dateiname des Downloads",
+                "type": "string",
+                "x-example": "inline; filename=\"Xml Schema.zip\""
+              }
             }
           },
           "401": {
@@ -793,13 +877,193 @@
         ]
       }
     },
+    "/version_standard/{kennung}/originalFachmodellXMI": {
+      "get": {
+        "tags": [
+          "Standard"
+        ],
+        "summary": "Originales Fachmodell (XMI) herunterladen",
+        "description": "Lädt das originale XMI-Fachmodell einer Standardversion als ZIP-Archiv herunter.\nBei `xfinanz_2.0.2` heißt die Datei `XFinanz.zip`.\n",
+        "operationId": "getOriginalFachmodellXMI",
+        "parameters": [
+          {
+            "$ref": "#/parameters/kennung"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ZIP-Archiv mit dem originalen XMI-Fachmodell",
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "Dateiname des Downloads",
+                "type": "string",
+                "x-example": "inline; filename=\"Xml Schema.zip\""
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/NotFound"
+          }
+        },
+        "produces": [
+          "application/zip"
+        ]
+      }
+    },
+    "/version_standard/{kennung}/originalFachmodellProprietaer": {
+      "get": {
+        "tags": [
+          "Standard"
+        ],
+        "summary": "Proprietäres Fachmodell herunterladen",
+        "description": "Lädt das proprietäre Originalmodell einer Standardversion als ZIP-Archiv herunter.\nBei `xfinanz_2.0.2` heißt die Datei `XFinanz_2.0.2_UML-Modell.zip`.\n",
+        "operationId": "getOriginalFachmodellProprietaer",
+        "parameters": [
+          {
+            "$ref": "#/parameters/kennung"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ZIP-Archiv mit dem proprietären Modell",
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "Dateiname des Downloads",
+                "type": "string",
+                "x-example": "inline; filename=\"Xml Schema.zip\""
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/NotFound"
+          }
+        },
+        "produces": [
+          "application/zip"
+        ]
+      }
+    },
+    "/version_standard/{kennung}/xmlschema": {
+      "get": {
+        "tags": [
+          "Standard"
+        ],
+        "summary": "XML Schema-Definitionen herunterladen",
+        "description": "Lädt die XML Schema-Definitionen (XSD-Dateien) einer Standardversion als\nZIP-Archiv herunter. Das ZIP enthält alle zugehörigen Schema-Dateien des Standards.\nBei `xfinanz_2.0.2` heißt die Datei `Xml Schema.zip`.\n",
+        "operationId": "getXmlschema",
+        "parameters": [
+          {
+            "$ref": "#/parameters/kennung"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ZIP-Archiv mit XSD-Dateien",
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "Dateiname des Downloads",
+                "type": "string",
+                "x-example": "inline; filename=\"Xml Schema.zip\""
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/NotFound"
+          }
+        },
+        "produces": [
+          "application/zip"
+        ]
+      }
+    },
+    "/version_standard/{kennung}/dokument/{name}": {
+      "get": {
+        "tags": [
+          "Standard"
+        ],
+        "summary": "Einzelnes Dokument einer Standardversion herunterladen",
+        "description": "Liefert dieselbe Datei wie `GET /xrepository/{kennung}/dokument/{name}`.\n",
+        "operationId": "getVersionStandardDokument",
+        "parameters": [
+          {
+            "$ref": "#/parameters/kennung"
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "Dokumentname aus der Datei-Kennung",
+            "type": "string",
+            "x-example": "extern_eingebundene_XML-Schemata"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dateiinhalt. Der Content-Type hängt von der Datei ab.",
+            "schema": {
+              "type": "string",
+              "format": "binary"
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "Dateiname des Downloads",
+                "type": "string",
+                "x-example": "inline; filename=\"Xml Schema.zip\""
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/NotFound"
+          }
+        },
+        "produces": [
+          "*/*"
+        ]
+      }
+    },
     "/version_standard/{kennung}/genutzteAktuelleCodelisten": {
       "get": {
         "tags": [
           "Standard"
         ],
         "summary": "Alle genutzten Codelisten einer Standardversion herunterladen",
-        "description": "Lädt alle Codelisten, auf die eine Standardversion verweist, als ZIP-Archiv\nherunter. Nicht abrufbare Codelisten werden im ZIP als XML-Fehlerdatei ausgewiesen.\nDer Dateiname im `Content-Disposition`-Header enthält den menschenlesbaren Namen\ndes Standards.\n",
+        "description": "Lädt alle Codelisten, auf die eine Standardversion verweist, als ZIP-Archiv\nherunter. Nicht abrufbare Codelisten werden im ZIP als XML-Fehlerdatei ausgewiesen.\nDer Dateiname im `Content-Disposition`-Header enthält den menschenlesbaren Namen\ndes Standards.\n\nReferenziert die Standardversion keine Codelisten, antwortet die API mit 404 und dem\nFehler `KEINE CODELISTEN`, z. B. bei `xfinanz_2.0.2`.\n",
         "operationId": "getGenutzteAktuelleCodelisten",
         "parameters": [
           {
@@ -828,11 +1092,15 @@
             "$ref": "#/responses/Forbidden"
           },
           "404": {
-            "$ref": "#/responses/NotFound"
+            "description": "Kennung nicht gefunden, oder die Standardversion referenziert keine Codelisten\n(`fehler`: `KEINE CODELISTEN`, `meldung`: „Der abgefragte Inhalt referenziert\nkeine Codelisten“).\n",
+            "schema": {
+              "$ref": "#/definitions/Fehler"
+            }
           }
         },
         "produces": [
-          "application/zip"
+          "application/zip",
+          "application/xml"
         ]
       }
     }
@@ -849,16 +1117,78 @@
   },
   "responses": {
     "Unauthorized": {
-      "description": "Kein oder ungültiger Bearer-Token"
+      "description": "Kein oder ungültiger Bearer-Token (ohne Token nicht geprüft)"
     },
     "Forbidden": {
-      "description": "Zugriff auf diesen Inhalt nicht erlaubt"
+      "description": "Zugriff auf diesen Inhalt nicht erlaubt (ohne Token nicht geprüft)"
     },
     "NotFound": {
-      "description": "Kennung nicht gefunden"
+      "description": "Kennung oder Datei nicht gefunden. Die API antwortet je nach Endpunkt mit einer\nHTML-Seite (z. B. unbekannte Kennung bei `GET /xrepository/{kennung}`, unbekannte\nPfade) oder mit einem XML-Dokument `bdt:Fehler` (z. B. bei `dokumentation/{name}`:\n„Das Objekt mit der Kennung konnte nicht gefunden werden“).\n",
+      "schema": {
+        "type": "string"
+      }
     }
   },
   "definitions": {
+    "Fehler": {
+      "type": "object",
+      "description": "Fehlerdokument der API (XML)",
+      "xml": {
+        "name": "Fehler",
+        "prefix": "bdt",
+        "namespace": "http://www.xoev.de/de/xrepository/framework/1/basisdatentypen"
+      },
+      "properties": {
+        "zeitpunkt": {
+          "type": "string",
+          "format": "date-time",
+          "xml": {
+            "prefix": "bdt"
+          }
+        },
+        "status": {
+          "type": "integer",
+          "example": 404,
+          "xml": {
+            "prefix": "bdt"
+          }
+        },
+        "fehler": {
+          "type": "string",
+          "example": "NOT FOUND",
+          "xml": {
+            "prefix": "bdt"
+          }
+        },
+        "meldung": {
+          "type": "string",
+          "example": "Das Objekt mit der Kennung konnte nicht gefunden werden",
+          "xml": {
+            "prefix": "bdt"
+          }
+        },
+        "pfad": {
+          "type": "string",
+          "xml": {
+            "prefix": "bdt"
+          }
+        },
+        "methode": {
+          "type": "string",
+          "example": "GET",
+          "xml": {
+            "prefix": "bdt"
+          }
+        },
+        "nutzer": {
+          "type": "string",
+          "example": "urn:xrepository:nutzer:guest",
+          "xml": {
+            "prefix": "bdt"
+          }
+        }
+      }
+    },
     "LocalizedString": {
       "type": "object",
       "properties": {
@@ -868,7 +1198,8 @@
         },
         "lang": {
           "type": "string",
-          "x-nullable": true
+          "x-nullable": true,
+          "description": "Fehlt in der JSON-Fassung einer Codeliste"
         }
       }
     },
@@ -904,9 +1235,112 @@
         }
       }
     },
-    "InhaltMetadaten": {
+    "Besitzer": {
       "type": "object",
-      "description": "Metadaten eines Inhalts (Codeliste oder Standard)",
+      "x-nullable": true,
+      "properties": {
+        "kennung": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "typ": {
+          "type": "string",
+          "example": "NUTZER"
+        }
+      }
+    },
+    "DateiInfo": {
+      "type": "object",
+      "description": "Beschreibung einer Datei in den Metadaten",
+      "properties": {
+        "dateiname": {
+          "type": "string"
+        },
+        "encoding": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "mimeType": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "dateiFormat": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "xrepository2Kennung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "xsdNamensraum": {
+          "type": "string",
+          "x-nullable": true,
+          "description": "Nur bei Dateien in `xmlschema`"
+        },
+        "xsdVersion": {
+          "type": "string",
+          "x-nullable": true,
+          "description": "Nur bei Dateien in `xmlschema`"
+        }
+      }
+    },
+    "Dateibereich": {
+      "type": "object",
+      "x-nullable": true,
+      "description": "Gruppe von Dateien, z. B. Genericode-Datei, XML-Schemata oder Fachmodell",
+      "properties": {
+        "datei": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DateiInfo"
+          }
+        },
+        "zeitpunktLetzteEinstellung": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "created": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Dokument": {
+      "type": "object",
+      "description": "Dokument in `dokumentation` (Inhalt) oder `dokument` (Version)",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Dokumentname. Für den Download über `dokumentation/{name}` bzw. `dokument/{name}`\nwird die Form aus der Datei-Kennung gebraucht, in der Leerzeichen als\nUnterstriche stehen.\n"
+        },
+        "beschreibung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "dokumentenkategorie": {
+          "$ref": "#/definitions/StatusCode"
+        },
+        "zeitpunktLetzteBearbeitung": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "datei": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/DateiInfo"
+          }
+        }
+      }
+    },
+    "CodelisteMetadaten": {
+      "type": "object",
+      "description": "Metadaten einer Codeliste",
       "properties": {
         "kennung": {
           "type": "string",
@@ -978,7 +1412,7 @@
         "versionCodeliste.kennung": {
           "type": "array",
           "x-nullable": true,
-          "description": "Liste aller Versions-Kennungen (nur bei Codelisten)",
+          "description": "Liste aller Versions-Kennungen",
           "items": {
             "type": "string"
           }
@@ -1006,11 +1440,15 @@
         },
         "technischerBestandteil": {
           "type": "object",
-          "x-nullable": true
+          "x-nullable": true,
+          "description": "Bei allen geprüften Inhalten `null`, Aufbau unbekannt"
         },
         "dokumentation": {
-          "type": "object",
-          "x-nullable": true
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "$ref": "#/definitions/Dokument"
+          }
         },
         "ansprechpartner": {
           "type": "array",
@@ -1020,20 +1458,314 @@
           }
         },
         "besitzer": {
+          "$ref": "#/definitions/Besitzer"
+        }
+      }
+    },
+    "StandardMetadaten": {
+      "type": "object",
+      "description": "Metadaten eines Standards",
+      "properties": {
+        "kennung": {
+          "type": "string"
+        },
+        "xrepository2Kennung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "nameLang": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
+        },
+        "nameKurz": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
+        },
+        "nameTechnisch": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "beschreibung": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
+        },
+        "herausgebernameLang": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
+        },
+        "herausgebernameKurz": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
+        },
+        "externeWebsite": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "zeitpunktAnlage": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "zeitpunktLetzteBearbeitung": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "statusVeroeffentlichung": {
+          "$ref": "#/definitions/StatusCode"
+        },
+        "statusVerwendung": {
+          "$ref": "#/definitions/StatusCode"
+        },
+        "aktualisierungszyklus": {
+          "$ref": "#/definitions/StatusCode"
+        },
+        "vorentwurf": {
+          "type": "boolean"
+        },
+        "versionStandard.kennung": {
+          "type": "array",
+          "x-nullable": true,
+          "description": "Liste aller Versions-Kennungen des Standards",
+          "items": {
+            "type": "string"
+          },
+          "example": [
+            "urn:xoev-de:agxfinanz:standard:xfinanz_3.0.0",
+            "urn:xoev-de:agxfinanz:standard:xfinanz_2.0"
+          ]
+        },
+        "technischerBestandteil": {
           "type": "object",
           "x-nullable": true,
-          "properties": {
-            "kennung": {
-              "type": "string"
-            },
-            "email": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            },
-            "typ": {
-              "type": "string"
+          "description": "Bei allen geprüften Inhalten `null`, Aufbau unbekannt"
+        },
+        "dokumentation": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "$ref": "#/definitions/Dokument"
+          }
+        },
+        "ansprechpartner": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "$ref": "#/definitions/Ansprechpartner"
+          }
+        },
+        "besitzer": {
+          "$ref": "#/definitions/Besitzer"
+        }
+      }
+    },
+    "VersionStandardMetadaten": {
+      "type": "object",
+      "description": "Metadaten einer Standardversion. Namen, Herausgeber und Ansprechpartner stehen nicht\nhier, sondern beim Standard (`standard.kennung`). Die Typen der Felder, die bei\n`xfinanz_2.0.2` `null` waren, sind nicht geprüft.\n",
+      "properties": {
+        "kennung": {
+          "type": "string"
+        },
+        "standard.kennung": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "xrepository2Kennung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "vorentwurf": {
+          "type": "boolean"
+        },
+        "beschreibung": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
+        },
+        "datumGueltigkeitAb": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "datumGueltigkeitBis": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "zeitpunktEinstellung": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "zeitpunktLetzteBearbeitung": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "statusVeroeffentlichung": {
+          "$ref": "#/definitions/StatusCode"
+        },
+        "statusVerwendung": {
+          "$ref": "#/definitions/StatusCode"
+        },
+        "statusFassung": {
+          "$ref": "#/definitions/StatusCode"
+        },
+        "statusZertifizierung": {
+          "$ref": "#/definitions/StatusCode"
+        },
+        "zertifizierung": {
+          "type": "object",
+          "x-nullable": true
+        },
+        "versionXOEVProfil": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "versionXOEVHandbuch": {
+          "type": "string",
+          "x-nullable": true,
+          "example": "2.0 oder früher"
+        },
+        "versionXGenerator": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "versionXOEVProduktionsumgebung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "nameModellierungswerkzeug": {
+          "type": "string",
+          "x-nullable": true,
+          "example": "MagicDraw"
+        },
+        "versionModellierungswerkzeug": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "lizenz": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "bezugsort": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "xmlschema": {
+          "$ref": "#/definitions/Dateibereich"
+        },
+        "originalFachmodellXMI": {
+          "$ref": "#/definitions/Dateibereich"
+        },
+        "normalisiertesFachmodellXMI": {
+          "$ref": "#/definitions/Dateibereich"
+        },
+        "originalFachmodellProprietaer": {
+          "$ref": "#/definitions/Dateibereich"
+        },
+        "liteFachmodell": {
+          "$ref": "#/definitions/Dateibereich"
+        },
+        "dokument": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "$ref": "#/definitions/Dokument"
+          }
+        },
+        "abie": {
+          "type": "object",
+          "x-nullable": true
+        },
+        "genutzteCodeliste.kennung": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "genutzteVersionCodeliste.kennung": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "genutzteVersionStandard.kennung": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "genutzteExterneABIE.kennung": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "nutzendeVersionStandard.kennung": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "versionStandardExtrakt": {
+          "type": "object",
+          "x-nullable": true,
+          "description": "Zusammenfassung der Standard-Metadaten innerhalb der Version"
+        },
+        "schematron-output": {
+          "$ref": "#/definitions/SchematronOutput"
+        }
+      }
+    },
+    "SchematronOutput": {
+      "type": "object",
+      "x-nullable": true,
+      "description": "Ergebnis der Schematron-Prüfung. Nur die ersten Felder sind geprüft, der weitere\nAufbau ist offen.\n",
+      "additionalProperties": true,
+      "properties": {
+        "text": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "ns-prefix-in-attribute-values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "prefix": {
+                "type": "string",
+                "example": "gc_1_0"
+              },
+              "uri": {
+                "type": "string",
+                "example": "http://docs.oasis-open.org/codelist/ns/genericode/1.0/"
+              }
             }
           }
         }
@@ -1069,30 +1801,6 @@
           "$ref": "#/definitions/StatusCode"
         },
         "sprache": {
-          "type": "string",
-          "x-nullable": true
-        }
-      }
-    },
-    "TechnischerBestandteilDatei": {
-      "type": "object",
-      "properties": {
-        "dateiname": {
-          "type": "string"
-        },
-        "encoding": {
-          "type": "string",
-          "x-nullable": true
-        },
-        "mimeType": {
-          "type": "string",
-          "x-nullable": true
-        },
-        "dateiFormat": {
-          "type": "string",
-          "x-nullable": true
-        },
-        "xrepository2Kennung": {
           "type": "string",
           "x-nullable": true
         }
@@ -1203,24 +1911,7 @@
           }
         },
         "technischerBestandteilGenericode": {
-          "type": "object",
-          "x-nullable": true,
-          "properties": {
-            "datei": {
-              "type": "array",
-              "items": {
-                "$ref": "#/definitions/TechnischerBestandteilDatei"
-              }
-            },
-            "zeitpunktLetzteEinstellung": {
-              "type": "string",
-              "format": "date-time",
-              "x-nullable": true
-            },
-            "created": {
-              "type": "boolean"
-            }
-          }
+          "$ref": "#/definitions/Dateibereich"
         },
         "dokument": {
           "type": "object",
@@ -1230,12 +1921,15 @@
           "type": "object",
           "x-nullable": true,
           "description": "Zusammenfassung der Codelisten-Metadaten innerhalb der Version"
+        },
+        "schematron-output": {
+          "$ref": "#/definitions/SchematronOutput"
         }
       }
     },
     "CodelistenSpalte": {
       "type": "object",
-      "description": "Spaltendefinition im JSON-Download-Format",
+      "description": "Spaltendefinition im JSON-Download-Format. `sprache` fehlt bei manchen Spalten.\n`verwendung` ist hier ein String, in `VersionCodelisteMetadaten.spalte` ein Objekt.\n",
       "properties": {
         "spaltennameLang": {
           "type": "string"
@@ -1254,65 +1948,92 @@
         },
         "sprache": {
           "type": "string",
-          "x-nullable": true
+          "x-nullable": true,
+          "example": "de-DE"
         },
         "verwendung": {
           "type": "string",
-          "x-nullable": true
-        }
-      }
-    },
-    "LocalizedValue": {
-      "type": "object",
-      "properties": {
-        "first": {
-          "type": "string",
-          "x-nullable": true
-        },
-        "defaultValue": {
-          "type": "string",
-          "x-nullable": true
-        },
-        "liste": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/LocalizedString"
-          }
+          "x-nullable": true,
+          "example": "required"
         }
       }
     },
     "CodelisteJsonMetadaten": {
       "type": "object",
       "properties": {
-        "version": {
-          "type": "string"
+        "kennung": {
+          "type": "string",
+          "description": "Versionskennung (mit Suffix)"
         },
         "kennungInhalt": {
+          "type": "string"
+        },
+        "version": {
           "type": "string"
         },
         "nameTechnisch": {
           "type": "string"
         },
         "nameKurz": {
-          "$ref": "#/definitions/LocalizedValue"
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
         },
         "nameLang": {
-          "$ref": "#/definitions/LocalizedValue"
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
         },
         "beschreibung": {
-          "$ref": "#/definitions/LocalizedValue"
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
         },
         "herausgebernameKurz": {
-          "$ref": "#/definitions/LocalizedValue"
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
         },
         "herausgebernameLang": {
-          "$ref": "#/definitions/LocalizedValue"
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
         },
-        "beschreibungVersion": {
-          "$ref": "#/definitions/LocalizedValue"
+        "versionBeschreibung": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
         },
         "aenderungZurVorversion": {
-          "$ref": "#/definitions/LocalizedValue"
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LocalizedString"
+          }
+        },
+        "handbuchVersion": {
+          "type": "string",
+          "description": "Version des Codelisten-Handbuchs",
+          "example": "1.2"
+        },
+        "xoevHandbuch": {
+          "type": "boolean"
+        },
+        "gueltigAb": {
+          "type": "string",
+          "format": "date",
+          "example": "2025-02-03"
+        },
+        "bezugsorte": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -1337,23 +2058,6 @@
             "items": {
               "type": "string",
               "x-nullable": true
-            }
-          }
-        },
-        "empfohleneCodes": {
-          "type": "array",
-          "description": "Alle Werte der empfohlenen Code-Spalte als flache Liste",
-          "items": {
-            "type": "string"
-          }
-        },
-        "codes": {
-          "type": "array",
-          "description": "Dieselben Werte, eingebettet in ein äußeres Array",
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "string"
             }
           }
         }
@@ -1386,7 +2090,7 @@
         },
         "statusVeroeffentlichung": {
           "type": "array",
-          "description": "Status-Filter",
+          "description": "Status-Filter. Ohne Token ändert der Filter nichts an der Trefferzahl, vermutlich\nweil ohne Token nur veröffentlichte Inhalte sichtbar sind. Mit Token nicht geprüft.\n",
           "items": {
             "type": "string",
             "enum": [
@@ -1398,8 +2102,72 @@
         },
         "suchbegriff": {
           "type": "string",
-          "description": "Freitext-Suchbegriff",
+          "x-nullable": true,
+          "x-deprecated": true,
+          "description": "**Wirkungslos.** Die API ignoriert das Feld, die Trefferzahl bleibt gleich. Auch\n`suchtext`, `text`, `query`, `q`, `volltext`, `freitext`, `suche`, `searchTerm` und\n`term` im Body sowie `q` und `suchbegriff` als Query-Parameter wirken nicht.\nWie die Volltextsuche angesprochen wird, ist offen.\n"
+        }
+      }
+    },
+    "SucheDatei": {
+      "type": "object",
+      "properties": {
+        "dateiname": {
+          "type": "string"
+        },
+        "kennung": {
+          "type": "string",
+          "description": "Datei-Kennung für `GET /datei/{kennung}` und `GET /xrepository/{kennung}`"
+        },
+        "encoding": {
+          "type": "string",
           "x-nullable": true
+        },
+        "mimeType": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "dateiFormat": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "xrepository2Kennung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "name": {
+          "type": "string",
+          "x-nullable": true
+        }
+      }
+    },
+    "SucheDokument": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kennung": {
+          "type": "string"
+        },
+        "beschreibung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "dokumentenkategorie": {
+          "type": "string",
+          "x-nullable": true,
+          "description": "Bei Standardversionen z. B. `SPEZIFIKATION`, `XSD`, `WSDL`, `FACHMODELL_XMI`,\n`FACHMODELL_PROPRIETAER`, `HANDLUNGSANWEISUNG`, `WEITERE_DOKUMENTATION`,\n`WEITERER_TECHNISCHER_BESTANDTEIL`, `XOEV_BEANTRAGUNG`. Bei Inhalten\n`PFLEGEKONZEPT` und `WEITERE_DOKUMENTATION`.\n"
+        },
+        "zeitpunktLetzteBearbeitung": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "datei": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SucheDatei"
+          }
         }
       }
     },
@@ -1409,11 +2177,22 @@
         "kennung": {
           "type": "string"
         },
+        "nameKurz": {
+          "type": "string"
+        },
+        "nameLang": {
+          "type": "string"
+        },
+        "beschreibung": {
+          "type": "string",
+          "x-nullable": true
+        },
         "typ": {
           "type": "string"
         },
         "classification": {
-          "type": "string"
+          "type": "string",
+          "example": "PARENT_CHILD"
         },
         "version": {
           "type": "string",
@@ -1428,6 +2207,10 @@
           "x-nullable": true
         },
         "statusVerwendung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "statusZertifizierung": {
           "type": "string",
           "x-nullable": true
         },
@@ -1460,6 +2243,7 @@
     },
     "SucheHit": {
       "type": "object",
+      "description": "Ein Suchtreffer. Welche Felder gefüllt sind, hängt von `typ` ab. Geprüft wurden am\n27.11.2026 alle 2374 Codelisten und Standards, 534 Standardversionen und\n2000 von 5889 Codelistenversionen.\n",
       "properties": {
         "kennung": {
           "type": "string"
@@ -1474,14 +2258,43 @@
             "DATEI"
           ]
         },
+        "version": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "nameTechnisch": {
+          "type": "string",
+          "x-nullable": true
+        },
         "vorentwurf": {
           "type": "boolean"
+        },
+        "statusVeroeffentlichung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "statusVerwendung": {
+          "type": "string",
+          "x-nullable": true
         },
         "statusFassung": {
           "type": "string",
           "x-nullable": true
         },
-        "version": {
+        "statusZertifizierung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "statusZertifizierungAllerVersionen": {
+          "type": "array",
+          "x-nullable": true,
+          "description": "Bei Standards die Zertifizierungsstatus aller Versionen",
+          "items": {
+            "type": "string",
+            "example": "ZERTIFIZIERUNG_BEANTRAGT"
+          }
+        },
+        "aktualisierungszyklus": {
           "type": "string",
           "x-nullable": true
         },
@@ -1490,16 +2303,126 @@
           "format": "date-time",
           "x-nullable": true
         },
-        "i18n": {
-          "type": "object",
-          "description": "Internationalisierte Metadaten",
-          "additionalProperties": true
+        "zeitpunktLetzteBearbeitung": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
         },
-        "ansprechpartner": {
+        "datumGueltigkeitAb": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "datumGueltigkeitBis": {
+          "type": "string",
+          "format": "date-time",
+          "x-nullable": true
+        },
+        "eigentuemer": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "eigentuemerName": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "eigentuemerTyp": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "externeWebsite": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "xrepository2Kennung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "lizenz": {
+          "type": "string",
+          "x-nullable": true,
+          "description": "In allen geprüften Treffern `null`, der Typ ist angenommen"
+        },
+        "mimeType": {
+          "type": "string",
+          "x-nullable": true,
+          "description": "In allen geprüften Treffern `null`, der Typ ist angenommen"
+        },
+        "bezugsort": {
           "type": "array",
           "x-nullable": true,
+          "description": "Bei Standardversionen eine Liste von URLs",
           "items": {
-            "$ref": "#/definitions/Ansprechpartner"
+            "type": "string"
+          }
+        },
+        "versionCodelistenHandbuch": {
+          "type": "string",
+          "x-nullable": true,
+          "description": "Bei Codelistenversionen"
+        },
+        "versionXOEVHandbuch": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "versionXOEVProfil": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "versionXOEVProduktionsumgebung": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "versionXGenerator": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "nameModellierungswerkzeug": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "versionModellierungswerkzeug": {
+          "type": "string",
+          "x-nullable": true
+        },
+        "alleVersionsKennungen": {
+          "type": "array",
+          "x-nullable": true,
+          "description": "Bei Codelisten alle Versionskennungen",
+          "items": {
+            "type": "string"
+          }
+        },
+        "anzahlBeziehungenZuStandards": {
+          "type": "integer"
+        },
+        "beziehungen": {
+          "type": "object",
+          "properties": {
+            "referenzen": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "inverse": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "typ": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer"
+                  },
+                  "invers": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
           }
         },
         "referenzen": {
@@ -1507,6 +2430,54 @@
           "x-nullable": true,
           "items": {
             "$ref": "#/definitions/SucheHitReferenz"
+          }
+        },
+        "inverse": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SucheHitReferenz"
+          }
+        },
+        "dokumente": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/SucheDokument"
+          }
+        },
+        "dokumentederletztenversion": {
+          "x-nullable": true,
+          "description": "In allen geprüften Treffern `null`, Aufbau unbekannt"
+        },
+        "validationData": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "example": "LegacyDatenOderProxyProfilLiegenVor"
+              },
+              "role": {
+                "type": "string",
+                "example": "INFORMATION"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "i18n": {
+          "type": "object",
+          "description": "Internationalisierte Metadaten. Schlüssel sind `datenSprachen`,\n`metadatenSprachen`, `nameKurz`, `nameLang` und je Sprache ein Objekt, z. B.\n`no-lang` mit `aenderungZurVorversion`, `beschreibung`, `herausgebernameKurz`,\n`herausgebernameLang`, `nameKurz`, `nameLang`, `terme` und `versionBeschreibung`.\n",
+          "additionalProperties": true
+        },
+        "ansprechpartner": {
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "$ref": "#/definitions/Ansprechpartner"
           }
         }
       }
@@ -1519,6 +2490,13 @@
         },
         "count": {
           "type": "integer"
+        },
+        "aggregations": {
+          "type": "array",
+          "description": "Unteraggregationen, z. B. `herausgebernameKurz` unter `herausgebernameLang`",
+          "items": {
+            "$ref": "#/definitions/Aggregation"
+          }
         }
       }
     },
@@ -1527,6 +2505,7 @@
       "properties": {
         "name": {
           "type": "string",
+          "description": "Geliefert werden `statusZertifizierung`, `herausgebernameLang`,\n`herausgebernameKurz`, `datenSprachen` und `metadatenSprachen`.\n",
           "example": "herausgebernameKurz"
         },
         "buckets": {
@@ -1537,12 +2516,69 @@
         }
       }
     },
+    "Pageable": {
+      "type": "object",
+      "description": "Seiteninformation der Suche",
+      "properties": {
+        "offset": {
+          "type": "integer"
+        },
+        "pageSize": {
+          "type": "integer"
+        },
+        "pageNumber": {
+          "type": "integer"
+        },
+        "paged": {
+          "type": "boolean"
+        },
+        "unpaged": {
+          "type": "boolean"
+        },
+        "sort": {
+          "type": "object",
+          "properties": {
+            "sorted": {
+              "type": "boolean"
+            },
+            "unsorted": {
+              "type": "boolean"
+            },
+            "orders": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "direction": {
+                    "type": "string",
+                    "example": "DESC"
+                  },
+                  "property": {
+                    "type": "string",
+                    "example": "_score"
+                  },
+                  "ascending": {
+                    "type": "boolean"
+                  },
+                  "descending": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "SucheResponse": {
       "type": "object",
       "properties": {
         "total": {
           "type": "integer",
           "description": "Gesamtanzahl der Treffer"
+        },
+        "pageable": {
+          "$ref": "#/definitions/Pageable"
         },
         "hits": {
           "type": "array",

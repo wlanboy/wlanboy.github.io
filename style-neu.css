@@ -509,6 +509,12 @@ pre#modalText {
 }
 .nav-menu a:hover { background: var(--glass-hover); }
 
+.nav-sep {
+  margin: 4px 8px;
+  border: 0;
+  border-top: 1px solid var(--border-hover);
+}
+
 @media (max-width: 480px) {
   .nav-menu { left: 0; transform: none; }
   .nav-group:last-child .nav-menu { left: auto; right: 0; }

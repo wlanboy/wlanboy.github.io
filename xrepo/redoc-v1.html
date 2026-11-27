@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XRepository REST API – Redoc 1</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <!--
+    Redoc 1 kennt nur Swagger 2.0. Darum zeigt diese Seite openapi-swagger2.json,
+    die swagger2.py aus openapi.yml erzeugt. Redoc 1 hat keine "Try it out"-Funktion,
+    die Seite schickt also keine Anfragen an die XRepository-API.
+  -->
+  <style>
+    body { margin: 0; }
+  </style>
+</head>
+<body>
+  <redoc spec-url="openapi-swagger2.json" expand-responses="200"></redoc>
+  <script src="https://cdn.jsdelivr.net/npm/redoc@1.22.3/dist/redoc.min.js"></script>
+</body>
+</html>

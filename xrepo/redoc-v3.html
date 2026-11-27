@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XRepository REST API – Redoc 3</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <!--
+    Redoc 3 rendert openapi.yml (OpenAPI 3.0) nur zur Ansicht. Das Standalone-Bundle
+    enthält keine "Try it out"-Oberfläche. Redoc 3 sendet aber standardmäßig Telemetrie
+    an otel.cloud.redocly.com, deshalb disableTelemetry.
+
+    Bewusst kein <redoc spec-url="...">-Tag: Das Bundle initialisiert solche Tags
+    automatisch und dann ohne disableTelemetry.
+  -->
+  <style>
+    body { margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="api"></div>
+  <script type="module">
+    import { init } from "https://cdn.jsdelivr.net/npm/redoc@3.2.0/bundles/redoc.standalone.js";
+
+    init("openapi.yml", {
+      disableTelemetry: true,
+      expandResponses: "200",
+      jsonSampleExpandLevel: 2
+    }, document.getElementById("api"));
+  </script>
+</body>
+</html>

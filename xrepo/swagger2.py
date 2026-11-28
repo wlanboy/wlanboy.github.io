@@ -4,7 +4,7 @@ Redoc 1.x kennt nur Swagger 2.0. Der Konverter deckt genau die Konstrukte ab, di
 openapi.yml verwendet, und ist kein allgemeiner OpenAPI-3-nach-2-Konverter.
 
 Aufruf aus dem Repo-Root:
-    uv run --with pyyaml xrepo/swagger2.py
+    uv run xrepo/swagger2.py
 """
 
 import json
@@ -46,7 +46,11 @@ def convert_refs_and_nullable(node):
         elif key == "oneOf":
             # Swagger 2.0 kennt kein oneOf. Die Varianten bleiben als x-oneOf erhalten.
             variants = convert_refs_and_nullable(value)
-            names = [v["$ref"].rsplit("/", 1)[-1] for v in variants if "$ref" in v]
+            names = [
+                v["$ref"].rsplit("/", 1)[-1]
+                for v in variants
+                if isinstance(v, dict) and "$ref" in v
+            ]
             result["type"] = "object"
             result["description"] = "Eines von: " + ", ".join(names)
             result["x-oneOf"] = variants

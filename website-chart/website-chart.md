@@ -1,6 +1,6 @@
 ## Helm Chart for website
 
-Helm Chart to deploy the static website within a Kubernetes cluster.
+Helm Chart to deploy the static website within a Kubernetes cluster. An init container clones the site from Git at every pod start, and an unprivileged nginx serves it. Traffic comes in through an Istio Gateway, optionally with a TLS certificate from cert-manager.
 
 ### Architecture
 

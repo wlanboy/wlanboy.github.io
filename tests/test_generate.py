@@ -152,6 +152,24 @@ def test_html_is_stripped():
     assert desc == "Static homepage on GitHub Pages."
 
 
+def test_placeholders_in_angle_brackets_are_kept():
+    _, desc = parse("""
+        # chart
+
+        Host `ovintegration-<namespace>.apps.<cluster-domain>` und <LGTM-HOST>. <!-- Notiz --><br/>
+    """)
+    assert desc == "Host ovintegration-<namespace>.apps.<cluster-domain> und <LGTM-HOST>."
+
+
+def test_autolink_keeps_url():
+    _, desc = parse("""
+        # k3s
+
+        Installer unter <https://get.k3s.io> laden.
+    """)
+    assert desc == "Installer unter https://get.k3s.io laden."
+
+
 def test_long_paragraph_is_truncated():
     _, desc = parse("# long\n\n" + "word " * 200)
     assert desc is not None

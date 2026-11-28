@@ -190,12 +190,18 @@ def get_file_content(user, repo_name, path):
 HEADING_RE = re.compile(r"^#{1,6}(\s|$)")
 TABLE_OR_RULE_RE = re.compile(r"^[|\-:\s]+$")
 LIST_MARKER_RE = re.compile(r"^([-*+]|\d+\.)\s+")
+HTML_TAGS = (
+    "a|abbr|b|br|center|code|dd|del|details|div|dl|dt|em|font|h[1-6]|hr|i|img|kbd|li|ol|p|"
+    "picture|pre|s|small|source|span|strong|sub|summary|sup|table|tbody|td|th|thead|tr|u|ul|video"
+)
+HTML_TAG_RE = re.compile(rf"<!--.*?-->|</?(?:{HTML_TAGS})(?:\s[^>]*)?/?>", re.IGNORECASE)
 
 
 def _strip_markdown(text: str) -> str:
     text = re.sub(r"!\[[^\]]*]\([^)]*\)", "", text)  # Bilder/Badges entfernen
     text = re.sub(r"\[([^\]]*)]\([^)]*\)", r"\1", text)  # Links -> Linktext
-    text = re.sub(r"<[^>]+>", "", text)  # rohes HTML entfernen
+    text = re.sub(r"<(https?://[^<>\s]+)>", r"\1", text)  # Autolinks -> URL
+    text = HTML_TAG_RE.sub("", text)  # rohes HTML entfernen, Platzhalter wie <namespace> bleiben
     text = re.sub(r"`([^`]*)`", r"\1", text)  # Inline-Code
     text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)  # Fett
     text = re.sub(r"__([^_]+)__", r"\1", text)

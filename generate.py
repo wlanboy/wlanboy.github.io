@@ -17,7 +17,10 @@ EXCLUDED_FILENAMES = {
     "changelog", "contributing", "license", "code_of_conduct",
     "security", "authors", "maintainers", "codeowners",
     "pull_request_template", "issue_template", "funding",
+    "plan", "soul",
 }
+# Markdown unter diesen Verzeichnissen ist Testmaterial, keine Doku
+EXCLUDED_DIRS = {"test", "tests", "fixtures"}
 
 API_KEYWORDS = {"api", "api-reference", "openapi", "swagger"}
 GUIDE_KEYWORDS = {"guide", "tutorial", "howto", "how-to", "getting-started"}
@@ -312,6 +315,34 @@ def extract_title_and_paragraph(content: str):
     return title, description
 
 
+def is_excluded(path: str) -> bool:
+    parts = path.lower().split("/")
+    basename = parts[-1].removesuffix(".md")
+    return basename in EXCLUDED_FILENAMES or any(part in EXCLUDED_DIRS for part in parts[:-1])
+
+
+def _matches_keyword(basename: str, keywords: set) -> bool:
+    # Ganze Namensteile vergleichen, damit z. B. "oneapi" nicht als API-Doku gilt
+    words = set(re.split(r"[-_.\s]+", basename))
+    return basename in keywords or bool(words & keywords)
+
+
+def classify(path: str) -> str:
+    parts = path.split("/")
+    basename = parts[-1].lower().removesuffix(".md")
+    in_subdir = len(parts) > 1
+
+    if basename == "readme":
+        return "module" if in_subdir else "readme"
+    if parts[0].lower() in {"docs", "doc", "documentation"}:
+        return "docs"
+    if _matches_keyword(basename, API_KEYWORDS):
+        return "api"
+    if _matches_keyword(basename, GUIDE_KEYWORDS):
+        return "guide"
+    return "text"
+
+
 def previous_repo_count():
     try:
         with open(OUTPUT_FILE, encoding="utf-8") as f:
@@ -375,11 +406,8 @@ def main():
         for item in tree:
             if item.get("type") == "blob" and item.get("path", "").lower().endswith(".md"):
                 path = item["path"]
-                parts = path.split("/")
-                basename = parts[-1].lower().removesuffix(".md")
-
-                if basename in EXCLUDED_FILENAMES:
-                    log(f"⏭️  Übersprungen (Meta-Datei): {path}")
+                if is_excluded(path):
+                    log(f"⏭️  Übersprungen (Meta- oder Testdatei): {path}")
                     continue
 
                 log(f"📄 Datei gefunden: {path}")
@@ -397,28 +425,11 @@ def main():
                 else:
                     log("   ➜ Keine Beschreibung (Paragraph) gefunden")
 
-                # Typ bestimmen
-                in_subdir = len(parts) > 1
-                in_docs = parts[0].lower() in {"docs", "doc", "documentation"}
-
-                if basename == "readme" and not in_subdir:
-                    filetype = "readme"
-                elif basename == "readme" and in_subdir:
-                    filetype = "module"
-                elif in_docs:
-                    filetype = "docs"
-                elif any(kw in basename for kw in API_KEYWORDS):
-                    filetype = "api"
-                elif any(kw in basename for kw in GUIDE_KEYWORDS):
-                    filetype = "guide"
-                else:
-                    filetype = "text"
-
                 readme_entries.append({
                     "path": path,
-                    "title": title or parts[-1].removesuffix(".md"),
+                    "title": title or path.split("/")[-1].removesuffix(".md"),
                     "description": description or "",
-                    "type": filetype
+                    "type": classify(path)
                 })
 
         readme_entries.sort(key=lambda entry: entry["path"].lower())

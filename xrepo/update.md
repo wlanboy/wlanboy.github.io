@@ -1,5 +1,7 @@
 # Abgleich openapi.yml mit der Live-API
 
+Dieses Dokument hält fest, wie die `openapi.yml` für die XRepository-API mit den Antworten der Live-API unter `https://www.xrepository.de/api` verglichen wurde und welche Abweichungen es gab.
+
 Stand der Prüfung: 27.11.2026. Die gefundenen Abweichungen sind in Version 1.1.0 der `openapi.yml`
 eingearbeitet.
 

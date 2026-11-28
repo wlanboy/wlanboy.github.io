@@ -2,7 +2,12 @@ from textwrap import dedent
 
 import pytest
 
-from generate import MAX_DESCRIPTION_LENGTH, extract_title_and_paragraph
+from generate import (
+    MAX_DESCRIPTION_LENGTH,
+    classify,
+    extract_title_and_paragraph,
+    is_excluded,
+)
 
 
 def parse(markdown: str):
@@ -163,3 +168,36 @@ def test_title_markdown_is_stripped():
     title, desc = parse("# [**my-repo**](https://example.org)")
     assert title == "my-repo"
     assert desc is None
+
+
+@pytest.mark.parametrize("path", [
+    "LICENSE.md",
+    "plan.md",
+    "config/SOUL.md",
+    "tests/fixtures/sample_repo/inventory/README.md",
+    "test/readme.md",
+])
+def test_excluded_paths(path):
+    assert is_excluded(path)
+
+
+@pytest.mark.parametrize("path", ["README.md", "docs/plan-b.md", "contest/readme.md"])
+def test_included_paths(path):
+    assert not is_excluded(path)
+
+
+@pytest.mark.parametrize(("path", "expected"), [
+    ("README.md", "readme"),
+    ("chart/readme.md", "module"),
+    ("docs/setup.md", "docs"),
+    ("openapi.md", "api"),
+    ("api-reference.md", "api"),
+    ("rest_api.md", "api"),
+    ("oneapi/oneapi.md", "text"),
+    ("mirrorapi.md", "text"),
+    ("getting-started.md", "guide"),
+    ("install-guide.md", "guide"),
+    ("change.md", "text"),
+])
+def test_classify(path, expected):
+    assert classify(path) == expected

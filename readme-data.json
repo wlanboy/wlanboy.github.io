@@ -11,12 +11,6 @@
         "title": "Ansible UML Visualizer",
         "description": "Scans an Ansible repository (local path or Git URL) and draws its inventories, playbooks and roles as a Mermaid diagram. It runs as a small FastAPI web app or as a command-line tool.",
         "type": "readme"
-      },
-      {
-        "path": "tests/fixtures/sample_repo/inventory/README.md",
-        "title": "Not an inventory",
-        "description": "This is an test inventory",
-        "type": "module"
       }
     ]
   },
@@ -39,13 +33,13 @@
     "name": "bcrypt",
     "description": "bcrypt command line tool",
     "url": "https://github.com/wlanboy/bcrypt",
-    "pushed_at": "2026-11-27T09:13:47Z",
+    "pushed_at": "2026-11-28T08:15:31Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
         "title": "bcrypt",
-        "description": "bcrypt command line tool, build with golang.",
+        "description": "bcrypt command line tool, built with Go. It hashes passwords and files with bcrypt, checks a password against an existing hash and prints user:hash lines for htpasswd files (nginx, Apache, Traefik).",
         "type": "readme"
       }
     ]
@@ -84,13 +78,13 @@
     "name": "cloudconfig",
     "description": "Example Repro for Spring Cloud Config Server",
     "url": "https://github.com/wlanboy/cloudconfig",
-    "pushed_at": "2026-05-01T17:57:09Z",
+    "pushed_at": "2026-11-28T08:15:52Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
-        "title": "Simple Spring Cloud Config repro",
-        "description": "This will be empty.",
+        "title": "Simple Spring Cloud Config repo",
+        "description": "Git repository with configuration files for the Spring Cloud Config Server ServiceConfig. ServiceConfig reads the yml files from the branch main and serves them to Spring clients by application name and profile.",
         "type": "readme"
       }
     ]
@@ -114,7 +108,7 @@
     "name": "connectionpools",
     "description": "Spring based connection pool handling",
     "url": "https://github.com/wlanboy/connectionpools",
-    "pushed_at": "2026-10-28T11:29:24Z",
+    "pushed_at": "2026-11-28T08:16:06Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -131,8 +125,8 @@
       },
       {
         "path": "pool-chart/pool-chart.md",
-        "title": "pool-chart",
-        "description": "Release pool im Namespace pool. Alle Befehle aus dem Projekt-Root ausführen.",
+        "title": "Helm-Chart: pool",
+        "description": "Dieses Helm-Chart deployt die Demo-Anwendung für die Passwort-Rotation mit Istio in einen kind-Cluster. Es rendert das Deployment der Spring-Boot-Anwendung, das Secret pool-db mit den DB-Zugangsdaten, einen Service mysql für die MySQL außerhalb des Clusters sowie Service, Istio-Gateway und…",
         "type": "text"
       },
       {
@@ -166,15 +160,15 @@
   },
   {
     "name": "DashButton",
-    "description": null,
+    "description": "Python script that listens for Amazon Dash Button presses",
     "url": "https://github.com/wlanboy/DashButton",
-    "pushed_at": "2018-01-07T13:29:37Z",
+    "pushed_at": "2026-11-28T08:15:33Z",
     "default_branch": "master",
     "readmes": [
       {
         "path": "README.md",
         "title": "DashButton",
-        "description": "Python based script to listen on Dash Button events.",
+        "description": "Python based script to listen on Dash Button events. It sniffs the network with scapy for DHCP requests from known button MAC addresses and runs an action per button, for example sending an email or calling an HTTP URL. Amazon shut down the Dash Buttons in 2019.",
         "type": "readme"
       }
     ]
@@ -183,7 +177,7 @@
     "name": "debian-cloud-init",
     "description": "Create libvirt  vm of debian 12 and 13 with cloud init - with amd64 and arm64 support",
     "url": "https://github.com/wlanboy/debian-cloud-init",
-    "pushed_at": "2026-10-31T14:15:16Z",
+    "pushed_at": "2026-11-28T08:16:23Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -194,13 +188,13 @@
       },
       {
         "path": "rec/asciinema.md",
-        "title": "record terminal",
+        "title": "Terminal-Sessions mit asciinema aufzeichnen",
         "description": "Dieses Dokument beschreibt, wie Terminal-Sessions mit asciinema aufgezeichnet und anschließend mit agg in animierte GIFs umgewandelt werden. Die erzeugten GIFs eignen sich zur Dokumentation von VM-Setup-Abläufen.",
         "type": "text"
       },
       {
         "path": "templates/cloud-init-templates.md",
-        "title": "Templates",
+        "title": "cloud-init-Templates",
         "description": "Dieser Ordner enthält die Bausteine, aus denen debian_cloud_init/generator.py (lokales KVM/libvirt) und proxmox_cloud_init/generator.py (Proxmox) zur Laufzeit die finale cloud-init.yml zusammensetzen. Keine dieser Dateien wird direkt verwendet – sie werden geladen, kombiniert und als neues YAML…",
         "type": "text"
       }
@@ -210,7 +204,7 @@
     "name": "Dockerfiles",
     "description": "Collection of docker scripts",
     "url": "https://github.com/wlanboy/Dockerfiles",
-    "pushed_at": "2026-06-07T11:28:37Z",
+    "pushed_at": "2026-11-28T08:15:56Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -221,8 +215,8 @@
       },
       {
         "path": "clean-history.md",
-        "title": "clean git repro",
-        "description": "Anleitung um alte/große Dateien aus der Git-Historie zu entfernen ohne den aktuellen Stand zu verlieren.",
+        "title": "Große Dateien aus der Git-Historie entfernen",
+        "description": "Diese Anleitung entfernt alte oder große Dateien aus der Git-Historie, ohne den aktuellen Stand zu verlieren. Sie behält alle aktuell getrackten Dateien, schreibt die Historie eines Mirror-Klons mit git-filter-repo um und überträgt das Ergebnis per Force-Push.",
         "type": "text"
       },
       {
@@ -323,8 +317,8 @@
       },
       {
         "path": "PiHole/pihole-password.md",
-        "title": "Pi Hole",
-        "description": "DNS-basierter Werbeblocker mit Web-UI.",
+        "title": "Pi-hole: Admin-Passwort setzen",
+        "description": "Diese Kurzanleitung setzt das Passwort für die Web-UI von Pi-hole im laufenden Container pihole neu. Beim ersten Start setzt start.sh das Passwort über WEBPASSWORD=pihole. Die vollständige Beschreibung des Setups steht in pihole.md.",
         "type": "text"
       },
       {
@@ -354,7 +348,7 @@
       {
         "path": "README.md",
         "title": "Dockerfiles",
-        "description": "Repository for Docker run scripts, compose files, and infrastructure configs.",
+        "description": "This repository collects Docker run scripts, Compose files and configuration for self-hosted services such as databases, message brokers, monitoring stacks and developer tools. Most setups live in their own directory with a document in German that explains the files and how to start the service.",
         "type": "readme"
       },
       {
@@ -365,8 +359,8 @@
       },
       {
         "path": "start-webtop.md",
-        "title": "Start webtop instance",
-        "description": "Ubuntu-Desktop im Browser — kein VNC-Client nötig, Zugriff direkt über http://127.0.0.1:3000",
+        "title": "Webtop: Ubuntu-Desktop im Browser",
+        "description": "Dieser Befehl startet einen Ubuntu-Desktop mit MATE als Container auf Basis des Images lscr.io/linuxserver/webtop. Ein VNC-Client ist nicht nötig, der Desktop öffnet sich direkt im Browser unter http://127.0.0.1:3000.",
         "type": "text"
       },
       {
@@ -435,13 +429,13 @@
     "name": "failoverdns",
     "description": "Failover DNS for nodeping and cloudflare",
     "url": "https://github.com/wlanboy/failoverdns",
-    "pushed_at": "2025-12-27T19:11:54Z",
+    "pushed_at": "2026-11-28T08:15:35Z",
     "default_branch": "master",
     "readmes": [
       {
         "path": "README.md",
         "title": "failoverdns",
-        "description": "Failover DNS for nodeping and cloudflare",
+        "description": "Failover DNS for nodeping and cloudflare. A cron job runs the bash script dnsupdate every 5 minutes. The script reads the NodePing check results of each web server, selects the server with the most successful checks and points the Cloudflare A record of the domain to its IP address.",
         "type": "readme"
       }
     ]
@@ -450,13 +444,13 @@
     "name": "gokafkaclient",
     "description": "golang command line kafka client",
     "url": "https://github.com/wlanboy/gokafkaclient",
-    "pushed_at": "2020-01-08T15:10:29Z",
+    "pushed_at": "2026-11-28T08:15:37Z",
     "default_branch": "master",
     "readmes": [
       {
         "path": "README.md",
         "title": "gokafkaclient",
-        "description": "golang command line kafka client",
+        "description": "golang command line kafka client. The repository contains a producer and a consumer based on segmentio/kafka-go. The producer writes a test message to the topic topic-go every 2 seconds for one minute. The consumer reads the messages of this topic and commits them.",
         "type": "readme"
       }
     ]
@@ -495,13 +489,13 @@
     "name": "hadoop-exporter",
     "description": "Script to bundle an offline version of hadoop exporter",
     "url": "https://github.com/wlanboy/hadoop-exporter",
-    "pushed_at": "2026-07-03T05:47:30Z",
+    "pushed_at": "2026-11-28T08:16:35Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "readme.md",
         "title": "hadoop_exporter – Offline-Bundle ohne Docker",
-        "description": "Baut hadoop_exporter (Prometheus-Exporter fuer HDFS/YARN/Hive-Metriken via JMX) so zusammen, dass er auf einem offline Red Hat Server laeuft, der nur python3 hat – kein pip, kein Paketmanager, kein Internetzugang.",
+        "description": "Baut hadoop_exporter (Prometheus-Exporter für HDFS/YARN/Hive-Metriken via JMX) so zusammen, dass er auf einem offline Red Hat Server läuft, der nur python3 hat – kein pip, kein Paketmanager, kein Internetzugang.",
         "type": "readme"
       }
     ]
@@ -510,13 +504,13 @@
     "name": "hadoop-lasttest",
     "description": "Übersicht über Map&Reduce Tools",
     "url": "https://github.com/wlanboy/hadoop-lasttest",
-    "pushed_at": "2026-08-11T13:19:59Z",
+    "pushed_at": "2026-11-28T08:16:37Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "metadaten/analyse.md",
         "title": "xattr-Analyse: Anleitung",
-        "description": "Ermittelt, wie viele Extended Attributes (xattrs, gesetzt via hdfs dfs -setfattr) maximal bzw. durchschnittlich an einer Datei im Cluster haengen – ohne jede Datei einzeln per RPC abzufragen.",
+        "description": "Ermittelt, wie viele Extended Attributes (xattrs, gesetzt via hdfs dfs -setfattr) maximal bzw. durchschnittlich an einer Datei im Cluster hängen – ohne jede Datei einzeln per RPC abzufragen.",
         "type": "text"
       },
       {
@@ -546,7 +540,7 @@
     "name": "haproxy-monitoring",
     "description": "HA Proxy Monitoring",
     "url": "https://github.com/wlanboy/haproxy-monitoring",
-    "pushed_at": "2026-11-27T16:43:11Z",
+    "pushed_at": "2026-11-28T08:16:08Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -558,7 +552,7 @@
       {
         "path": "prometheus/prometheus.md",
         "title": "prometheus.yml",
-        "description": "Konfiguration des Prometheus-Servers für diesen Stack. Definiert zwei Scrape-Jobs.",
+        "description": "Konfiguration des Prometheus-Servers für diesen Stack. Sie definiert zwei Scrape-Jobs. Der Job haproxy liest die Metriken des nativen Prometheus-Exporters von HAProxy, der Job blackbox-http prüft jeden HAProxy-Backend-Server über den Blackbox Exporter per HTTP auf eine 2xx-Antwort.",
         "type": "text"
       },
       {
@@ -579,15 +573,9 @@
     "name": "hermes-local",
     "description": "Local docker hermes stack",
     "url": "https://github.com/wlanboy/hermes-local",
-    "pushed_at": "2026-06-28T10:14:07Z",
+    "pushed_at": "2026-11-28T08:16:31Z",
     "default_branch": "main",
     "readmes": [
-      {
-        "path": "config/SOUL.md",
-        "title": "Persona",
-        "description": "Name: Hermes Tone: direct, concise, and practical — no unnecessary filler Language: respond in the same language the user writes in",
-        "type": "text"
-      },
       {
         "path": "README.md",
         "title": "Hermes Local – Lokale KI‑Assistenten‑Umgebung (offline)",
@@ -600,7 +588,7 @@
     "name": "intel-arc-for-ubuntu",
     "description": "All drivers and Openvino, nvtop scripts for Ubuntu",
     "url": "https://github.com/wlanboy/intel-arc-for-ubuntu",
-    "pushed_at": "2026-11-14T20:42:35Z",
+    "pushed_at": "2026-11-28T08:16:25Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -622,10 +610,10 @@
         "type": "text"
       },
       {
-        "path": "oneapi/openapi.md",
+        "path": "oneapi/oneapi.md",
         "title": "NEO – Intel Compute-Runtime manuell installieren",
         "description": "Die Intel Compute-Runtime (NEO) stellt OpenCL- und Level-Zero-Unterstützung für Intel GPUs bereit. Bei neuen GPU-Generationen wie Battlemage (Arc Pro B60) dauert es oft, bis aktuelle Treiberversionen in den Ubuntu-Repositories ankommen. Das Script neo.sh installiert Compute-Runtime und Graphics…",
-        "type": "api"
+        "type": "text"
       },
       {
         "path": "readme.md",
@@ -651,7 +639,7 @@
     "name": "istio-usecases",
     "description": "Simple Istio usecases",
     "url": "https://github.com/wlanboy/istio-usecases",
-    "pushed_at": "2026-11-27T11:46:00Z",
+    "pushed_at": "2026-11-28T08:16:41Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -728,26 +716,26 @@
       },
       {
         "path": "ovintegration/custom-ca-tls.md",
-        "title": "Eigene Sub-CA fuer das externe TLS-Zertifikat: Terminierung am Envoy",
-        "description": "Die Basis-Installation (readme.md) terminiert TLS am OpenShift-Router (22-route.yaml, termination: edge). Der Router entschluesselt, der Weg Router -> istio-ingressgateway ist danach Klartext-HTTP. Dieses Dokument beschreibt die Alternative: TLS wird bis zu Envoy (dem Istio Ingress Gateway)…",
+        "title": "Eigene Sub-CA für das externe TLS-Zertifikat: Terminierung am Envoy",
+        "description": "Die Basis-Installation (readme.md) terminiert TLS am OpenShift-Router (22-route.yaml, termination: edge). Der Router entschlüsselt, der Weg Router -> istio-ingressgateway ist danach Klartext-HTTP. Dieses Dokument beschreibt die Alternative: TLS wird bis zu Envoy (dem Istio Ingress Gateway)…",
         "type": "text"
       },
       {
         "path": "ovintegration/egress-gateway/egress-gateway.md",
         "title": "Istio Egress Gateway auf OpenShift (Open-Source-Istio, OVN-Kubernetes)",
-        "description": "Diese Anleitung baut auf der Basis-Installation aus ../readme.md auf (istio-base, istio-cni, istiod per Upstream-Helm-Charts mit platform=openshift). Sie fuegt einen Istio Egress Gateway hinzu, leitet den Traffic eines Demo-Namespace zu github.com darueber und sorgt mit OVN-Kubernetes-Mitteln…",
+        "description": "Diese Anleitung baut auf der Basis-Installation aus ../readme.md auf (istio-base, istio-cni, istiod per Upstream-Helm-Charts mit platform=openshift). Sie fügt einen Istio Egress Gateway hinzu, leitet den Traffic eines Demo-Namespace zu github.com darüber und sorgt mit OVN-Kubernetes-Mitteln dafür…",
         "type": "text"
       },
       {
         "path": "ovintegration/federation.md",
         "title": "Mesh Federation zwischen OpenShift und Google Cloud (GKE)",
-        "description": "Dieses Dokument baut auf zwei bereits laufenden, unabhaengigen Istio-Installationen auf: readme.md (Open-Source-Istio auf OpenShift/OVN-Kubernetes) und readme-googlecloud.md (dieselbe Istio-Version auf GKE Standard). Es verbindet beide zu zwei eigenstaendigen Meshes mit Mesh Federation: jede Seite…",
+        "description": "Dieses Dokument baut auf zwei bereits laufenden, unabhängigen Istio-Installationen auf: readme.md (Open-Source-Istio auf OpenShift/OVN-Kubernetes) und readme-googlecloud.md (dieselbe Istio-Version auf GKE Standard). Es verbindet beide zu zwei eigenständigen Meshes mit Mesh Federation: jede Seite…",
         "type": "text"
       },
       {
         "path": "ovintegration/images/images.md",
-        "title": "Container-Images fuer eine Offline-Istio-Installation",
-        "description": "Das Setup in diesem Ordner laeuft im Sidecar-Modus mit istio-cni, istiod und Ingress-Gateway, installiert ueber die Helm-Charts base, cni, istiod und gateway. Dafuer braucht man drei Images.",
+        "title": "Container-Images für eine Offline-Istio-Installation",
+        "description": "Das Setup in diesem Ordner läuft im Sidecar-Modus mit istio-cni, istiod und Ingress-Gateway, installiert über die Helm-Charts base, cni, istiod und gateway. Dafür braucht man drei Images.",
         "type": "text"
       },
       {
@@ -759,25 +747,25 @@
       {
         "path": "ovintegration/primary.md",
         "title": "Primary-Primary Service Mesh zwischen OpenShift und Google Cloud (GKE) auf unterschiedlichen Netzwerken",
-        "description": "Dieses Dokument baut wie federation.md auf zwei bereits laufenden, unabhaengigen Istio-Installationen auf: readme.md (Open-Source-Istio auf OpenShift/OVN-Kubernetes) und readme-googlecloud.md (dieselbe Istio-Version auf GKE Standard). Anders als dort werden beide Seiten hier aber nicht zu zwei…",
+        "description": "Dieses Dokument baut wie federation.md auf zwei bereits laufenden, unabhängigen Istio-Installationen auf: readme.md (Open-Source-Istio auf OpenShift/OVN-Kubernetes) und readme-googlecloud.md (dieselbe Istio-Version auf GKE Standard). Anders als dort werden beide Seiten hier aber nicht zu zwei…",
         "type": "text"
       },
       {
         "path": "ovintegration/readme-googlecloud.md",
-        "title": "Google-Cloud-Besonderheiten (GKE) fuer diesen Usecase",
-        "description": "Dieses Dokument ist das GKE-Pendant zu readme.md: dort geht es um Open-Source-Istio auf OpenShift mit OVN-Kubernetes als SDN (SCC-Rechte, istio-cni ueber Multus, Route statt LoadBalancer). Hier geht es um dieselbe Kernfrage, \"wie kommt Open-Source-Istio ohne privilegierte App-Pods auf die jeweilige…",
+        "title": "Google-Cloud-Besonderheiten (GKE) für diesen Usecase",
+        "description": "Dieses Dokument ist das GKE-Pendant zu readme.md: dort geht es um Open-Source-Istio auf OpenShift mit OVN-Kubernetes als SDN (SCC-Rechte, istio-cni über Multus, Route statt LoadBalancer). Hier geht es um dieselbe Kernfrage, \"wie kommt Open-Source-Istio ohne privilegierte App-Pods auf die jeweilige…",
         "type": "text"
       },
       {
         "path": "ovintegration/readme.md",
         "title": "OpenShift-Integration Usecase (OVN-Kubernetes)",
-        "description": "Installiert Open-Source-Istio (Upstream-Helm-Charts von istio-release.storage.googleapis.com, nicht der Red-Hat-Operator \"OpenShift Service Mesh\") auf einem OpenShift-Cluster mit OVN-Kubernetes als Standard-SDN, und zeigt die dafuer noetige OpenShift-spezifische Konfiguration: SCC-Rechte, istio-cni…",
+        "description": "Installiert Open-Source-Istio (Upstream-Helm-Charts von istio-release.storage.googleapis.com, nicht der Red-Hat-Operator \"OpenShift Service Mesh\") auf einem OpenShift-Cluster mit OVN-Kubernetes als Standard-SDN, und zeigt die dafür nötige OpenShift-spezifische Konfiguration: SCC-Rechte, istio-cni…",
         "type": "module"
       },
       {
         "path": "ovintegration/wildcard-ingress.md",
-        "title": "Gesamten externen Traffic ueber den Istio Ingress Gateway fuehren",
-        "description": "Die Basis-Installation (readme.md) baut pro Demo-Namespace genau eine Route mit automatisch vergebenem Hostnamen (ovintegration-.apps.). Nur Traffic fuer diesen einen Hostnamen landet beim istio-ingressgateway-Service. Jede andere Route im Cluster geht an ihrer eigenen Service-Definition vorbei am…",
+        "title": "Gesamten externen Traffic über den Istio Ingress Gateway führen",
+        "description": "Die Basis-Installation (readme.md) baut pro Demo-Namespace genau eine Route mit automatisch vergebenem Hostnamen (ovintegration-<namespace>.apps.<cluster-domain>). Nur Traffic für diesen einen Hostnamen landet beim istio-ingressgateway-Service. Jede andere Route im Cluster geht an ihrer eigenen…",
         "type": "text"
       },
       {
@@ -846,12 +834,12 @@
     "name": "Java-within-kubernetes",
     "description": "Optimiertes Deployment einer JVM in Kubernetes",
     "url": "https://github.com/wlanboy/Java-within-kubernetes",
-    "pushed_at": "2026-11-17T20:07:03Z",
+    "pushed_at": "2026-11-28T08:16:27Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "change.md",
-        "title": "Änderungen",
+        "title": "Änderungsprotokoll",
         "description": "Neueste Einträge oben. Der aktuelle Stand mit allen Begründungen steht in readme.md. Einträge beschreiben den Stand zum jeweiligen Datum, spätere Einträge können sie überholen.",
         "type": "text"
       },
@@ -906,7 +894,7 @@
       {
         "path": "vault.md",
         "title": "Passwörter mit Ansible Vault verwalten",
-        "description": "Alle Passwort-Variablen in inventory//group_vars/all.yml (aktuell mit \"CHANGE-ME\" befüllt) dürfen nie im Klartext committet werden. Dieses Dokument beschreibt, wie sie stattdessen per ansible-vault verschlüsselt werden und wie die Playbooks anschließend damit aufgerufen werden.",
+        "description": "Alle Passwort-Variablen in inventory/<env>/group_vars/all.yml (aktuell mit \"CHANGE-ME\" befüllt) dürfen nie im Klartext committet werden. Dieses Dokument beschreibt, wie sie stattdessen per ansible-vault verschlüsselt werden und wie die Playbooks anschließend damit aufgerufen werden.",
         "type": "text"
       }
     ]
@@ -915,13 +903,13 @@
     "name": "kanban",
     "description": "Python based tui for a kanban board",
     "url": "https://github.com/wlanboy/kanban",
-    "pushed_at": "2026-08-11T11:50:47Z",
+    "pushed_at": "2026-11-28T08:16:14Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
-        "title": "KanbanTabs TUI",
-        "description": "Ein leichtgewichtiges, dateibasiertes Kanban-Board für das Terminal — vollständig in Python geschrieben mit Textual.",
+        "title": "KanbanTabs TUI (Python)",
+        "description": "Ein leichtgewichtiges, dateibasiertes Kanban-Board für das Terminal, vollständig in Python geschrieben mit Textual. Das Board liegt als JSON-Datei in ~/.kanbantabs.",
         "type": "readme"
       }
     ]
@@ -930,12 +918,12 @@
     "name": "kanbantabs",
     "description": "golang based console kanban board",
     "url": "https://github.com/wlanboy/kanbantabs",
-    "pushed_at": "2026-11-18T11:27:12Z",
+    "pushed_at": "2026-11-28T08:16:17Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
-        "title": "kanbantabs",
+        "title": "kanbantabs (Go)",
         "description": "Kanban board for the console, written in Go. kanbantabs keeps the board in a local JSON file.",
         "type": "readme"
       }
@@ -945,13 +933,13 @@
     "name": "kubectl_analytics",
     "description": "A command-line tool for gathering and visualizing statistics about Kubernetes cluster resources",
     "url": "https://github.com/wlanboy/kubectl_analytics",
-    "pushed_at": "2026-10-31T06:35:33Z",
+    "pushed_at": "2026-11-28T08:15:58Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "docker.md",
         "title": "Docker build für kubectl analytics",
-        "description": "kubectl analytics als container local ausführen.",
+        "description": "Diese Anleitung baut kubectl analytics als Container-Image kubectl-analytics auf Basis von python:3.14-slim und führt es lokal aus. Der Container liest die Zugangsdaten aus dem lokalen ~/.kube-Verzeichnis und nimmt dieselben Subcommands entgegen wie das Tool selbst, zum Beispiel crds, events oder…",
         "type": "text"
       },
       {
@@ -966,7 +954,7 @@
     "name": "kubeevent",
     "description": "Python based k8s event listener. Stores events in sqlite db.",
     "url": "https://github.com/wlanboy/kubeevent",
-    "pushed_at": "2026-11-18T12:39:20Z",
+    "pushed_at": "2026-11-28T08:16:13Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -983,8 +971,8 @@
       },
       {
         "path": "README.md",
-        "title": "📡Kubernetes Event Dashboard",
-        "description": "A lightweight, real‑time dashboard for collecting, storing, searching, and visualizing Kubernetes Events. This project provides: A FastAPI backend that watches Kubernetes events, stores them in a database, and exposes REST + SSE endpoints; A minimal frontend for live event streaming, searching…",
+        "title": "📡 Kubernetes Event Dashboard",
+        "description": "A lightweight, real‑time dashboard for collecting, storing, searching, and visualizing Kubernetes Events. A FastAPI backend watches the events through the Kubernetes watch API, stores them in a database and streams them to the browser via Server‑Sent Events.",
         "type": "readme"
       }
     ]
@@ -1038,13 +1026,13 @@
     "name": "lgtm",
     "description": "Docker compose for LGTM Stack (Loki, Grafana, Tempo, Mimir)",
     "url": "https://github.com/wlanboy/lgtm",
-    "pushed_at": "2026-11-14T20:24:58Z",
+    "pushed_at": "2026-11-28T08:16:29Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "helm/alloy-helm-chart.md",
         "title": "Alloy Helm Chart",
-        "description": "Helm-Chart-Äquivalent zu den Raw-Manifests unter kubernetes/: deployed Grafana Alloy als DaemonSet in einem Kubernetes-Cluster und macht sowie die optionale Istio-Integration über Werte statt per sed konfigurierbar. Der Chart liegt unter alloy-lgtm/ mit dem Unterordner templates/ für die…",
+        "description": "Helm-Chart-Äquivalent zu den Raw-Manifests unter kubernetes/: deployed Grafana Alloy als DaemonSet in einem Kubernetes-Cluster. Die Adresse des externen LGTM-Stacks kommt aus dem Wert lgtmHost statt per sed in die Manifests, die optionale Istio-Integration schaltet istio.enabled ein. Der Chart…",
         "type": "text"
       },
       {
@@ -1095,7 +1083,7 @@
       {
         "path": "README.md",
         "title": "localports",
-        "description": "Wrapper um oc port-forward / kubectl port-forward: Namespaces auswählen, alle Services darin werden auf localhost: erreichbar.",
+        "description": "Wrapper um oc port-forward / kubectl port-forward: Namespaces auswählen, alle Services darin werden auf localhost:<serviceport> erreichbar.",
         "type": "readme"
       }
     ]
@@ -1152,13 +1140,13 @@
     "name": "md",
     "description": null,
     "url": "https://github.com/wlanboy/md",
-    "pushed_at": "2026-05-01T17:57:23Z",
+    "pushed_at": "2026-11-28T08:15:39Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
         "title": "md",
-        "description": "github page for using A record and CAA record",
+        "description": "github page for using A record and CAA record. The repository is a minimal GitHub Pages site for trying out this DNS setup. The page itself is only a placeholder, index.html contains a single dot.",
         "type": "readme"
       }
     ]
@@ -1167,13 +1155,13 @@
     "name": "me",
     "description": null,
     "url": "https://github.com/wlanboy/me",
-    "pushed_at": "2026-05-01T17:57:18Z",
+    "pushed_at": "2026-11-28T08:15:41Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
         "title": "me",
-        "description": "github page for using CNAME record",
+        "description": "github page for using CNAME record. The page is a contact page with the address me at wlanboy dot com, styled with Bulma.",
         "type": "readme"
       }
     ]
@@ -1182,19 +1170,13 @@
     "name": "minioaccess",
     "description": "Minimal minio admin webpage to replace removed features of open source web frontend",
     "url": "https://github.com/wlanboy/minioaccess",
-    "pushed_at": "2026-11-18T10:41:44Z",
+    "pushed_at": "2026-11-28T08:16:10Z",
     "default_branch": "main",
     "readmes": [
       {
-        "path": "plan.md",
-        "title": "Verbesserungsplan minioaccess",
-        "description": "Stand: 2026-11-09. Sortiert nach Priorität. Jeder Punkt nennt Fundstelle, Problem und Maßnahme.",
-        "type": "text"
-      },
-      {
         "path": "README.md",
-        "title": "simple minio web manager for minio community edition",
-        "description": "uses the mc client for access to the admin api, from the maintained fork pgsty/mc provides management of users buckets ACLs policies frontend: static HTML + vanilla JS (no framework, no build step), served by FastAPI from static/ JSON API under /api/*; write requests require the header…",
+        "title": "minioaccess",
+        "description": "minioaccess is a simple web manager for the MinIO Community Edition. It manages users, buckets, ACLs and policies through the MinIO admin API and uses the mc client for this. A FastAPI backend serves a static HTML and JavaScript frontend and a JSON API.",
         "type": "readme"
       }
     ]
@@ -1218,7 +1200,7 @@
     "name": "MirrorService",
     "description": "Spring Framework based service mirroring requests with parameterized wait time and http response codes",
     "url": "https://github.com/wlanboy/MirrorService",
-    "pushed_at": "2026-11-27T12:49:22Z",
+    "pushed_at": "2026-11-28T08:15:54Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1236,7 +1218,7 @@
       {
         "path": "README.md",
         "title": "MirrorService",
-        "description": "Spring Framework based Service which is mirroring requests with the option to delay requests and alter http response codes",
+        "description": "MirrorService is a Spring Boot 4 service on Java 25 that mirrors HTTP requests and can delay them and change the response status code. Further endpoints resolve DNS names, check whether a host is reachable and echo the incoming request.",
         "type": "readme"
       },
       {
@@ -1281,13 +1263,13 @@
     "name": "Nodejs-within-kubernetes-",
     "description": "Optimiertes Deployment in Kubernetes",
     "url": "https://github.com/wlanboy/Nodejs-within-kubernetes-",
-    "pushed_at": "2026-11-18T09:03:55Z",
+    "pushed_at": "2026-11-28T08:16:39Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "readme.md",
         "title": "Node.js Hello World in Kubernetes",
-        "description": "Minimaler Node.js-REST-Service mit GET /hello und GET /cpu?key=.... Liveness, Readiness und Prometheus-Metriken laufen auf einem eigenen Management-Port. Ziel sind wenig Speicher, wenig CPU und ein schneller Start in Kubernetes. Der Service laeuft hinter einem Istio-Sidecar, aber genauso lokal.",
+        "description": "Minimaler Node.js-REST-Service mit GET /hello und GET /cpu?key=.... Liveness, Readiness und Prometheus-Metriken laufen auf einem eigenen Management-Port. Ziel sind wenig Speicher, wenig CPU und ein schneller Start in Kubernetes. Der Service läuft hinter einem Istio-Sidecar, aber genauso lokal.",
         "type": "readme"
       }
     ]
@@ -1296,7 +1278,7 @@
     "name": "openclaw-local",
     "description": "Container based local openclaw instance",
     "url": "https://github.com/wlanboy/openclaw-local",
-    "pushed_at": "2026-06-28T11:07:53Z",
+    "pushed_at": "2026-11-28T08:16:33Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1309,7 +1291,7 @@
   },
   {
     "name": "privatesync",
-    "description": "privatesync",
+    "description": "Dateien verschlüsselt in ein Cloud-Sync-Verzeichnis kopieren",
     "url": "https://github.com/wlanboy/privatesync",
     "pushed_at": "2026-11-18T17:30:55Z",
     "default_branch": "main",
@@ -1356,7 +1338,7 @@
     "name": "randomfail",
     "description": "Ein absichtlich instabiler FastAPI-Service zur Simulation realer Ausfallszenarien in Kubernetes-Clustern.",
     "url": "https://github.com/wlanboy/randomfail",
-    "pushed_at": "2026-11-17T20:32:38Z",
+    "pushed_at": "2026-11-28T08:16:00Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1367,8 +1349,8 @@
       },
       {
         "path": "README.md",
-        "title": "Kubernetes Chaos Simulator – randomfail",
-        "description": "randomfail ist ein absichtlich instabiler FastAPI‑Service zur Simulation realer Ausfallszenarien in Kubernetes‑Clustern. Der Dienst erzeugt automatisch oder manuell verschiedene Fehlerzustände und ermöglicht so das gezielte Testen von: Liveness‑ und Readiness‑Probes; Self‑Healing‑Mechanismen…",
+        "title": "Kubernetes Chaos Simulator: randomfail (Python/FastAPI)",
+        "description": "randomfail ist ein absichtlich instabiler FastAPI‑Service zur Simulation realer Ausfallszenarien in Kubernetes‑Clustern. Der Dienst erzeugt automatisch oder manuell verschiedene Fehlerzustände, an denen sich Probes, Self‑Healing, Autoscaling, Storage‑Limits und Graceful Shutdown beobachten lassen.",
         "type": "readme"
       }
     ]
@@ -1377,19 +1359,19 @@
     "name": "randomfail-golang",
     "description": "Golang based service with random fail states for testing monitoring in kubernetes",
     "url": "https://github.com/wlanboy/randomfail-golang",
-    "pushed_at": "2026-11-15T14:20:50Z",
+    "pushed_at": "2026-11-28T08:16:02Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "fail-chart/readme.md",
-        "title": "Helm install for randomfail chart",
-        "description": "This helm script installs the randmon fail deployment within a kubernetes cluster.",
+        "title": "Helm-Chart: fail (randomfail-golang)",
+        "description": "Dieses Helm-Chart installiert den Go-Service randomfail in einem Kubernetes-Cluster. Es rendert ein Deployment mit Startup-, Liveness- und Readiness-Probes, einen ClusterIP-Service, ein Istio-Gateway mit VirtualService und optional ein cert-manager-Certificate für TLS am Gateway.",
         "type": "module"
       },
       {
         "path": "readme.md",
-        "title": "Kubernetes Chaos Simulator – randomfail",
-        "description": "randomfail ist ein absichtlich instabiler Golang‑Service zur Simulation realer Ausfallszenarien in Kubernetes‑Clustern. Der Dienst erzeugt automatisch oder manuell verschiedene Fehlerzustände und ermöglicht so das gezielte Testen von: Liveness‑ und Readiness‑Probes; Self‑Healing‑Mechanismen…",
+        "title": "Kubernetes Chaos Simulator: randomfail (Go)",
+        "description": "randomfail ist ein absichtlich instabiler Golang‑Service zur Simulation realer Ausfallszenarien in Kubernetes‑Clustern. Der Dienst erzeugt automatisch oder manuell verschiedene Fehlerzustände, an denen sich Probes, Self‑Healing, Autoscaling und Graceful Shutdown beobachten lassen.",
         "type": "readme"
       }
     ]
@@ -1398,7 +1380,7 @@
     "name": "redhat-helpers",
     "description": "redhat helper scripts",
     "url": "https://github.com/wlanboy/redhat-helpers",
-    "pushed_at": "2026-11-22T19:47:40Z",
+    "pushed_at": "2026-11-28T08:16:21Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1410,7 +1392,7 @@
       {
         "path": "eMudhra-Sectigo/readme.md",
         "title": "eMudhra / Sectigo: kompromittierte Intermediate-CAs sperren",
-        "description": "Stand: 23.10.2026",
+        "description": "Diese Anleitung sperrt die acht kompromittierten Intermediate-CAs von eMudhra samt ihren Cross-Signs durch Sectigo per Ansible-Playbook in den installierten JDKs und prüft die Sperre mit einem Java-Programm. Für OpenSSL und Node.js liegen eigene Sperrdateien bei.",
         "type": "module"
       },
       {
@@ -1427,8 +1409,8 @@
       },
       {
         "path": "hdfs/hdfs.md",
-        "title": "hdfs",
-        "description": "Hilfsmittel rund um ACL-Metadaten (xattr user.acl) auf Ordnern im HDFS.",
+        "title": "hdfs-acl: ACL-Metadaten im HDFS einsammeln und migrieren",
+        "description": "Das Python-Tool hdfs-acl sammelt die ACL-Metadaten (xattr user.acl) der HDFS-Ordner in einer SQLite-Datenbank und migriert Rechte zwischen clientids. add gibt einer neuen clientid die Rechte der alten, replace ersetzt die alte auch als Besitzer und remove entfernt eine clientid überall.",
         "type": "text"
       },
       {
@@ -1452,7 +1434,7 @@
       {
         "path": "nginx/cve.md",
         "title": "nginx: Sicherheitsupdate vom 14.10.2026",
-        "description": "Stand: 26.10.2026",
+        "description": "Dieses Dokument beschreibt die fünf Lücken, die nginx 1.30.6 und 1.31.7 schließen, und zeigt, wie man mit nginx -T prüft, ob die eigene Konfiguration betroffen ist, und unter RHEL den Patchstand über die Errata ermittelt.",
         "type": "text"
       },
       {
@@ -1518,7 +1500,7 @@
       {
         "path": "valkeycluster/readme.md",
         "title": "valkeycluster – Valkey Cluster mit mehreren Instanzen pro VM (RHEL 9, offline)",
-        "description": "Valkey im Cluster-Modus: Daten werden über 16384 Slots auf mehrere Primaries verteilt, jede Primary hat Replicas auf anderen VMs. Fällt eine Primary aus, übernimmt ihre Replica automatisch. Pro VM laufen mehrere Instanzen als systemd User Units valkey-cluster@.service.",
+        "description": "Valkey im Cluster-Modus: Daten werden über 16384 Slots auf mehrere Primaries verteilt, jede Primary hat Replicas auf anderen VMs. Fällt eine Primary aus, übernimmt ihre Replica automatisch. Pro VM laufen mehrere Instanzen als systemd User Units valkey-cluster@<port>.service.",
         "type": "module"
       }
     ]
@@ -1527,13 +1509,13 @@
     "name": "redis-from-source",
     "description": "Build debian based docker container for redis to run on gcr.io/distroless/cc",
     "url": "https://github.com/wlanboy/redis-from-source",
-    "pushed_at": "2026-11-15T12:41:08Z",
+    "pushed_at": "2026-11-28T08:15:50Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
         "title": "Redis base image with static linking",
-        "description": "This is a build container to compile redis-server and redis-cli to run on a gcr.io/distroless/cc",
+        "description": "This is a build container that compiles redis-server and redis-cli statically from source and copies them into a small runtime image. Dockerfile builds on Debian and runs on distroless (gcr.io/distroless/base-nossl-debian13), Dockerfile.ubi builds on UBI 10 and runs on ubi-micro.",
         "type": "readme"
       }
     ]
@@ -1542,7 +1524,7 @@
     "name": "ServiceConfig",
     "description": "Spring Framework based configuration service",
     "url": "https://github.com/wlanboy/ServiceConfig",
-    "pushed_at": "2026-11-18T11:34:32Z",
+    "pushed_at": "2026-11-28T08:15:45Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1554,7 +1536,7 @@
       {
         "path": "README.md",
         "title": "ServiceConfig",
-        "description": "Spring Framework based Service Configuration Server",
+        "description": "Spring Framework based Service Configuration Server. It runs a Spring Cloud Config Server (Spring Boot 4.1, Spring Cloud 2025.1, Java 25) on port 8888 and serves the yml files from the Git repository cloudconfig to Spring clients.",
         "type": "readme"
       }
     ]
@@ -1563,20 +1545,20 @@
     "name": "ServiceRegistry",
     "description": "Spring Framework based Service Registry",
     "url": "https://github.com/wlanboy/ServiceRegistry",
-    "pushed_at": "2026-11-18T11:34:38Z",
+    "pushed_at": "2026-11-28T08:15:47Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
         "title": "ServiceRegistry [DEPRECATED]",
-        "description": "Spring Framework based Service Registry - DO NOT USE THIS ANY LONGER",
+        "description": "Spring Framework based Service Registry. It runs a Netflix Eureka server with Spring Cloud (Spring Boot 4.1, Java 25) on port 8761. DO NOT USE THIS ANY LONGER.",
         "type": "readme"
       }
     ]
   },
   {
     "name": "socketfinder",
-    "description": null,
+    "description": "Ansible-basierte Erkennung offener TCP-Sockets mit TLS-Scan",
     "url": "https://github.com/wlanboy/socketfinder",
     "pushed_at": "2026-05-16T07:51:28Z",
     "default_branch": "main",
@@ -1608,13 +1590,13 @@
     "name": "spring-arrango",
     "description": "Sprinb Boot Arango Template",
     "url": "https://github.com/wlanboy/spring-arrango",
-    "pushed_at": "2026-11-13T14:42:38Z",
+    "pushed_at": "2026-11-28T08:15:49Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
-        "title": "Spring Boot template",
-        "description": "Spring 4 + webmvc + actuator + arrangodb client",
+        "title": "spring-arrango: Spring Boot template for ArangoDB",
+        "description": "Spring Boot 4 + webmvc + actuator + ArangoDB client. The template shows how a Spring Boot service stores documents in ArangoDB, runs migrations on startup and imports a Kubernetes cluster as a graph that REST endpoints query.",
         "type": "readme"
       }
     ]
@@ -1638,13 +1620,13 @@
     "name": "testing",
     "description": "My personal testing ground.",
     "url": "https://github.com/wlanboy/testing",
-    "pushed_at": "2026-11-15T13:50:09Z",
+    "pushed_at": "2026-11-28T08:15:43Z",
     "default_branch": "gh-pages",
     "readmes": [
       {
         "path": "README.md",
         "title": "testing",
-        "description": "github page for using A record and CAA record",
+        "description": "GitHub Pages site with small browser experiments in HTML, CSS and JavaScript. It contains Game of Life, Collatz sequences, the Lorenz attractor, the Mandelbrot set, Langton's Ant, prime number visualizations and a Markdown converter.",
         "type": "readme"
       }
     ]
@@ -1666,7 +1648,7 @@
   },
   {
     "name": "uhren",
-    "description": "my watch collection",
+    "description": "Statische Website meiner Uhrensammlung",
     "url": "https://github.com/wlanboy/uhren",
     "pushed_at": "2026-11-27T08:21:51Z",
     "default_branch": "main",
@@ -1683,31 +1665,31 @@
     "name": "virtualbox-kubernets",
     "description": "Virtualbox based, vagrant provisioned Kubernets Homelab from skratch",
     "url": "https://github.com/wlanboy/virtualbox-kubernets",
-    "pushed_at": "2026-06-05T04:34:35Z",
+    "pushed_at": "2026-11-28T08:16:18Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "deploy-a-service.md",
         "title": "Deploy a selfcontained Spring Boot Microservice",
-        "description": "We will use my Crudservice: https://github.com/wlanboy/CrudService",
+        "description": "This guide deploys the CrudService, a Spring Boot microservice, into the namespace crud of your homelab cluster. You expose it through a NodePort service and check its actuator health endpoint with curl.",
         "type": "text"
       },
       {
         "path": "homelabstepbystep/steps.md",
-        "title": "get root and set vars",
-        "description": "",
+        "title": "Homelab step by step: Kubernetes with kubeadm",
+        "description": "This guide sets up a single-node Kubernetes cluster by hand inside the VM from this folder. You initialize the cluster with kubeadm, configure kubectl for the vagrant user and install Flannel as network provider, MetalLB as load balancer and the NGINX ingress controller with host networking.",
         "type": "text"
       },
       {
         "path": "postgresqlservice/readme.md",
         "title": "Install PostgreSQL on Kubernetes",
-        "description": "",
+        "description": "This guide deploys a PostgreSQL 14.2 instance into the namespace database. The manifests in this folder create a ConfigMap, a Secret, a 5 GiB hostPath volume with its claim, the deployment and a LoadBalancer service. At the end you connect with psql and remove everything again.",
         "type": "module"
       },
       {
         "path": "README.md",
         "title": "virtualbox-kubernets",
-        "description": "Virtualbox based, vagrant provisioned Kubernets Homelab from skratch",
+        "description": "Virtualbox based, vagrant provisioned Kubernetes Homelab from scratch",
         "type": "readme"
       }
     ]
@@ -1741,12 +1723,6 @@
         "type": "text"
       },
       {
-        "path": "plan.md",
-        "title": "Verbesserungsplan VRAM Model Calculator",
-        "description": "Stand: 2026-11-19. Grundlage ist der Code auf main (Commit 036c44d).",
-        "type": "text"
-      },
-      {
         "path": "README.md",
         "title": "VRAM Model Calculator",
         "description": "Beantwortet die kurze, aber komplexe Frage: Passt dieses GGUF-Modell in meine GPU?",
@@ -1758,7 +1734,7 @@
     "name": "WebShell",
     "description": "Spring Boot Web Shell",
     "url": "https://github.com/wlanboy/WebShell",
-    "pushed_at": "2026-11-19T19:29:38Z",
+    "pushed_at": "2026-11-28T08:16:05Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1769,8 +1745,8 @@
       },
       {
         "path": "webshell-chart/readme.md",
-        "title": "Helm install",
-        "description": "This helm script installs the WebShell within a kubernetes cluster.",
+        "title": "Helm chart: webshell",
+        "description": "This Helm chart installs WebShell in a Kubernetes cluster. It renders a Deployment with an Istio sidecar, a ClusterIP Service, a PersistentVolumeClaim for /tmp, an Istio Gateway with VirtualService and, if enabled, a cert-manager Certificate for TLS at the gateway.",
         "type": "module"
       }
     ]
@@ -1779,7 +1755,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-11-28T07:35:59Z",
+    "pushed_at": "2026-11-28T08:15:29Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1791,13 +1767,13 @@
       {
         "path": "website-chart/website-chart.md",
         "title": "Helm Chart for website",
-        "description": "Helm Chart to deploy the static website within a Kubernetes cluster.",
+        "description": "Helm Chart to deploy the static website within a Kubernetes cluster. An init container clones the site from Git at every pod start, and an unprivileged nginx serves it. Traffic comes in through an Istio Gateway, optionally with a TLS certificate from cert-manager.",
         "type": "text"
       },
       {
         "path": "xrepo/update.md",
         "title": "Abgleich openapi.yml mit der Live-API",
-        "description": "Stand der Prüfung: 27.11.2026. Die gefundenen Abweichungen sind in Version 1.1.0 der openapi.yml eingearbeitet.",
+        "description": "Dieses Dokument hält fest, wie die openapi.yml für die XRepository-API mit den Antworten der Live-API unter https://www.xrepository.de/api verglichen wurde und welche Abweichungen es gab.",
         "type": "text"
       }
     ]

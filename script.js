@@ -7,6 +7,27 @@ const grid = document.getElementById("grid");
 const searchInput = document.getElementById("search");
 const themeBtn = document.getElementById("toggleTheme");
 const repoFilter = document.getElementById("repoFilter");
+const viewBtn = document.getElementById("toggleView");
+
+const badgeMap = {
+    readme: ["badge-readme", "README"],
+    module: ["badge-module", "MODULE"],
+    docs:   ["badge-docs",   "DOCS"],
+    api:    ["badge-api",    "API"],
+    guide:  ["badge-guide",  "GUIDE"],
+    text:   ["badge-text",   "MD"],
+};
+
+// Sortierung: Datum absteigend als Standard, in der Listenansicht per Spaltenkopf änderbar
+let sortKey = "date";
+let sortDir = -1;
+const sortColumns = [
+    ["type",  "Typ"],
+    ["repo",  "Repo"],
+    ["title", "Titel / Beschreibung"],
+    ["date",  "Push"],
+];
+const dateFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 const modal = document.getElementById("modal");
 const modalClose = document.getElementById("modalClose");
@@ -42,6 +63,28 @@ themeBtn.addEventListener("click", () => {
 });
 
 applyTheme();
+
+// -------------------------------
+// VIEW HANDLING (Karten / Liste)
+// -------------------------------
+function isListView() {
+    return localStorage.getItem("view") === "list";
+}
+
+function applyView() {
+    const list = isListView();
+    grid.classList.toggle("view-list", list);
+    viewBtn.textContent = list ? "▦ Karten" : "☰ Liste";
+    viewBtn.setAttribute("aria-pressed", String(list));
+}
+
+viewBtn.addEventListener("click", () => {
+    localStorage.setItem("view", isListView() ? "grid" : "list");
+    applyView();
+    if (allItems.length) resetGrid();
+});
+
+applyView();
 
 // -------------------------------
 // LOAD JSON
@@ -82,10 +125,43 @@ async function loadData() {
     });
 
     filteredItems = [...allItems];
-    filteredItems.sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at));
+    sortItems();
 
     setupLazyLoading();
     loadMore();
+}
+
+// -------------------------------
+// SORTING
+// -------------------------------
+function sortValue(item, key) {
+    switch (key) {
+        case "type":  return badgeMap[item.type]?.[1] ?? "MD";
+        case "repo":  return item.repo.toLowerCase();
+        case "title": return item.title.toLowerCase();
+        default:      return Date.parse(item.pushed_at) || 0;
+    }
+}
+
+function sortItems() {
+    filteredItems.sort((a, b) => {
+        const va = sortValue(a, sortKey);
+        const vb = sortValue(b, sortKey);
+        const cmp = typeof va === "number" ? va - vb : va.localeCompare(vb, "de");
+        // Bei Gleichstand nach Datum (neueste zuerst)
+        return cmp * sortDir || sortValue(b, "date") - sortValue(a, "date");
+    });
+}
+
+function setSort(key) {
+    if (key === sortKey) {
+        sortDir = -sortDir;
+    } else {
+        sortKey = key;
+        sortDir = key === "date" ? -1 : 1;
+    }
+    sortItems();
+    resetGrid();
 }
 
 // -------------------------------
@@ -99,35 +175,66 @@ function setupLazyLoading() {
     });
 }
 
-function loadMore() {
-    const slice = filteredItems.slice(index, index + batchSize);
-    index += batchSize;
+function renderListHead() {
+    const head = document.createElement("div");
+    head.className = "list-head";
+    sortColumns.forEach(([key, label]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "list-sort" + (key === sortKey ? " active" : "");
+        btn.dataset.col = key;
+        btn.textContent = label + (key === sortKey ? (sortDir === 1 ? " ▲" : " ▼") : "");
+        btn.addEventListener("click", () => setSort(key));
+        head.appendChild(btn);
+    });
+    grid.appendChild(head);
+}
 
-    slice.forEach(item => {
-        const card = document.createElement("div");
-        card.className = "card";
-        card.dataset.type = item.type;
-
-        const badgeMap = {
-            readme: ["badge-readme", "README"],
-            module: ["badge-module", "MODULE"],
-            docs:   ["badge-docs",   "DOCS"],
-            api:    ["badge-api",    "API"],
-            guide:  ["badge-guide",  "GUIDE"],
-            text:   ["badge-text",   "MD"],
-        };
-        const [badgeClass, badgeLabel] = badgeMap[item.type] ?? ["badge-text", "MD"];
-
-        card.innerHTML = `
+function renderCard(item, badgeClass, badgeLabel) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.type = item.type;
+    card.innerHTML = `
       <div class="badge ${badgeClass}">${badgeLabel}</div>
       <div class="repo-name">${escapeHtml(item.repo)}</div>
       <div class="card-title">${escapeHtml(item.title)}</div>
       <div class="card-desc">${escapeHtml(item.description)}</div>
     `;
+    return card;
+}
 
-        card.addEventListener("click", () => openModal(item));
+function renderRow(item, badgeClass, badgeLabel) {
+    const row = document.createElement("div");
+    row.className = "row";
+    row.dataset.type = item.type;
+    const time = Date.parse(item.pushed_at);
+    const dateText = Number.isNaN(time) ? "" : dateFmt.format(time);
+    row.innerHTML = `
+      <span class="badge ${badgeClass}">${badgeLabel}</span>
+      <span class="row-repo">${escapeHtml(item.repo)}</span>
+      <span class="row-main">
+        <span class="row-title">${escapeHtml(item.title)}</span>
+        <span class="row-desc">${escapeHtml(item.description)}</span>
+      </span>
+      <time class="row-date" datetime="${escapeHtml(item.pushed_at)}">${dateText}</time>
+    `;
+    return row;
+}
 
-        grid.appendChild(card);
+function loadMore() {
+    const list = isListView();
+    if (list && index === 0 && filteredItems.length) renderListHead();
+
+    const slice = filteredItems.slice(index, index + batchSize);
+    index += batchSize;
+
+    slice.forEach(item => {
+        const [badgeClass, badgeLabel] = badgeMap[item.type] ?? ["badge-text", "MD"];
+        const el = list
+            ? renderRow(item, badgeClass, badgeLabel)
+            : renderCard(item, badgeClass, badgeLabel);
+        el.addEventListener("click", () => openModal(item));
+        grid.appendChild(el);
     });
 
     if (index < filteredItems.length) {
@@ -190,6 +297,7 @@ function applyFilters() {
             item.path.toLowerCase().includes(q))
     );
 
+    sortItems();
     resetGrid();
 }
 

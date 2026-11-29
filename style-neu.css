@@ -249,12 +249,12 @@ select option {
 
 .card:hover::before { opacity: 1; }
 
-.card[data-type="readme"] { --card-accent: var(--accent-readme); }
-.card[data-type="module"] { --card-accent: var(--accent-module); }
-.card[data-type="docs"]   { --card-accent: var(--accent-docs);   }
-.card[data-type="api"]    { --card-accent: var(--accent-api);    }
-.card[data-type="guide"]  { --card-accent: var(--accent-guide);  }
-.card[data-type="text"]   { --card-accent: var(--accent-text);   }
+:is(.card, .row)[data-type="readme"] { --card-accent: var(--accent-readme); }
+:is(.card, .row)[data-type="module"] { --card-accent: var(--accent-module); }
+:is(.card, .row)[data-type="docs"]   { --card-accent: var(--accent-docs);   }
+:is(.card, .row)[data-type="api"]    { --card-accent: var(--accent-api);    }
+:is(.card, .row)[data-type="guide"]  { --card-accent: var(--accent-guide);  }
+:is(.card, .row)[data-type="text"]   { --card-accent: var(--accent-text);   }
 
 /* ─── BADGE ─── */
 .badge {
@@ -313,6 +313,145 @@ select option {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ─── LIST VIEW ─── */
+#grid.view-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+#grid.view-list .list-head,
+#grid.view-list .row {
+  display: grid;
+  grid-template-columns: 74px minmax(120px, 190px) 1fr 86px;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+}
+
+#grid.view-list .list-head {
+  position: sticky;
+  top: 55px; /* unter #controls */
+  z-index: 10;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.list-sort {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.list-sort:hover,
+.list-sort.active { color: var(--text); }
+.list-sort[data-col="date"] { text-align: right; }
+
+#grid.view-list .row {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-left: 3px solid var(--card-accent, var(--accent-text));
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#grid.view-list .row:last-of-type { border-radius: 0 0 var(--radius) var(--radius); }
+#grid.view-list .row:hover { background: var(--glass-hover); }
+
+#grid.view-list .badge {
+  position: static;
+  justify-self: start;
+}
+
+.row-repo {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-main {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.row-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-desc {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.row-date {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 700px) {
+  #grid.view-list { padding: 1rem 0.75rem; }
+
+  #grid.view-list .list-head { display: none; }
+
+  #grid.view-list .row {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "badge repo date"
+      "main  main main";
+    gap: 0.35rem 0.6rem;
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.5rem;
+  }
+  #grid.view-list .row:last-of-type { border-radius: var(--radius-sm); }
+  #grid.view-list .badge { grid-area: badge; }
+  .row-repo { grid-area: repo; }
+  .row-date { grid-area: date; }
+
+  .row-main {
+    grid-area: main;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .row-title { max-width: 100%; white-space: normal; }
+  .row-desc {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
 }
 
 /* ─── MODAL BACKDROP ─── */

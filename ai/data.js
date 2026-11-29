@@ -704,4 +704,18 @@ window.CROSS_EDGES = [
   { from: "bias-detection",      to: "golden-dataset",     label: "Testfälle getrennt nach Gruppen auswerten" },
   { from: "fria",                to: "ai-inventory",       label: "Inventar zeigt, welche Systeme eine Folgenabschätzung brauchen" },
   { from: "data-quality",        to: "index-lifecycle",    label: "veraltete Fassungen raus, Gültigkeit und Eigentümer als Metadaten" },
+  // Lückenschluss: Sterne ohne Querkante und Systempaare ohne Verbindung
+  { from: "chunking",            to: "context-engineering", label: "k Chunks mal Chunk-Größe belegen das Token-Budget im Kontext" },
+  { from: "query-rewriting",     to: "latency-metrics",    label: "HyDE und Multi-Query setzen einen LLM-Aufruf vor die Suche" },
+  { from: "ai-act-roles",        to: "multi-lora",         label: "Fine-Tuning macht erst ab einem Drittel der Trainingsrechenleistung zum GPAI-Anbieter" },
+  { from: "ai-literacy",         to: "human-feedback",     label: "Expertenreview setzt KI-Kompetenz der Prüfenden voraus" },
+  { from: "mcp-resources",       to: "rag-pipeline",       label: "Resources liefern Kontext per URI, RAG wählt ihn per Ähnlichkeit aus" },
+  { from: "agentic-rag",         to: "mcp-tools",          label: "die Suche als Tool, das der Agent selbst aufruft" },
+  { from: "orchestrator-agent",  to: "agentic-rag",        label: "mehrere Agenten verteilen die Quellen unter sich" },
+  { from: "mcp-elicitation",     to: "oversight-logs",     label: "Bestätigung beim Nutzer einholen, bevor der Server handelt" },
+  { from: "mcp-security",        to: "data-egress",        label: "Tool-Server mit Netzwerkzugriff sind ein Abflussweg" },
+  { from: "task-lifecycle",      to: "oversight-logs",     label: "input-required pausiert den Task für die menschliche Freigabe" },
+  { from: "multi-tenancy",       to: "data-egress",        label: "Mandantengrenze gilt für Task Store, Caches und Logs" },
+  { from: "online-evals",        to: "gdpr",               label: "Evals auf Produktionsverkehr verarbeiten personenbezogene Daten" },
+  { from: "agent-permissions",   to: "oversight-logs",     label: "wer freigibt, braucht selbst die Berechtigung für die Aktion" },
 ];

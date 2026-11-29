@@ -245,6 +245,18 @@
       white-space: nowrap;
     }
 
+    /* ── Light theme: dunklere Akzentfarben für ausreichenden Kontrast ── */
+    .light .callout.warn   { color: #92400e; }
+    .light .callout.info   { color: #1e40af; }
+    .light .callout.tip    { color: #166534; }
+    .light .callout.danger { color: #991b1b; }
+    .light code            { color: #0e7490; }
+    .light .code-label.bash { color: #15803d; }
+    .light .code-label.conf { color: #b45309; }
+    .light .code-label.file { color: #0e7490; }
+    .light .out-after      { color: #15803d; }
+    .light .out-before     { color: #b91c1c; }
+
     @media (max-width: 600px) {
       .doc-body { padding: 1.25rem 1rem 3rem; }
       .step-title { font-size: 1rem; }
@@ -274,7 +286,7 @@
 
     <p>TRIM (ATA) bzw. UNMAP (SCSI/USB) erlaubt dem Betriebssystem, der SSD mitzuteilen, welche Blöcke nicht mehr genutzt werden. Ohne TRIM muss die SSD beim Schreiben erst löschen – was sie über Zeit messbar langsamer macht.</p>
 
-    <p>USB-SATA-Bridges wie der <strong>JMicron JMS567</strong> melden dem Kernel fälschlicherweise, TRIM nicht zu unterstützen (<code>DISC-MAX=0</code>), obwohl die angeschlossene SSD es kann. Der Grund: der Treiber wählt den falschen SCSI-Provisioning-Modus. Das lässt sich per udev-Regel dauerhaft korrigieren, ohne den Kernel-Treiber zu patchen.</p>
+    <p>Bei USB-SATA-Bridges wie dem <strong>JMicron JMS567</strong> zeigt Linux oft kein TRIM an (<code>DISC-MAX=0</code>), obwohl Bridge und SSD es können. Der Grund: Der Kernel liest aus den Angaben der Bridge keine Thin-Provisioning-Unterstützung heraus und setzt den SCSI-Provisioning-Modus deshalb auf <code>full</code>. Das lässt sich per udev-Regel dauerhaft korrigieren, ohne den Kernel-Treiber zu patchen – vorausgesetzt, die Bridge-Firmware beherrscht UNMAP wirklich (Prüfung in Schritt 2).</p>
 
     <table class="comp-table">
       <thead>
@@ -290,7 +302,7 @@
 
     <div class="callout info">
       <span class="callout-icon">ℹ</span>
-      <span>Diese Anleitung gilt für den JMicron JMS567 (<code>152d:3562</code>). Andere Bridges (JMS578, ASMedia ASM1153, Realtek RTL9210) können dieselbe Symptomatik zeigen – die udev-Regel funktioniert analog, nur Vendor- und Product-ID unterscheiden sich.</span>
+      <span>Diese Anleitung gilt für den JMicron JMS567 (<code>152d:3562</code>, je nach Gehäuse auch <code>152d:0567</code>). Andere Bridges (JMS578, ASMedia ASM1153, Realtek RTL9210) können dieselbe Symptomatik zeigen – die udev-Regel funktioniert analog, nur Vendor- und Product-ID unterscheiden sich.</span>
     </div>
   </div>
 
@@ -299,7 +311,7 @@
     <div class="toc-title">Inhalt</div>
     <ol>
       <li><a href="#identify">Gerät identifizieren</a></li>
-      <li><a href="#check-before">TRIM-Status prüfen (vorher)</a></li>
+      <li><a href="#check-before">TRIM-Status und UNMAP-Unterstützung prüfen</a></li>
       <li><a href="#udev">udev-Regel erstellen</a></li>
       <li><a href="#apply">Regel sofort anwenden</a></li>
       <li><a href="#verify">Ergebnis überprüfen</a></li>
@@ -357,7 +369,7 @@ Bus 002 Device 002: ID <span class="out-after">152d:3562</span> JMicron Technolo
   <div id="check-before" class="step">
     <div class="step-header">
       <div class="step-num">2</div>
-      <div class="step-title">TRIM-Status prüfen (vorher)</div>
+      <div class="step-title">TRIM-Status und UNMAP-Unterstützung prüfen</div>
     </div>
 
     <p><code>lsblk -D</code> zeigt die Discard-Fähigkeiten jedes Block-Devices. Entscheidend ist <code>DISC-MAX</code>: ist der Wert <code>0B</code>, erkennt Linux kein TRIM.</p>
@@ -380,7 +392,34 @@ Bus 002 Device 002: ID <span class="out-after">152d:3562</span> JMicron Technolo
       <span class="callout-icon">ℹ</span>
       <span><code>DISC-MAX=0B</code> und <code>DISC-GRAN=0B</code> bedeuten: der Kernel glaubt, das Gerät unterstützt kein TRIM. Nach dem Fix sollten beide Werte größer null sein.</span>
     </div>
-  </div>
+
+    <p>Bevor TRIM erzwungen wird, prüfen, ob die <strong>Bridge</strong> den SCSI-Befehl UNMAP überhaupt versteht. Das verrät die Logical-Block-Provisioning-VPD-Seite (Paket <code>sg3-utils</code>):</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo apt install -y sg3-utils
+
+<span class="cmt"># Unterstützt die Bridge UNMAP?</span>
+sudo sg_vpd -p lbpv /dev/sda
+
+<span class="cmt"># Wie viele Blöcke darf ein UNMAP-Befehl umfassen?</span>
+sudo sg_vpd -p bl /dev/sda | grep -i unmap</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel, gekürzt)</div>
+      <pre class="code no-copy">Logical block provisioning VPD page (SBC):
+  <span class="out-after">Unmap command supported (LBPU): 1</span>
+  ...
+  <span class="out-after">Maximum unmap LBA count: 4194240</span>
+  Maximum unmap block descriptor count: 1</pre>
+    </div>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Steht dort <code>LBPU: 0</code> oder meldet <code>sg_vpd</code>, dass die Seite nicht existiert, kann die Bridge-Firmware kein UNMAP. Dann die udev-Regel <strong>nicht</strong> setzen: erzwungene UNMAP-Befehle enden in I/O-Fehlern im Kernel-Log. Abhilfe bringt nur ein Firmware-Update der Bridge oder ein anderes Gehäuse.</span>
+    </div>  </div>
 
   <div class="section-title">Fix</div>
 
@@ -468,7 +507,7 @@ sudo udevadm trigger</pre>
 
     <div class="callout tip">
       <span class="callout-icon">✓</span>
-      <span>Zweite Prüfmöglichkeit mit <code>hdparm</code>: <code>sudo hdparm -I /dev/sda | grep -i trim</code> – sollte <em>Data Set Management TRIM supported</em> zeigen.</span>
+      <span>Ob die <strong>SSD selbst</strong> TRIM kann, zeigt <code>sudo hdparm -I /dev/sda | grep -i trim</code> (<em>Data Set Management TRIM supported</em>), sofern die Bridge ATA-Passthrough durchreicht. Das sagt nichts darüber, ob die Bridge UNMAP weitergibt – der eigentliche Beweis ist der manuelle TRIM im nächsten Schritt.</span>
     </div>
   </div>
 
@@ -513,7 +552,7 @@ sudo udevadm trigger</pre>
       <div class="step-title">Automatischen wöchentlichen TRIM einrichten</div>
     </div>
 
-    <p>Systemd bringt einen fertigen Timer mit, der einmal pro Woche <code>fstrim -av</code> aufruft:</p>
+    <p>util-linux bringt einen fertigen systemd-Timer mit, der einmal pro Woche alle in <code>/etc/fstab</code> und den aktuellen Mounts aufgeführten Dateisysteme trimmt (<code>fstrim --listed-in /etc/fstab:/proc/self/mountinfo</code>):</p>
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
@@ -530,7 +569,7 @@ systemctl list-timers fstrim.timer</pre>
 
     <div class="callout tip">
       <span class="callout-icon">✓</span>
-      <span>Der Timer läuft standardmäßig montags um 00:00 Uhr. Mit <code>sudo systemctl start fstrim.service</code> lässt er sich manuell auslösen.</span>
+      <span>Der Timer läuft standardmäßig wöchentlich ab Montag 00:00 Uhr mit einer zufälligen Verzögerung von bis zu 100 Minuten. War das System zu diesem Zeitpunkt aus, holt er den Lauf beim nächsten Start nach. Mit <code>sudo systemctl start fstrim.service</code> lässt er sich manuell auslösen.</span>
     </div>
   </div>
 
@@ -543,18 +582,19 @@ systemctl list-timers fstrim.timer</pre>
       <div class="step-title">Andere USB-SATA-Bridges</div>
     </div>
 
-    <p>Das Problem tritt bei mehreren verbreiteten Chips auf. Die udev-Regel ist identisch – nur die IDs ändern sich:</p>
+    <p>Das Problem kann bei mehreren verbreiteten Chips auftreten. Die udev-Regel ist identisch – nur die IDs ändern sich. Vorher immer mit <code>lsblk -D</code> und <code>sg_vpd</code> (Schritt 2) prüfen: Viele neuere Bridges melden UNMAP bereits korrekt, dann ist keine Regel nötig.</p>
 
     <table class="comp-table">
       <thead>
         <tr><th>Chip</th><th>Vendor:Product</th><th>Verbreitung</th></tr>
       </thead>
       <tbody>
-        <tr><td>JMicron JMS567</td><td>152d:3562</td><td>Häufig in günstigen 2,5″-Gehäusen</td></tr>
+        <tr><td>JMicron JMS567</td><td>152d:3562, 152d:0567</td><td>Häufig in günstigen 2,5″-Gehäusen</td></tr>
         <tr><td>JMicron JMS578</td><td>152d:0578</td><td>Neuere JMicron-Generation</td></tr>
-        <tr><td>ASMedia ASM1153</td><td>174c:55aa</td><td>In vielen Raspberry Pi-Gehäusen</td></tr>
-        <tr><td>ASMedia ASM2362</td><td>174c:2362</td><td>NVMe-Adapter mit USB 3.2</td></tr>
-        <tr><td>Realtek RTL9210</td><td>0bda:9210</td><td>Neuere High-Speed-Adapter</td></tr>
+        <tr><td>JMicron JMS583</td><td>152d:0583</td><td>NVMe-Adapter (USB 3.1 Gen 2)</td></tr>
+        <tr><td>ASMedia ASM1051E/1053E/1153(E)</td><td>174c:55aa</td><td>In vielen Raspberry-Pi-Gehäusen; teilen sich eine ID</td></tr>
+        <tr><td>ASMedia ASM2362</td><td>174c:2362</td><td>NVMe-Adapter mit USB 3.2 – meldet UNMAP meist schon korrekt</td></tr>
+        <tr><td>Realtek RTL9210</td><td>0bda:9210</td><td>NVMe-Adapter – meldet UNMAP meist schon korrekt</td></tr>
       </tbody>
     </table>
 
@@ -583,19 +623,19 @@ udevadm info --query=all --name=/dev/sda | grep -E "ID_VENDOR|ID_MODEL|idVendor|
       <tbody>
         <tr>
           <td>DISC-MAX bleibt 0B nach Regel-Reload</td>
-          <td>Regel-Datei auf Syntaxfehler prüfen: <code>udevadm test $(udevadm info -q path -n /dev/sda)</code> – Ausgabe zeigt, ob die Regel matcht und was gesetzt wird</td>
+          <td>Erst <code>cat /sys/block/sda/device/scsi_disk/*/provisioning_mode</code> prüfen. Steht dort nicht <code>unmap</code>, hat die Regel nicht gegriffen – mit <code>udevadm test</code> auf das scsi_disk-Gerät prüfen (siehe unten). Steht dort <code>unmap</code>, aber <code>lsblk -D</code> zeigt weiter 0B, das Gerät einmal ab- und wieder anstecken</td>
         </tr>
         <tr>
-          <td>provisioning_mode nicht schreibbar</td>
-          <td>Kernel-Modul <code>sg</code> fehlt: <code>sudo modprobe sg</code> dann Regel erneut anwenden</td>
+          <td>Fehler beim Schreiben von provisioning_mode</td>
+          <td>Ohne <code>sudo</code> geschrieben, oder das Gerät hängt gar nicht am SCSI-Disk-Treiber (<code>ls /sys/block/sda/device/scsi_disk/</code> ist leer). In diesem Fall passt die Anleitung nicht zum Gerät</td>
         </tr>
         <tr>
-          <td>fstrim meldet "Operation not supported"</td>
-          <td>Das Dateisystem unterstützt TRIM nicht (z. B. FAT32). ext4, f2fs, btrfs, xfs und NTFS (ntfs3) unterstützen es; FAT32/exFAT nicht</td>
+          <td>fstrim meldet "the discard operation is not supported"</td>
+          <td>Meist liegt es am Gerät: Der Kernel sieht kein Discard (<code>lsblk -D</code> zeigt 0B), der Fix greift also nicht. Seltener liegt es am Dateisystem: ext4, f2fs, btrfs, xfs, vfat (ab Kernel 4.19), exFAT (ab 5.13), ntfs3 und ntfs-3g unterstützen FITRIM</td>
         </tr>
         <tr>
-          <td>fstrim: "Device or resource busy"</td>
-          <td>Gerät ist intensiv in Nutzung. Zu einem ruhigeren Zeitpunkt erneut versuchen oder <code>fstrim.timer</code> übernehmen lassen</td>
+          <td>I/O-Fehler im Kernel-Log nach dem Fix</td>
+          <td><code>sudo dmesg | grep -iE 'unmap|discard|I/O error'</code>. Die Bridge versteht UNMAP nicht wirklich – Regel-Datei sofort löschen, <code>udevadm control --reload-rules</code> und Gerät neu einstecken</td>
         </tr>
         <tr>
           <td>Nach Neustart ist DISC-MAX wieder 0</td>
@@ -610,8 +650,10 @@ udevadm info --query=all --name=/dev/sda | grep -E "ID_VENDOR|ID_MODEL|idVendor|
 
     <div class="code-block">
       <div class="code-label bash">bash – vollständige udev-Diagnose</div>
-      <pre class="code"><span class="cmt"># Regel testen ohne Neustart (zeigt alle Attribute und Aktionen)</span>
-sudo udevadm test $(udevadm info -q path -n /dev/sda) 2>&1 | grep -E "provisioning|TRIM|match|run"</pre>
+      <pre class="code"><span class="cmt"># Die Regel matcht auf SUBSYSTEM=="scsi_disk", nicht auf das Block-Device.</span>
+<span class="cmt"># Deshalb das scsi_disk-Gerät hinter /dev/sda ermitteln und testen:</span>
+SCSI_DISK=$(ls -d /sys/block/sda/device/scsi_disk/*)
+sudo udevadm test "$SCSI_DISK" 2>&1 | grep -iE "jmicron-trim|provisioning"</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
   </div>

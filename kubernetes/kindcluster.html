@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lokaler Kubernetes-Cluster mit kind</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style-neu.css">
+  <style>
+    .doc-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .step {
+      margin: 2.5rem 0;
+      position: relative;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .step p, .step ul, .step ol {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .step ul, .step ol { padding-left: 1.4rem; }
+    .step li { margin: 0.25rem 0; }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0;
+    }
+
+    .code-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--text-muted);
+    }
+
+    .code-label.bash { color: #4ade80; }
+    .code-label.file { color: #22d3ee; }
+    .code-label.out  { color: #a3a3a3; }
+
+    pre.code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    pre.code.no-copy {
+      padding-right: 1.1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--glass);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.3);
+    }
+
+    .callout {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin: 1rem 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .callout-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    .callout.warn {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24;
+    }
+
+    .callout.info {
+      background: rgba(59,130,246,0.07);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+
+    .callout.tip {
+      background: rgba(34,197,94,0.07);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+
+    .callout.danger {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 3rem 0 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .toc ol { margin: 0; padding-left: 1.3rem; }
+    .toc li { margin: 0.25rem 0; }
+    .toc a {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #22d3ee;
+    }
+
+    /* diff-style highlight for changed output lines */
+    .out-before { color: #f87171; }
+    .out-after  { color: #4ade80; }
+    .out-dim    { color: #4b5563; }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .comp-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+
+    .comp-table td:first-child {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 600px) {
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+    }
+
+    .cmt { color: var(--text-muted); font-style: italic; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">kind Cluster</div>
+  <div class="header-sub">Lokaler Kubernetes-Cluster in Docker, ohne Addons</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="./index.html" id="terminalLink">← Projekte</a>
+</div>
+
+<div class="doc-body">
+
+  <!-- Intro -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">⬡</div>
+      <div class="step-title">Worum es geht</div>
+    </div>
+
+    <p><strong>kind</strong> (Kubernetes in Docker) startet jeden Kubernetes-Node als Docker-Container. Ein Cluster ist in rund einer Minute angelegt und mit einem Befehl wieder weg. Damit eignet sich kind gut als Wegwerf-Cluster zum Testen von Manifesten, Helm-Charts und Operatoren.</p>
+
+    <p>Diese Anleitung legt einen reinen Cluster mit einer control-plane, einem Worker und dem mitgelieferten CNI (kindnet) an. Ingress, Registry und metrics-server installiert sie nicht. Wer eines davon braucht, installiert es später einzeln nach.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Wert</th><th>Bedeutung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>local</td><td>Name des Clusters (<code>kind get clusters</code>)</td></tr>
+        <tr><td>kind-local</td><td>Name des kube context, den kind in <code>~/.kube/config</code> anlegt</td></tr>
+        <tr><td>local-control-plane</td><td>Docker-Container der control-plane</td></tr>
+        <tr><td>local-worker</td><td>Docker-Container des Worker-Nodes</td></tr>
+        <tr><td>6443</td><td>Port des API-Servers auf dem Host</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#prereq">Voraussetzungen</a></li>
+      <li><a href="#config">Cluster-Konfiguration</a></li>
+      <li><a href="#create">Cluster anlegen</a></li>
+      <li><a href="#verify">Cluster prüfen</a></li>
+      <li><a href="#test">Test-Deployment</a></li>
+      <li><a href="#lan">Zugriff aus dem LAN</a></li>
+      <li><a href="#delete">Cluster löschen</a></li>
+      <li><a href="#variants">Varianten</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+    </ol>
+  </div>
+
+  <div class="section-title">Vorbereitung</div>
+
+  <!-- Step 1: Prereq -->
+  <div id="prereq" class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Voraussetzungen</div>
+    </div>
+
+    <p>Gebraucht werden Docker, <code>kind</code> und <code>kubectl</code>. Helm ist für einen reinen Cluster nicht nötig.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash: vorhandene Versionen prüfen</div>
+      <pre class="code">docker version --format '{{.Server.Version}}'
+kind version
+kubectl version --client</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Fehlt kind oder kubectl, liegen beide als einzelnes Binary vor. Für einen Raspberry Pi oder anderen ARM-Rechner <code>amd64</code> durch <code>arm64</code> ersetzen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash: kind installieren</div>
+      <pre class="code"><span class="cmt"># Version anpassen: https://github.com/kubernetes-sigs/kind/releases</span>
+curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+chmod +x ./kind
+sudo mv ./kind /usr/local/bin/kind</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash: kubectl installieren</div>
+      <pre class="code">curl -LO "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+chmod +x ./kubectl
+sudo mv ./kubectl /usr/local/bin/kubectl</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>kind nicht als root und nicht mit <code>sudo</code> starten. Sonst landet die kubeconfig in <code>/root/.kube/config</code> und der eigene User sieht den Cluster nicht. Stattdessen den eigenen User mit <code>sudo usermod -aG docker $USER</code> in die Gruppe <code>docker</code> aufnehmen und sich neu anmelden.</span>
+    </div>
+  </div>
+
+  <!-- Step 2: Config -->
+  <div id="config" class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Cluster-Konfiguration</div>
+    </div>
+
+    <p>Ohne Config legt kind einen Cluster mit nur einem Node an, dessen API-Server auf einem zufälligen Port an <code>127.0.0.1</code> hängt. Die folgende Datei legt Name, Ports und Node-Aufteilung fest:</p>
+
+    <div class="code-block">
+      <div class="code-label file">kind-local.yaml</div>
+      <pre class="code">kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: local
+networking:
+  ipFamily: ipv4
+  apiServerAddress: "0.0.0.0"
+  apiServerPort: 6443
+  podSubnet: "10.244.0.0/16"
+  disableDefaultCNI: false
+  kubeProxyMode: "iptables"
+nodes:
+- role: control-plane
+  kubeadmConfigPatches:
+  - |
+    kind: InitConfiguration
+    nodeRegistration:
+      kubeletExtraArgs:
+        node-labels: "ingress-ready=true"
+  kubeadmConfigPatchesJSON6902:
+  - group: kubeadm.k8s.io
+    version: v1beta4
+    kind: ClusterConfiguration
+    patch: |
+      - op: add
+        path: /apiServer/certSANs/-
+        value: 127.0.0.1
+      - op: add
+        path: /apiServer/certSANs/-
+        value: 192.168.1.10
+  extraPortMappings:
+  - containerPort: 80
+    hostPort: 80
+    protocol: TCP
+  - containerPort: 443
+    hostPort: 443
+    protocol: TCP
+- role: worker</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Feld</th><th>Wirkung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>apiServerAddress</td><td><code>0.0.0.0</code> bindet den API-Server an alle Interfaces, damit er aus dem LAN erreichbar ist. <code>127.0.0.1</code> hält ihn lokal.</td></tr>
+        <tr><td>apiServerPort</td><td>Fester Port statt Zufallsport, damit eine exportierte kubeconfig stabil bleibt</td></tr>
+        <tr><td>podSubnet</td><td>IP-Bereich der Pods. Nur ändern, wenn er mit dem Heimnetz kollidiert</td></tr>
+        <tr><td>disableDefaultCNI</td><td><code>false</code>: kind bringt kindnet mit, der Cluster ist sofort benutzbar</td></tr>
+        <tr><td>node-labels</td><td>Markiert die control-plane als <code>ingress-ready=true</code>. Ein späterer Ingress-Controller kann sich per nodeSelector dort hinlegen</td></tr>
+        <tr><td>certSANs</td><td>Zusätzliche Namen und IPs im API-Server-Zertifikat. kind trägt selbst nur <code>localhost</code> und die apiServerAddress ein</td></tr>
+        <tr><td>extraPortMappings</td><td>Reicht Host-Port 80/443 an den control-plane-Container durch. Ohne Ingress bleibt der Port ungenutzt, belegt ihn aber auf dem Host</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Die IP <code>192.168.1.10</code> ist ein Beispiel. Eigene Host-IP und Hostnamen eintragen oder den ganzen <code>kubeadmConfigPatchesJSON6902</code>-Block streichen, wenn der Cluster nur lokal genutzt wird.</span>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>kind ab v0.33 mit <code>kindest/node:v1.37</code> erzeugt die kubeadm-Config als <code>v1beta4</code>. Ein Patch mit <code>version: v1beta3</code> wird ohne Fehlermeldung ignoriert, und die SANs fehlen dann im Zertifikat.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Cluster</div>
+
+  <!-- Step 3: Create -->
+  <div id="create" class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Cluster anlegen</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">kind create cluster --config kind-local.yaml</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (gekürzt)</div>
+      <pre class="code no-copy">Creating cluster "local" ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼
+ ✓ Preparing nodes 📦 📦
+ ✓ Writing configuration 📜
+ ✓ Starting control-plane 🕹️
+ ✓ Installing CNI 🔌
+ ✓ Installing StorageClass 💾
+ ✓ Joining worker nodes 🚜
+<span class="out-after">Set kubectl context to "kind-local"</span></pre>
+    </div>
+
+    <p>kind schaltet den aktuellen kube context auf <code>kind-local</code> um. Wer mehrere Cluster pflegt, gibt den Kontext besser bei jedem Aufruf mit an, statt sich auf den aktiven zu verlassen.</p>
+
+    <p>Danach warten, bis beide Nodes bereit sind:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">kubectl --context kind-local wait --for=condition=Ready nodes --all --timeout=120s</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>kind liest die Config auch von stdin, etwa mit <code>kind create cluster --config - &lt; kind-local.yaml</code> oder per Heredoc. Skripte brauchen dann keine eigene YAML-Datei.</span>
+    </div>
+  </div>
+
+  <!-- Step 4: Verify -->
+  <div id="verify" class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">Cluster prüfen</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">kind get clusters
+kubectl --context kind-local get nodes -o wide
+kubectl --context kind-local get pods -A</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel, gekürzt)</div>
+      <pre class="code no-copy">local
+
+NAME                  STATUS   ROLES           AGE   VERSION
+<span class="out-after">local-control-plane   Ready    control-plane   90s   v1.37.0
+local-worker          Ready    &lt;none&gt;          70s   v1.37.0</span>
+
+NAMESPACE            NAME                                          READY   STATUS
+kube-system          coredns-…                                     1/1     Running
+kube-system          etcd-local-control-plane                      1/1     Running
+kube-system          kindnet-…                                     1/1     Running
+kube-system          kube-apiserver-local-control-plane            1/1     Running
+kube-system          kube-proxy-…                                  1/1     Running
+local-path-storage   local-path-provisioner-…                      1/1     Running</pre>
+    </div>
+
+    <p>In einem reinen kind-Cluster laufen nur CoreDNS, die control-plane-Komponenten, kindnet als CNI, kube-proxy und der <code>local-path-provisioner</code> als Default-StorageClass. PersistentVolumeClaims funktionieren damit ohne weiteres Setup.</p>
+
+    <p>Die Nodes sind normale Docker-Container:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">docker ps --filter label=io.x-k8s.kind.cluster=local</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Step 5: Test -->
+  <div id="test" class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Test-Deployment</div>
+    </div>
+
+    <p>Ohne Ingress ist <code>port-forward</code> der einfachste Weg, einen Service zu erreichen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">kubectl --context kind-local create deployment hello --image=nginx
+kubectl --context kind-local expose deployment hello --port=80
+kubectl --context kind-local rollout status deployment/hello
+
+<span class="cmt"># Terminal 1</span>
+kubectl --context kind-local port-forward service/hello 8081:80
+
+<span class="cmt"># Terminal 2</span>
+curl -I http://127.0.0.1:8081/</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Eigene Images, die nur lokal gebaut wurden, kennt der Cluster nicht. Ohne Registry lädt <code>kind load</code> sie direkt auf alle Nodes:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">docker build -t mein-image:dev .
+kind load docker-image mein-image:dev --name local</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Bei Tag <code>latest</code> oder ohne Tag setzt Kubernetes <code>imagePullPolicy: Always</code> und versucht, das Image aus dem Internet zu ziehen. Für geladene Images einen festen Tag verwenden oder <code>imagePullPolicy: IfNotPresent</code> setzen.</span>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash: aufräumen</div>
+      <pre class="code">kubectl --context kind-local delete service,deployment hello</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Step 6: LAN -->
+  <div id="lan" class="step">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">Zugriff aus dem LAN</div>
+    </div>
+
+    <p>Mit <code>apiServerAddress: "0.0.0.0"</code> nimmt der API-Server Verbindungen aus dem Netz an. Für einen zweiten Rechner die kubeconfig exportieren und die Server-Adresse auf einen Namen aus den certSANs setzen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash: auf dem kind-Host</div>
+      <pre class="code">kind get kubeconfig --name local &gt; kind-local.kubeconfig
+kubectl config set-cluster kind-local \
+  --server=https://publicip:6443 \
+  --kubeconfig kind-local.kubeconfig</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash: auf dem anderen Rechner</div>
+      <pre class="code">kubectl --kubeconfig kind-local.kubeconfig get nodes</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Die kubeconfig enthält ein Client-Zertifikat mit Admin-Rechten. Wer die Datei hat und Port 6443 erreicht, hat den Cluster. Den Port nur im Heimnetz offen lassen, nicht per Router-Freigabe ins Internet stellen.</span>
+    </div>
+  </div>
+
+  <!-- Step 7: Delete -->
+  <div id="delete" class="step">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">Cluster löschen</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">kind delete clusters local</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Das entfernt beide Node-Container und den Eintrag <code>kind-local</code> aus <code>~/.kube/config</code>. Alle Daten im Cluster, auch die PersistentVolumes des local-path-provisioner, sind danach weg. Das Node-Image bleibt im Docker-Cache, ein neuer Cluster startet dadurch schneller.</p>
+  </div>
+
+  <div class="section-title">Referenz</div>
+
+  <!-- Variants -->
+  <div id="variants" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#a855f7,#6366f1)">◆</div>
+      <div class="step-title">Varianten</div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Anpassung</th><th>Änderung in kind-local.yaml</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Nur lokal</td><td><code>apiServerAddress: "127.0.0.1"</code>, certSAN-Patch streichen</td></tr>
+        <tr><td>Mehr Worker</td><td>Weitere Zeilen <code>- role: worker</code> anhängen</td></tr>
+        <tr><td>Ein einziger Node</td><td>Worker-Zeile streichen, die control-plane nimmt dann auch Workloads an</td></tr>
+        <tr><td>Feste K8s-Version</td><td>Pro Node <code>image: kindest/node:v1.xx.y</code> setzen (passende Images stehen in den kind-Release-Notes)</td></tr>
+        <tr><td>Port 80/443 frei lassen</td><td>Block <code>extraPortMappings</code> streichen</td></tr>
+        <tr><td>Eigenes CNI</td><td><code>disableDefaultCNI: true</code>, danach z. B. Calico oder Cilium installieren. Bis dahin bleiben die Nodes <code>NotReady</code></td></tr>
+      </tbody>
+    </table>
+
+    <p>Feature-Gates werden über einen kubeadm-Patch an API-Server und Controller-Manager gereicht. Beispiel für <code>HPAScaleToZero</code> (HPA mit <code>minReplicas: 0</code>), als weiterer Eintrag unter <code>kubeadmConfigPatches</code> der control-plane:</p>
+
+    <div class="code-block">
+      <div class="code-label file">kind-local.yaml: Ausschnitt</div>
+      <pre class="code">  - |
+    kind: ClusterConfiguration
+    apiServer:
+      extraArgs:
+        feature-gates: "HPAScaleToZero=true"
+    controllerManager:
+      extraArgs:
+        feature-gates: "HPAScaleToZero=true"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Troubleshooting -->
+  <div id="troubleshoot" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#f59e0b,#ef4444)">!</div>
+      <div class="step-title">Troubleshooting</div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Problem</th><th>Lösung</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>node(s) already exist for a cluster with the name "local"</td>
+          <td>Der Cluster existiert schon. Mit <code>kind get clusters</code> prüfen und bei Bedarf <code>kind delete clusters local</code></td>
+        </tr>
+        <tr>
+          <td>port is already allocated</td>
+          <td>Port 80, 443 oder 6443 ist auf dem Host belegt. Mit <code>ss -tlnp | grep -E ':(80|443|6443) '</code> den Prozess finden oder den Port in der Config ändern</td>
+        </tr>
+        <tr>
+          <td>Pods hängen in CrashLoopBackOff mit "too many open files"</td>
+          <td>inotify-Limits zu niedrig. <code>sudo sysctl fs.inotify.max_user_watches=524288</code> und <code>sudo sysctl fs.inotify.max_user_instances=512</code>, dauerhaft in <code>/etc/sysctl.d/</code></td>
+        </tr>
+        <tr>
+          <td>x509: certificate is valid for …, not publicip</td>
+          <td>Name fehlt in den certSANs oder der Patch nutzt die falsche kubeadm-Version. Config korrigieren und Cluster neu anlegen, ein laufender Cluster übernimmt die SANs nicht</td>
+        </tr>
+        <tr>
+          <td>ErrImagePull bei lokal gebautem Image</td>
+          <td>Image mit <code>kind load docker-image … --name local</code> laden und <code>imagePullPolicy</code> prüfen (siehe Schritt 5)</td>
+        </tr>
+        <tr>
+          <td>kubectl spricht mit dem falschen Cluster</td>
+          <td><code>kubectl config current-context</code> prüfen, mit <code>kubectl config use-context kind-local</code> umschalten oder <code>--context kind-local</code> mitgeben</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="code-block">
+      <div class="code-label bash">bash: Logs aller Nodes einsammeln</div>
+      <pre class="code">kind export logs ./kind-logs --name local</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+</div><!-- /doc-body -->
+
+<script>
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

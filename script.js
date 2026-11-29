@@ -81,7 +81,10 @@ function applyView() {
 viewBtn.addEventListener("click", () => {
     localStorage.setItem("view", isListView() ? "grid" : "list");
     applyView();
-    if (allItems.length) resetGrid();
+    if (allItems.length) {
+        sortItems();
+        resetGrid();
+    }
 });
 
 applyView();
@@ -102,7 +105,8 @@ async function loadData() {
 
     // Flatten: jede README wird eine eigene Kachel
     allItems = repos.flatMap(repo =>
-        repo.readmes.map(r => ({
+        repo.readmes.map((r, order) => ({
+            order,
             repo: repo.name,
             title: r.title,
             description: r.description,
@@ -143,14 +147,36 @@ function sortValue(item, key) {
     }
 }
 
+function compareBy(a, b, key) {
+    const va = sortValue(a, key);
+    const vb = sortValue(b, key);
+    return typeof va === "number" ? va - vb : va.localeCompare(vb, "de");
+}
+
+// Repos mit gleichem Push-Datum nicht vermischen, innerhalb eines Repos Reihenfolge aus der JSON
+function compareRepoThenOrder(a, b) {
+    return compareBy(a, b, "repo") || a.order - b.order;
+}
+
 function sortItems() {
-    filteredItems.sort((a, b) => {
-        const va = sortValue(a, sortKey);
-        const vb = sortValue(b, sortKey);
-        const cmp = typeof va === "number" ? va - vb : va.localeCompare(vb, "de");
-        // Bei Gleichstand nach Datum (neueste zuerst)
-        return cmp * sortDir || sortValue(b, "date") - sortValue(a, "date");
-    });
+    if (isListView()) {
+        filteredItems.sort((a, b) =>
+            compareBy(a, b, sortKey) * sortDir ||
+            compareBy(b, a, "date") ||
+            compareRepoThenOrder(a, b));
+        return;
+    }
+
+    // Kartenansicht: Kacheln eines Repos bleiben zusammen (ein Block pro Repo).
+    // Nach Repo/Datum sortiert sich die Reihenfolge der Blöcke, nach Typ/Titel
+    // die Kacheln innerhalb eines Blocks, die Blöcke dann nach Datum.
+    const groupKey = sortKey === "repo" ? "repo" : "date";
+    const groupDir = sortKey === groupKey ? sortDir : -1;
+    filteredItems.sort((a, b) =>
+        compareBy(a, b, groupKey) * groupDir ||
+        compareBy(a, b, "repo") ||
+        (groupKey === sortKey ? 0 : compareBy(a, b, sortKey) * sortDir) ||
+        a.order - b.order);
 }
 
 function setSort(key) {
@@ -190,6 +216,22 @@ function renderListHead() {
     grid.appendChild(head);
 }
 
+function formatDate(iso) {
+    const time = Date.parse(iso);
+    return Number.isNaN(time) ? "" : dateFmt.format(time);
+}
+
+function renderRepoHead(item) {
+    const count = filteredItems.filter(i => i.repo === item.repo).length;
+    const head = document.createElement("div");
+    head.className = "repo-head";
+    head.innerHTML = `
+      <a class="repo-head-name" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.repo)}</a>
+      <span class="repo-head-meta">${count} ${count === 1 ? "Datei" : "Dateien"} · ${formatDate(item.pushed_at)}</span>
+    `;
+    return head;
+}
+
 function renderCard(item, badgeClass, badgeLabel) {
     const card = document.createElement("div");
     card.className = "card";
@@ -207,8 +249,7 @@ function renderRow(item, badgeClass, badgeLabel) {
     const row = document.createElement("div");
     row.className = "row";
     row.dataset.type = item.type;
-    const time = Date.parse(item.pushed_at);
-    const dateText = Number.isNaN(time) ? "" : dateFmt.format(time);
+    const dateText = formatDate(item.pushed_at);
     row.innerHTML = `
       <span class="badge ${badgeClass}">${badgeLabel}</span>
       <span class="row-repo">${escapeHtml(item.repo)}</span>
@@ -225,10 +266,15 @@ function loadMore() {
     const list = isListView();
     if (list && index === 0 && filteredItems.length) renderListHead();
 
+    const start = index;
     const slice = filteredItems.slice(index, index + batchSize);
     index += batchSize;
 
-    slice.forEach(item => {
+    slice.forEach((item, i) => {
+        // Kartenansicht: jedes Repo beginnt in einer neuen Zeile
+        const prev = filteredItems[start + i - 1];
+        if (!list && prev?.repo !== item.repo) grid.appendChild(renderRepoHead(item));
+
         const [badgeClass, badgeLabel] = badgeMap[item.type] ?? ["badge-text", "MD"];
         const el = list
             ? renderRow(item, badgeClass, badgeLabel)

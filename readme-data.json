@@ -1116,13 +1116,13 @@
     "name": "lgtm",
     "description": "Docker compose for LGTM Stack (Loki, Grafana, Tempo, Mimir)",
     "url": "https://github.com/wlanboy/lgtm",
-    "pushed_at": "2026-11-29T18:41:04Z",
+    "pushed_at": "2026-12-02T18:06:47Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "config/config.md",
         "title": "Konfiguration in config/",
-        "description": "Diese Datei erklärt die Konfiguration von Loki, Tempo und Alertmanager im Verzeichnis config/. Die Dateien für Prometheus, Alloy und Grafana liegen in shared/ und sind in shared/shared.md beschrieben.",
+        "description": "Diese Datei erklärt die Konfiguration von Loki, Tempo, Alertmanager und Logstash im Verzeichnis config/. Die Dateien für Prometheus, Alloy und Grafana liegen in shared/ und sind in shared/shared.md beschrieben.",
         "type": "text"
       },
       {
@@ -1920,7 +1920,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-11-30T18:24:53Z",
+    "pushed_at": "2026-12-02T10:19:22Z",
     "default_branch": "main",
     "readmes": [
       {

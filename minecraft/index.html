@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minecraft Launcher und Modrinth App unter Linux</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../style-neu.css">
+  <style>
+    .doc-body { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+    .step { margin: 2.5rem 0; }
+    .step-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+    .step-num {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      color: #fff; font-size: 0.82rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(34,197,94,0.35);
+    }
+    .step-title { font-size: 1.15rem; font-weight: 700; }
+    .step p, .step ul { font-size: 0.9rem; line-height: 1.7; color: var(--text-muted); margin-bottom: 0.75rem; }
+    .step ul { padding-left: 1.4rem; }
+    .step li { margin: 0.3rem 0; }
+
+    .download-btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 0.7rem 1.3rem; margin: 0.5rem 0 1rem;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+      color: #fff; font-weight: 700; font-size: 0.95rem; text-decoration: none;
+      box-shadow: 0 2px 10px rgba(34,197,94,0.35);
+    }
+    .download-btn:hover { filter: brightness(1.1); }
+
+    .code-block { position: relative; margin: 1rem 0; }
+    .code-label {
+      display: inline-block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.07em;
+      text-transform: uppercase; padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2); border: 1px solid var(--border); border-bottom: none;
+      color: #4ade80;
+    }
+    pre.code {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem; line-height: 1.65; color: var(--text);
+      overflow-x: auto; margin: 0; white-space: pre;
+    }
+    .copy-btn {
+      position: absolute; top: 0.5rem; right: 0.5rem; padding: 4px 10px; font-size: 0.7rem;
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--glass); color: var(--text-muted); cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--glass-hover); color: var(--text); }
+    .copy-btn.copied { color: #4ade80; border-color: rgba(74,222,128,0.3); }
+
+    .callout {
+      display: flex; gap: 0.75rem; padding: 0.85rem 1rem; border-radius: var(--radius-sm);
+      margin: 1rem 0; font-size: 0.85rem; line-height: 1.6;
+    }
+    .callout.info { background: rgba(59,130,246,0.07); border: 1px solid rgba(59,130,246,0.2); color: #93c5fd; }
+    .callout.warn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); color: #fbbf24; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace; font-size: 0.82em;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 3px;
+      padding: 1px 5px; color: #22d3ee;
+    }
+
+    .comp-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 1rem 0; }
+    .comp-table th {
+      text-align: left; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--text-muted);
+      padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border);
+    }
+    .comp-table td {
+      padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border);
+      vertical-align: top; line-height: 1.5; color: var(--text-muted);
+    }
+    .comp-table tr:last-child td { border-bottom: none; }
+    .comp-table td:first-child { font-weight: 600; color: var(--text); white-space: nowrap; }
+
+    .light .callout.info { color: #1e40af; }
+    .light .callout.warn { color: #92400e; }
+    .light code { color: #0e7490; }
+    .light .code-label { color: #15803d; }
+
+    @media (max-width: 600px) {
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Minecraft unter Linux</div>
+  <div class="header-sub">Minecraft Launcher und Modrinth App mit einem Shell-Skript installieren und aktuell halten</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="../index.html" id="terminalLink">← Projekte</a>
+</div>
+
+<div class="doc-body">
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">⬇</div>
+      <div class="step-title">Download</div>
+    </div>
+    <p>Das Skript <code>minecraft.sh</code> braucht keine weiteren Dateien. Herunterladen und mit <code>bash</code> starten:</p>
+    <a class="download-btn" href="minecraft.sh" download>⬇ minecraft.sh herunterladen</a>
+    <div class="code-block">
+      <div class="code-label">bash</div>
+      <pre class="code">curl -fsSL https://wlanboy.github.io/minecraft/minecraft.sh -o minecraft.sh
+bash minecraft.sh</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="callout warn">
+      <span>⚠</span>
+      <span>Fehlen <code>curl</code>, <code>wget</code> oder FUSE&nbsp;2, installiert das Skript sie per <code>sudo apt-get</code>. Dafür fragt es nach dem Passwort. Alles andere landet ohne Root-Rechte im Home-Verzeichnis.</span>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Was installiert wird</div>
+    </div>
+    <table class="comp-table">
+      <thead><tr><th>Programm</th><th>Quelle</th><th>Ziel</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Minecraft Launcher</td>
+          <td>Offizieller Tarball von Mojang (<code>launcher.mojang.com</code>)</td>
+          <td><code>~/Applications/minecraft-launcher-&lt;datum&gt;/</code></td>
+        </tr>
+        <tr>
+          <td>Modrinth App</td>
+          <td>AppImage von <code>launcher-files.modrinth.com</code>, Launcher für Mods und Modpacks</td>
+          <td><code>~/Applications/Modrinth-App-&lt;version&gt;-&lt;arch&gt;.AppImage</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Für beide Programme legt das Skript einen Eintrag im Startmenü an (<code>~/.local/share/applications</code>) und lädt das passende Icon nach <code>~/.local/share/icons</code>.</p>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Immer die neueste Version</div>
+    </div>
+    <p>Im Skript steht keine feste Versionsnummer. Bei jedem Lauf fragt es die aktuelle Version online ab:</p>
+    <ul>
+      <li><strong>Modrinth App:</strong> das Feld <code>version</code> aus <code>launcher-files.modrinth.com/updates.json</code>.</li>
+      <li><strong>Minecraft Launcher:</strong> Mojang bietet nur eine Download-URL ohne Versionsnummer an. Als Version dient deshalb das <code>Last-Modified</code>-Datum dieser Datei, z.&nbsp;B. <code>2024-10-09</code>.</li>
+    </ul>
+    <p>Die Version steckt im Datei- bzw. Ordnernamen. Ist sie schon vorhanden, lädt das Skript nichts herunter. Bei einer neuen Version lädt es diese herunter, passt den Startmenü-Eintrag an und löscht danach die alte Version. Schlägt der Download fehl, bleibt die alte Version erhalten.</p>
+    <p>Zum Aktualisieren startet man das Skript also einfach noch einmal.</p>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Voraussetzungen</div>
+    </div>
+    <ul>
+      <li>Debian, Ubuntu oder ein anderes System mit <code>apt</code>, auch ChromeOS mit Linux-Umgebung (Crostini).</li>
+      <li>Das AppImage braucht FUSE&nbsp;2. Das Skript wählt selbst <code>libfuse2t64</code> (ab Debian 13 / Ubuntu 24.04) oder <code>libfuse2</code>.</li>
+    </ul>
+    <div class="callout info">
+      <span>ℹ</span>
+      <span>Den Minecraft Launcher gibt Mojang für Linux nur für x86_64 heraus. Auf ARM64 (z.&nbsp;B. Raspberry Pi) überspringt das Skript ihn und installiert nur die Modrinth App.</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

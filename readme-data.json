@@ -1110,19 +1110,19 @@
     "name": "kubestats",
     "description": "Python based kubectl crd statistic tool",
     "url": "https://github.com/wlanboy/kubestats",
-    "pushed_at": "2026-11-29T18:28:18Z",
+    "pushed_at": "2026-12-11T14:34:56Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "commands.md",
         "title": "kubestats command reference",
-        "description": "This page documents every analytics command with its options, output columns and example output. It also explains the CSV output, how kubestats treats values it could not fetch, and how it sends requests to the API server.",
+        "description": "This page documents every kubestats command with its options, output columns and example output. It also explains the output formats, exit codes, how kubestats treats values it could not fetch, and how it sends requests to the API server.",
         "type": "text"
       },
       {
         "path": "README.md",
         "title": "kubestats",
-        "description": "kubestats is a command-line tool that gathers statistics about Kubernetes and OpenShift cluster resources and shows them per namespace. It reports CRD adoption, the adoption of platform capabilities such as resource limits, probes and GitOps tooling, and Istio service mesh coverage.",
+        "description": "kubestats is a command-line tool that gathers statistics about Kubernetes and OpenShift cluster resources and shows them per namespace. It reports CRD adoption, workload hygiene (requests, limits, probes, disruption budgets, autoscaling), platform guardrails, GitOps coverage and Istio service mesh…",
         "type": "readme"
       }
     ]
@@ -1950,7 +1950,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-06T11:39:47Z",
+    "pushed_at": "2026-12-11T05:28:00Z",
     "default_branch": "main",
     "readmes": [
       {

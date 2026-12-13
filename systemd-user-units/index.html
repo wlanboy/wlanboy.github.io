@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>systemd User Units: Grenzen und Fallstricke</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">User Units</span>
+  <a href="#prinzip">Prinzip</a>
+  <a href="#uebersicht">Übersicht</a>
+  <a href="#abhaengigkeiten">Abhängigkeiten</a>
+  <a href="#linger">Linger</a>
+  <a href="#rechte">Rechte</a>
+  <a href="#ressourcen">Ressourcen</a>
+  <a href="#sandboxing">Sandboxing</a>
+  <a href="#pfade">Pfade</a>
+  <a href="#umgebung">Umgebung</a>
+  <a href="#journal">Journal</a>
+  <a href="#checkliste">Checkliste</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">systemd · systemctl --user · Stand: Dezember 2026</div>
+  <h1>systemd User Units: Grenzen und Fallstricke</h1>
+  <p>Was in User Units anders ist als in System Units, welche Optionen ohne Fehlermeldung wirkungslos bleiben und
+     worauf man beim Schreiben achten muss. Zielsystem ist RHEL 9 mit systemd 252, Unterschiede zu neueren Versionen
+     sind markiert.</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. PRINZIP ═══════════════════ -->
+<section id="prinzip">
+  <h2><span class="num">1</span> Ein Service-Manager pro User</h2>
+
+  <p>Jeder User mit aktiver Session oder Linger bekommt einen eigenen Service-Manager, <code>user@&lt;UID&gt;.service</code>.
+     Der läuft als dieser User, sieht nur dessen Units und hat nur dessen Rechte. Fast alle Unterschiede auf dieser
+     Seite folgen daraus.</p>
+
+  <div class="stack">
+    <div class="layer l-gpu"><strong>systemd (PID 1), System-Manager</strong><span>läuft als root, kennt alle System-Units</span></div>
+    <div class="layer l-disk"><strong>user.slice → user-1001.slice</strong><span>gemeinsame Limits aller Prozesse des Users, z.B. <code>TasksMax=33%</code></span></div>
+    <div class="layer l-ram"><strong>user@1001.service, User-Manager</strong><span>läuft als UID 1001, delegiert nur <code>cpu memory pids</code></span></div>
+    <div class="layer l-comp"><strong>app.service, app.timer, …</strong><span>User Units aus <code>~/.config/systemd/user/</code></span></div>
+  </div>
+
+  <p class="callout">Die mit <span class="badge b-server">getestet</span> markierten Punkte sind auf systemd 259 nachgestellt.
+     Die übrigen stammen aus den Manpages, dem systemd-Quellcode und den systemd-NEWS (Quellen am Ende).</p>
+</section>
+
+<!-- ═══════════════════ 2. ÜBERSICHT ═══════════════════ -->
+<section id="uebersicht">
+  <h2><span class="num">2</span> Kurzübersicht</h2>
+
+  <table>
+    <thead><tr><th>Thema</th><th>System Unit</th><th>User Unit</th></tr></thead>
+    <tbody>
+      <tr><td>Ablage</td><td><code>/etc/systemd/system/</code></td><td><code>~/.config/systemd/user/</code>, für alle User <code>/etc/systemd/user/</code></td></tr>
+      <tr><td>Install-Ziel</td><td><code>WantedBy=multi-user.target</code></td><td><code>WantedBy=default.target</code></td></tr>
+      <tr><td><code>network-online.target</code> und andere System-Units</td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span> gibt es nicht</td></tr>
+      <tr><td>Start beim Booten</td><td><span class="badge b-server">immer</span></td><td><span class="badge b-disk">nur mit Linger</span></td></tr>
+      <tr><td><code>User=</code>, <code>Group=</code>, <code>SupplementaryGroups=</code>, <code>DynamicUser=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span></td></tr>
+      <tr><td>Ports &lt; 1024, Capabilities</td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span></td></tr>
+      <tr><td><code>Nice=</code> negativ, Realtime-Scheduling</td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span> <code>Nice=</code> wird ohne Fehler auf 0 gesetzt</td></tr>
+      <tr><td><code>Limit*=</code> erhöhen</td><td><span class="badge b-server">frei</span></td><td><span class="badge b-disk">bis zum Hard-Limit</span> des User-Managers</td></tr>
+      <tr><td><code>MemoryMax=</code>, <code>CPUQuota=</code>, <code>TasksMax=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-server">ja</span></td></tr>
+      <tr><td><code>IO*=</code>, <code>AllowedCPUs=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-disk">wirkungslos</span> ohne zusätzliche Delegation</td></tr>
+      <tr><td><code>IPAddressDeny=</code>, <code>IPAccounting=</code>, <code>NFTSet=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span></td></tr>
+      <tr><td>Sandboxing (<code>PrivateTmp=</code>, <code>ProtectSystem=</code> …)</td><td><span class="badge b-server">ja</span></td><td><span class="badge b-disk">nur mit User-Namespaces</span></td></tr>
+      <tr><td><code>StateDirectory=</code> usw.</td><td><code>/var/lib</code>, <code>/var/log</code>, <code>/run</code> …</td><td><code>~/.local/state</code>, <code>~/.cache</code>, <code>/run/user/&lt;UID&gt;</code> …</td></tr>
+      <tr><td>Umgebung</td><td>leer, aus der Unit</td><td>Umgebung des User-Managers, kein <code>~/.bashrc</code></td></tr>
+      <tr><td><code>systemctl</code> nach <code>su</code> / <code>sudo -u</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span> Session-Bus fehlt</td></tr>
+      <tr><td>Journal</td><td><code>journalctl -u</code></td><td><code>journalctl --user -u</code>, nur mit persistentem Journal und UID ≥ 1000</td></tr>
+      <tr><td><code>.mount</code>, <code>.swap</code>, <code>WakeSystem=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════ 3. ABHÄNGIGKEITEN ═══════════════════ -->
+<section id="abhaengigkeiten">
+  <h2><span class="num">3</span> Keine Abhängigkeiten auf System-Units</h2>
+
+  <p>Der User-Manager kennt keine System-Units. <code>network.target</code>, <code>network-online.target</code>,
+     <code>multi-user.target</code>, <code>local-fs.target</code>, <code>remote-fs.target</code> und
+     <code>sysinit.target</code> haben dort den Status <code>not-found</code> <span class="badge b-server">getestet</span>.</p>
+
+<pre><code><span class="kw">systemctl</span> <span class="val">--user</span> show <span class="val">-p</span> LoadState <span class="str">network-online.target</span>
+<span class="cm"># LoadState=not-found</span></code></pre>
+
+  <div class="grid-2">
+    <div class="card disk">
+      <h3><code>After=</code> und <code>Wants=</code></h3>
+      <p><code>After=network-online.target</code> und <code>Wants=network-online.target</code> ignoriert der User-Manager
+         ohne Meldung. Die Unit startet sofort <span class="badge b-server">getestet</span>.</p>
+    </div>
+    <div class="card risk">
+      <h3><code>Requires=</code></h3>
+      <p><code>Requires=network-online.target</code> lässt den Start scheitern: <code>Unit network-online.target not
+         found.</code> <span class="badge b-server">getestet</span></p>
+    </div>
+  </div>
+
+  <p>Das gilt für jede System-Unit. Ein <code>Requires=postgresql.service</code> in einer User Unit sucht eine User Unit
+     dieses Namens, nicht den System-Dienst. Umgekehrt kann auch keine System-Unit auf eine User Unit warten. Der
+     Feature-Request dafür ist offen (systemd Issue #26305).</p>
+
+  <h3>Was beim Booten trotzdem gilt</h3>
+  <p>Das Drop-in <code>user@.service.d/10-login-barrier.conf</code> ordnet jeden User-Manager nach
+     <code>systemd-user-sessions.service</code> ein. Das gilt auch für systemd 252. Daraus ergibt sich diese Reihenfolge:</p>
+  <ol class="steps">
+    <li><code>network.target</code> und <code>remote-fs.target</code> sind erreicht. Der Netzwerk-Dienst läuft, die
+        Netzlaufwerke aus <code>/etc/fstab</code> sind eingehängt (außer <code>nofail</code>- und Automount-Einträge).</li>
+    <li><code>systemd-user-sessions.service</code> startet.</li>
+    <li><code>user@&lt;UID&gt;.service</code> startet, danach die User Units.</li>
+  </ol>
+  <ul>
+    <li>Ob Interfaces schon eine Adresse haben oder DNS funktioniert, ist nicht garantiert. <code>network.target</code>
+        heißt nur „Netzwerkverwaltung läuft“.</li>
+    <li>Beim Herunterfahren werden die User Units gestoppt, bevor das Netzwerk abgebaut wird.</li>
+    <li>Zur Reihenfolge gegenüber anderen System-Diensten, etwa einer Datenbank als System-Unit, gibt es keine Zusage,
+        weder beim Start noch beim Stopp.</li>
+  </ul>
+
+  <h3>Auf Netzwerk oder einen System-Dienst warten</h3>
+  <p>Am robustesten ist eine Anwendung, die selbst wiederholt verbindet. Muss die Unit wirklich warten, hilft ein
+     <code>ExecStartPre=</code> mit Timeout. <code>systemctl is-active</code> ohne <code>--user</code> fragt den
+     System-Manager und braucht keine Root-Rechte.</p>
+
+  <div class="grid-2">
+    <div>
+<pre><code><span class="key">[Service]</span>
+<span class="cm"># Anwendung verbindet selbst neu</span>
+<span class="key">Restart</span>=<span class="val">on-failure</span>
+<span class="key">RestartSec</span>=<span class="val">5s</span></code></pre>
+    </div>
+    <div>
+<pre><code><span class="key">[Service]</span>
+<span class="cm"># bis zu 60 s auf DNS warten</span>
+<span class="key">ExecStartPre</span>=<span class="str">/bin/sh -c 'for i in $(seq 60); do getent hosts nexus.example.com >/dev/null &amp;&amp; exit 0; sleep 1; done; exit 1'</span>
+
+<span class="cm"># bis zu 60 s auf einen System-Dienst warten</span>
+<span class="key">ExecStartPre</span>=<span class="str">/bin/sh -c 'for i in $(seq 60); do systemctl is-active -q postgresql.service &amp;&amp; exit 0; sleep 1; done; exit 1'</span></code></pre>
+    </div>
+  </div>
+
+  <p class="callout">Ein Warten auf <code>systemctl is-active network-online.target</code> funktioniert nur, wenn auf
+     System-Ebene etwas dieses Target anzieht. Sonst bleibt es <code>inactive</code>, und die Schleife läuft in den Timeout.
+     Podman-Quadlets als User lösen das mit dem Hilfsdienst <code>podman-user-wait-network-online.service</code>, der
+     genau diese Prüfung macht. Abschalten lässt er sich mit <code>DefaultDependencies=false</code> im Abschnitt
+     <code>[Quadlet]</code>.</p>
+</section>
+
+<!-- ═══════════════════ 4. LINGER ═══════════════════ -->
+<section id="linger">
+  <h2><span class="num">4</span> <code>default.target</code> und Linger</h2>
+
+  <div class="grid-2">
+    <div class="card client">
+      <h3><code>WantedBy=default.target</code></h3>
+      <p><code>default.target</code> ist im User-Manager das Gegenstück zu <code>multi-user.target</code>. Mit
+         <code>WantedBy=multi-user.target</code> legt <code>systemctl --user enable</code> trotzdem einen Symlink an und
+         meldet nur einen Hinweis <span class="badge b-server">getestet</span>:</p>
+<pre><code>Unit ... is added as a dependency to a non-existent unit multi-user.target.</code></pre>
+      <p>Die Unit gilt dann als <code>enabled</code>, startet aber nie automatisch.</p>
+      <p class="callout">Weitere Targets: <code>basic.target</code>, <code>sockets.target</code>, <code>timers.target</code>,
+         <code>paths.target</code>, <code>shutdown.target</code>, <code>exit.target</code>.
+         <code>graphical-session.target</code> gibt es nur in Desktop-Sitzungen.</p>
+    </div>
+    <div class="card disk">
+      <h3>Ohne Linger</h3>
+      <p>Der User-Manager startet erst beim ersten Login und stoppt nach dem letzten Logout. Dann:</p>
+      <ul>
+        <li>starten die Units nicht nach einem Reboot,</li>
+        <li>laufen Timer nur, solange jemand eingeloggt ist,</li>
+        <li>wird <code>/run/user/&lt;UID&gt;</code> gelöscht, also auch alles aus <code>RuntimeDirectory=</code>.</li>
+      </ul>
+      <p>Linger setzt root mit <code>loginctl enable-linger &lt;user&gt;</code>. <code>OnStartupSec=</code> in Timern
+         zählt ab dem Start des User-Managers, nicht ab dem Booten.</p>
+    </div>
+  </div>
+
+<pre><code><span class="cm"># Linger setzen und prüfen</span>
+<span class="kw">loginctl</span> enable-linger <span class="str">svc-app</span>
+<span class="kw">loginctl</span> show-user <span class="str">svc-app</span> <span class="val">-p</span> Linger
+<span class="kw">ls</span> <span class="str">/var/lib/systemd/linger/</span></code></pre>
+</section>
+
+<!-- ═══════════════════ 5. RECHTE ═══════════════════ -->
+<section id="rechte">
+  <h2><span class="num">5</span> Keine Rechte über den eigenen User hinaus</h2>
+
+  <div class="grid-2">
+    <div class="card risk">
+      <h3><code>User=</code> und <code>Group=</code></h3>
+      <p>Nur der eigene User ist erlaubt. <code>User=root</code> endet mit <code>status=216/GROUP</code> und
+         <code>Operation not permitted</code> <span class="badge b-server">getestet</span>. <code>SupplementaryGroups=</code>,
+         <code>DynamicUser=</code> und <code>PAMName=</code> sind laut Manpage nur für System-Units da. Gruppen muss root
+         dem User direkt geben (<code>usermod -aG</code>), danach den User-Manager neu starten.</p>
+    </div>
+    <div class="card risk">
+      <h3>Capabilities und Ports</h3>
+      <p><code>AmbientCapabilities=</code> kann keine Rechte verleihen, die der User-Manager nicht hat. Ports unter 1024
+         kann ein Dienst nicht binden. Er lauscht stattdessen auf einem hohen Port, den firewalld weiterleitet, oder root
+         senkt <code>net.ipv4.ip_unprivileged_port_start</code>.</p>
+      <p class="callout">Eine Ausnahme gibt es seit systemd 254. <code>pam_systemd</code> gibt lokalen Usern
+         <code>CAP_WAKE_ALARM</code> mit, das eine User Unit per <code>AmbientCapabilities=</code> weiterreichen kann.</p>
+    </div>
+    <div class="card disk">
+      <h3>Priorität</h3>
+      <p>Ein negatives <code>Nice=</code> wird ohne Fehlermeldung auf den nächsten erlaubten Wert gesetzt, meist 0.
+         <code>Nice=-5</code> ergibt <code>nice</code> = 0 <span class="badge b-server">getestet</span>.
+         <code>CPUSchedulingPolicy=fifo|rr</code> und <code>IOSchedulingClass=realtime</code> brauchen ebenfalls
+         Privilegien.</p>
+    </div>
+    <div class="card disk">
+      <h3><code>OOMScoreAdjust=</code></h3>
+      <p><code>user@.service</code> setzt 100. User Units erben den Wert und können ihn nur erhöhen. Senken braucht
+         <code>CAP_SYS_RESOURCE</code>. Bei Speichermangel trifft der OOM Killer User Units also eher als System-Dienste.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 6. RESSOURCEN ═══════════════════ -->
+<section id="ressourcen">
+  <h2><span class="num">6</span> ulimits und cgroups</h2>
+
+  <h3><code>Limit*=</code></h3>
+  <p><code>LimitNOFILE=</code>, <code>LimitMEMLOCK=</code> usw. können in User Units nur senken oder das Soft-Limit bis zum
+     Hard-Limit anheben. Das Hard-Limit des User-Managers ist die Obergrenze. <code>LimitNOFILE=65536</code> wirkt also
+     nur, wenn der User-Manager ein Hard-Limit von mindestens 65536 hat.</p>
+
+  <div class="grid-2">
+    <div>
+<pre><code><span class="cm"># Limits des User-Managers ansehen</span>
+<span class="kw">systemctl</span> <span class="val">--user</span> show \
+  <span class="val">-p</span> DefaultLimitNOFILE <span class="val">-p</span> DefaultLimitNOFILESoft</code></pre>
+    </div>
+    <div>
+<pre><code><span class="cm"># /etc/systemd/system/user@.service.d/limits.conf      (alle User)</span>
+<span class="cm"># /etc/systemd/system/user@1001.service.d/limits.conf  (nur UID 1001)</span>
+<span class="key">[Service]</span>
+<span class="key">LimitNOFILE</span>=<span class="val">1048576</span></code></pre>
+    </div>
+  </div>
+  <p class="callout">Danach <code>systemctl daemon-reload</code> und den User-Manager neu starten
+     (<code>systemctl restart user@1001.service</code>). Das stoppt alle Units des Users.</p>
+
+  <h3>cgroup-Controller</h3>
+  <p><code>user@.service</code> delegiert nur die Controller <code>cpu memory pids</code>. Das gilt für systemd 252 und 259
+     <span class="badge b-server">getestet</span>.</p>
+<pre><code><span class="kw">cat</span> <span class="str">/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers</span>
+<span class="cm"># cpu memory pids</span></code></pre>
+
+  <table>
+    <thead><tr><th>Funktioniert</th><th>Wirkungslos ohne weitere Delegation</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-server">memory</span> <code>MemoryMax=</code>, <code>MemoryHigh=</code>, <code>MemorySwapMax=</code></td><td><span class="badge b-disk">io</span> <code>IOWeight=</code>, <code>IOReadBandwidthMax=</code>, <code>IODeviceLatencyTargetSec=</code> …</td></tr>
+      <tr><td><span class="badge b-server">cpu</span> <code>CPUQuota=</code>, <code>CPUWeight=</code></td><td><span class="badge b-disk">cpuset</span> <code>AllowedCPUs=</code>, <code>AllowedMemoryNodes=</code></td></tr>
+      <tr><td><span class="badge b-server">pids</span> <code>TasksMax=</code></td><td><span class="badge b-disk">devices</span> <code>DeviceAllow=</code>, <code>DevicePolicy=</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card risk">
+      <h3>Ohne Fehlermeldung wirkungslos</h3>
+      <ul>
+        <li><code>AllowedCPUs=0</code> startet, der Prozess läuft trotzdem auf allen CPUs <span class="badge b-server">getestet</span>.</li>
+        <li><code>DevicePolicy=strict</code> lässt den Zugriff auf <code>/dev/urandom</code> zu <span class="badge b-server">getestet</span>.</li>
+        <li><code>IPAddressDeny=any</code> wird angenommen und blockiert nichts <span class="badge b-server">getestet</span>.
+            Auf <code>IPAddressAllow=</code>, <code>SocketBindDeny=</code> und <code>RestrictNetworkInterfaces=</code>
+            sollte man sich in User Units deshalb nicht verlassen. <code>IPAccounting=</code> und <code>NFTSet=</code>
+            sind laut Manpage nur für System-Units.</li>
+      </ul>
+    </div>
+    <div class="card client">
+      <h3>Mehr delegieren</h3>
+      <p>Für IO- und cpuset-Limits muss root mehr Controller an den User-Manager geben:</p>
+<pre><code><span class="cm"># /etc/systemd/system/user@.service.d/delegate.conf</span>
+<span class="key">[Service]</span>
+<span class="key">Delegate</span>=<span class="val">cpu cpuset io memory pids</span></code></pre>
+      <p>Zusätzlich gilt für alle Prozesse eines Users zusammen das Limit von <code>user-&lt;UID&gt;.slice</code>
+         (Standard <code>TasksMax=33%</code>).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 7. SANDBOXING ═══════════════════ -->
+<section id="sandboxing">
+  <h2><span class="num">7</span> Sandboxing nur mit User-Namespaces</h2>
+
+  <p>Optionen, die Mount-Namespaces brauchen (<code>PrivateTmp=</code>, <code>ProtectSystem=</code>,
+     <code>ProtectHome=</code>, <code>ReadOnlyPaths=</code>, <code>PrivateDevices=</code>, <code>PrivateNetwork=</code>,
+     <code>ProtectKernelTunables=</code> …), funktionieren in User Units nur zusammen mit <code>PrivateUsers=</code>.
+     Voraussetzung sind unprivilegierte User-Namespaces im Kernel. Auf RHEL sind sie aktiv, solange
+     <code>user.max_user_namespaces</code> größer 0 ist. Rootless Podman braucht das ebenfalls.</p>
+
+  <table>
+    <thead><tr><th>systemd</th><th>Distribution (Beispiele)</th><th>Verhalten</th></tr></thead>
+    <tbody>
+      <tr><td>bis 253</td><td>RHEL 9 (252)</td><td><span class="badge b-disk">manuell</span> <code>PrivateUsers=yes</code> selbst in die Unit schreiben</td></tr>
+      <tr><td>ab 254</td><td>Ubuntu 24.04 (255), RHEL 10 (257)</td><td><span class="badge b-server">automatisch</span> jede Sandboxing-Option schaltet <code>PrivateUsers=yes</code> zu</td></tr>
+    </tbody>
+  </table>
+
+  <p>Fehlt die Unterstützung, fallen einige Optionen ohne Fehlermeldung weg. Auf Ubuntu mit eingeschränkten
+     User-Namespaces (AppArmor) zeigte eine User Unit mit <code>PrivateTmp=yes</code> weiterhin das normale
+     <code>/tmp</code> <span class="badge b-server">getestet</span>. Deshalb auf dem Zielsystem prüfen:</p>
+
+<pre><code><span class="kw">systemd-run</span> <span class="val">--user --wait --pipe -p</span> PrivateUsers=yes <span class="val">-p</span> PrivateTmp=yes ls -la /tmp
+<span class="kw">systemd-run</span> <span class="val">--user --wait --pipe -p</span> PrivateUsers=yes <span class="val">-p</span> ProtectSystem=strict touch /opt/local/test</code></pre>
+
+  <div class="grid-2">
+    <div class="card backup">
+      <h3>Folge von <code>PrivateUsers=</code></h3>
+      <p>Dateien und Prozesse anderer User, auch von root, erscheinen im Dienst als <code>nobody</code>. Lesen geht weiter
+         nach den normalen Rechten.</p>
+    </div>
+    <div class="card risk">
+      <h3>Nur für System-Units</h3>
+      <p><code>RootImage=</code>, <code>MountImages=</code>, <code>ExtensionImages=</code>, <code>ProcSubset=</code>,
+         <code>ProtectProc=</code>, <code>SELinuxContext=</code>, <code>AppArmorProfile=</code>, <code>LogNamespace=</code>,
+         <code>LogExtraFields=</code>, <code>LogFilterPatterns=</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 8. PFADE ═══════════════════ -->
+<section id="pfade">
+  <h2><span class="num">8</span> Pfade und Specifier</h2>
+
+  <p>Die <code>*Directory=</code>-Optionen und Specifier zeigen in User Units auf XDG-Verzeichnisse.</p>
+
+  <table>
+    <thead><tr><th>Option</th><th>Specifier</th><th>System Unit</th><th>User Unit (Standard)</th></tr></thead>
+    <tbody>
+      <tr><td><code>RuntimeDirectory=</code></td><td><code>%t</code></td><td><code>/run</code></td><td><code>/run/user/&lt;UID&gt;</code></td></tr>
+      <tr><td><code>StateDirectory=</code></td><td><code>%S</code></td><td><code>/var/lib</code></td><td><code>~/.local/state</code></td></tr>
+      <tr><td><code>CacheDirectory=</code></td><td><code>%C</code></td><td><code>/var/cache</code></td><td><code>~/.cache</code></td></tr>
+      <tr><td><code>LogsDirectory=</code></td><td><code>%L</code></td><td><code>/var/log</code></td><td><code>~/.local/state/log</code></td></tr>
+      <tr><td><code>ConfigurationDirectory=</code></td><td><code>%E</code></td><td><code>/etc</code></td><td><code>~/.config</code></td></tr>
+      <tr><td>keine</td><td><code>%h</code></td><td><code>/root</code></td><td>Home des Users</td></tr>
+      <tr><td>keine</td><td><code>%u</code>, <code>%U</code></td><td><code>root</code>, <code>0</code></td><td>Name und UID des Users</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card backup">
+      <h3>Daten im Home</h3>
+      <p><code>StateDirectory=</code> legt das Verzeichnis im Home an. Dienste, die etwa nach <code>/opt/local/...</code>
+         schreiben sollen, bekommen den Pfad direkt in der Unit oder in ihrer Konfiguration.</p>
+      <p><code>/run/user/&lt;UID&gt;</code> ist ein tmpfs mit Größenlimit (<code>RuntimeDirectorySize=</code> in
+         <code>logind.conf</code>, Standard 10 % des RAM). Für Sockets und PID-Dateien reicht das, für Daten nicht.</p>
+    </div>
+    <div class="card client">
+      <h3>Suchpfade für Unit-Dateien</h3>
+      <p>Auswahl, höchste Priorität zuerst:</p>
+      <ol>
+        <li><code>~/.config/systemd/user/</code>: eigene Units</li>
+        <li><code>/etc/systemd/user/</code>: vom Admin für alle User</li>
+        <li><code>~/.local/share/systemd/user/</code></li>
+        <li><code>/usr/lib/systemd/user/</code>: aus Paketen</li>
+      </ol>
+      <p>Eine Unit in <code>/etc/systemd/user/</code> aktiviert root für alle User mit
+         <code>systemctl --global enable &lt;unit&gt;</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 9. UMGEBUNG ═══════════════════ -->
+<section id="umgebung">
+  <h2><span class="num">9</span> Umgebung und Session-Bus</h2>
+
+  <div class="grid-2">
+    <div class="card disk">
+      <h3>Kein <code>~/.bashrc</code></h3>
+      <ul>
+        <li>Der User-Manager liest weder <code>~/.bashrc</code> noch <code>~/.bash_profile</code> oder
+            <code>/etc/profile</code>. <code>PATH</code>, <code>JAVA_HOME</code> oder Proxy-Variablen von dort fehlen im
+            Dienst. In <code>ExecStart=</code> absolute Pfade verwenden, Variablen per <code>Environment=</code> oder
+            <code>EnvironmentFile=</code> setzen.</li>
+        <li>Variablen für alle User Units eines Users kommen nach <code>~/.config/environment.d/*.conf</code>
+            (Format <code>KEY=value</code>). Sie wirken erst nach einem Neustart des User-Managers.</li>
+        <li><code>systemctl --user import-environment</code> kopiert die Shell-Umgebung in den laufenden User-Manager,
+            bis zu dessen Neustart. Das ist schwer nachzuvollziehen und gehört nicht in Skripte.</li>
+        <li><code>PassEnvironment=</code> hat keine Wirkung, weil Dienste die Umgebung des User-Managers ohnehin erben.</li>
+      </ul>
+    </div>
+    <div class="card risk">
+      <h3><code>Failed to connect to bus</code></h3>
+      <p>Nach <code>su - &lt;user&gt;</code> oder <code>sudo -u &lt;user&gt;</code> fehlen <code>XDG_RUNTIME_DIR</code>
+         und <code>DBUS_SESSION_BUS_ADDRESS</code>. <code>systemctl --user</code> findet den User-Manager dann nicht.
+         Für Ansible mit <code>become_user</code> und <code>scope: user</code> gilt dasselbe. Dort gehört
+         <code>XDG_RUNTIME_DIR</code> unter <code>environment:</code> in den Task.</p>
+    </div>
+  </div>
+
+<pre><code><span class="cm"># direkter SSH-Login als Service-User: alles gesetzt</span>
+
+<span class="cm"># als root, ohne Login (braucht das Paket systemd-container)</span>
+<span class="kw">machinectl</span> shell <span class="str">svc-app@</span>
+<span class="kw">systemctl</span> <span class="val">--user -M</span> <span class="str">svc-app@</span> status app.service
+
+<span class="cm"># nach sudo -iu svc-app, nur mit Linger</span>
+<span class="kw">export</span> <span class="key">XDG_RUNTIME_DIR</span>=/run/user/$(id -u)
+<span class="kw">export</span> <span class="key">DBUS_SESSION_BUS_ADDRESS</span>=unix:path=$XDG_RUNTIME_DIR/bus</code></pre>
+</section>
+
+<!-- ═══════════════════ 10. JOURNAL ═══════════════════ -->
+<section id="journal">
+  <h2><span class="num">10</span> Journal und System-User</h2>
+
+  <div class="grid-2">
+    <div class="card disk">
+      <h3><code>journalctl --user</code> bleibt leer</h3>
+      <ul>
+        <li><code>journalctl --user</code> zeigt nur dann etwas, wenn das Journal persistent ist
+            (<code>/var/log/journal</code> existiert). Im flüchtigen Journal unter <code>/run/log/journal</code> trennt
+            journald nicht nach User.</li>
+        <li>Eine eigene Journal-Datei (<code>user-&lt;UID&gt;.journal</code>) gibt es nur für normale UIDs. Logs von
+            System-UIDs (unter 1000 auf RHEL, z.B. nach <code>useradd -r</code>) landen im System-Journal. Lesen kann sie
+            dann nur root oder ein Mitglied von <code>systemd-journal</code>, <code>wheel</code> oder <code>adm</code>:
+            <code>journalctl --user-unit=app.service _UID=&lt;UID&gt;</code>.</li>
+      </ul>
+    </div>
+    <div class="card risk">
+      <h3>Ab systemd 258: kein User-Manager für System-User</h3>
+      <p>PAM-Sessions ohne TTY (cron, FTP und Ähnliches) von System-Usern bekommen die Session-Klasse
+         <code>user-light</code> bzw. <code>background-light</code> und starten keinen User-Manager mehr. Ändern lässt
+         sich das über <code>class=</code> bei <code>pam_systemd.so</code>. RHEL 9 und 10 betrifft das noch nicht.</p>
+    </div>
+  </div>
+
+  <p class="callout">Service-User für User Units deshalb mit <code>useradd -m</code> (normale UID) anlegen, nicht mit
+     <code>useradd -r</code>.</p>
+</section>
+
+<!-- ═══════════════════ 11. SONSTIGES ═══════════════════ -->
+<section id="sonstiges">
+  <h2><span class="num">11</span> Timer, Mounts, Shutdown, SELinux</h2>
+
+  <div class="grid-3">
+    <div class="card client">
+      <h3>Timer</h3>
+      <p>Laufen nur, solange der User-Manager läuft, also mit Linger. <code>Persistent=true</code> funktioniert und holt
+         verpasste Läufe nach. <code>WakeSystem=</code> braucht Privilegien und geht nur im System-Manager.</p>
+    </div>
+    <div class="card risk">
+      <h3>Mounts und Swap</h3>
+      <p>Der User-Manager kann nichts einhängen. <code>.mount</code>-, <code>.automount</code>- und
+         <code>.swap</code>-Units gehören auf System-Ebene.</p>
+    </div>
+    <div class="card server">
+      <h3>Socket-Aktivierung</h3>
+      <p>Geht, aber nur auf Ports ab 1024 und an Orten, an denen der User Dateien anlegen darf. <code>SocketUser=</code>
+         oder <code>SocketGroup=</code> mit einem fremden User scheitert.</p>
+    </div>
+    <div class="card disk">
+      <h3>Stopp-Timeout</h3>
+      <p><code>user@.service</code> hat upstream <code>TimeoutStopSec=120s</code> für alle Units des Users zusammen.
+         Ubuntu kürzt das per Drop-in auf 5 s. Dienste mit langem Shutdown (PostgreSQL, RabbitMQ) bekommen sonst ein
+         SIGKILL. Prüfen: <code>systemctl show user@&lt;UID&gt;.service -p TimeoutStopUSec</code>.</p>
+    </div>
+    <div class="card disk">
+      <h3>SELinux</h3>
+      <p>Der User-Manager läuft im SELinux-Kontext des Users, auf RHEL meist <code>unconfined_t</code>. Policy-Domänen
+         für System-Dienste wie <code>postgresql_t</code> greifen nicht. Das ist kein Fehler, aber anders als beim
+         RPM-Dienst.</p>
+    </div>
+    <div class="card backup">
+      <h3>Capsules (ab systemd 256)</h3>
+      <p><code>capsule@&lt;name&gt;.service</code> startet einen User-Manager mit dynamischem User, ohne echten Account.
+         Home ist <code>/var/lib/capsules/&lt;name&gt;</code>. Auf RHEL 9 nicht verfügbar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 12. CHECKLISTE ═══════════════════ -->
+<section id="checkliste">
+  <h2><span class="num">12</span> Checkliste für neue User Units</h2>
+
+  <div class="grid-2">
+    <div>
+      <ul class="checklist">
+        <li><code>WantedBy=default.target</code></li>
+        <li>keine <code>After=</code>, <code>Wants=</code>, <code>Requires=</code> auf System-Units, stattdessen
+            <code>Restart=on-failure</code> oder ein <code>ExecStartPre=</code>-Warten mit Timeout</li>
+        <li>Linger für den Service-User aktiv</li>
+        <li>absolute Pfade in <code>ExecStart=</code>, Variablen per <code>Environment=</code> bzw.
+            <code>EnvironmentFile=</code></li>
+        <li>kein <code>User=</code>, <code>Group=</code>, <code>Nice=</code> &lt; 0, kein Port &lt; 1024</li>
+        <li><code>Limit*=</code> nicht über dem Hard-Limit des User-Managers</li>
+        <li>IO-, cpuset- und IP-Limits nur, wenn root delegiert hat</li>
+        <li>Sandboxing-Optionen auf dem Zielsystem mit <code>systemd-run --user</code> geprüft, auf RHEL 9 mit
+            <code>PrivateUsers=yes</code></li>
+        <li>persistentes Journal, Service-User mit UID ≥ 1000</li>
+        <li><code>TimeoutStopSec=</code> der Unit passt in das Stopp-Timeout von <code>user@.service</code></li>
+      </ul>
+    </div>
+    <div>
+<pre><code><span class="cm"># ~/.config/systemd/user/app.service</span>
+<span class="key">[Unit]</span>
+<span class="key">Description</span>=<span class="str">Beispiel-Dienst als User Unit</span>
+
+<span class="key">[Service]</span>
+<span class="key">ExecStart</span>=<span class="str">/opt/local/app/bin/app --port 8080</span>
+<span class="key">EnvironmentFile</span>=<span class="str">%h/.config/app/env</span>
+<span class="key">Restart</span>=<span class="val">on-failure</span>
+<span class="key">RestartSec</span>=<span class="val">5s</span>
+<span class="key">MemoryMax</span>=<span class="val">2G</span>
+<span class="key">TimeoutStopSec</span>=<span class="val">60s</span>
+<span class="cm"># RHEL 9: ohne diese Zeile wirkt PrivateTmp nicht</span>
+<span class="key">PrivateUsers</span>=<span class="val">yes</span>
+<span class="key">PrivateTmp</span>=<span class="val">yes</span>
+
+<span class="key">[Install]</span>
+<span class="key">WantedBy</span>=<span class="val">default.target</span></code></pre>
+<pre><code><span class="kw">systemctl</span> <span class="val">--user</span> daemon-reload
+<span class="kw">systemctl</span> <span class="val">--user</span> enable <span class="val">--now</span> app.service
+<span class="kw">journalctl</span> <span class="val">--user -u</span> app.service <span class="val">-f</span></code></pre>
+    </div>
+  </div>
+
+  <h3>Quellen</h3>
+  <ul>
+    <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.special.html" target="_blank" rel="noopener">systemd.special(7)</a>,
+        Abschnitt „Units managed by the user service manager“</li>
+    <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html" target="_blank" rel="noopener">systemd.exec(5)</a>,
+        Abschnitte „User/Group Identity“, „Sandboxing“, „Process Properties“</li>
+    <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html" target="_blank" rel="noopener">systemd.resource-control(5)</a>,
+        <a href="https://www.freedesktop.org/software/systemd/man/latest/user@.service.html" target="_blank" rel="noopener">user@.service(5)</a>,
+        <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html" target="_blank" rel="noopener">systemd.timer(5)</a>,
+        <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html" target="_blank" rel="noopener">systemd.unit(5)</a></li>
+    <li>systemd v252:
+        <a href="https://github.com/systemd/systemd/blob/v252/units/user%40.service.in" target="_blank" rel="noopener">user@.service.in</a>,
+        <a href="https://github.com/systemd/systemd/blob/v252/units/user%40.service.d/10-login-barrier.conf" target="_blank" rel="noopener">10-login-barrier.conf</a>,
+        <a href="https://github.com/systemd/systemd/blob/v252/units/systemd-user-sessions.service.in" target="_blank" rel="noopener">systemd-user-sessions.service.in</a>,
+        <a href="https://github.com/systemd/systemd/blob/v252/src/journal/journald-server.c" target="_blank" rel="noopener">journald-server.c</a>
+        (<code>uid_for_system_journal()</code>)</li>
+    <li><a href="https://github.com/systemd/systemd/blob/main/NEWS" target="_blank" rel="noopener">systemd NEWS</a>:
+        v254 (implizites <code>PrivateUsers=</code>, <code>CAP_WAKE_ALARM</code>), v256 (Capsules), v258 (Session-Klassen
+        <code>user-light</code>, <code>background-light</code>)</li>
+    <li><a href="https://systemd.io/NETWORK_ONLINE/" target="_blank" rel="noopener">systemd.io: Running Services After the Network Is Up</a></li>
+    <li><a href="https://github.com/systemd/systemd/issues/26305" target="_blank" rel="noopener">systemd Issue #26305: Enable dependencies on system units from user scope</a></li>
+    <li><a href="https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html" target="_blank" rel="noopener">podman-systemd.unit(5)</a>,
+        <a href="https://github.com/containers/podman/issues/24796" target="_blank" rel="noopener">containers/podman Issue #24796</a></li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Linux Memory: Swap, zram und zswap richtig einsetzen</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">Linux Memory</span>
+  <a href="#pages">Pages</a>
+  <a href="#oom">OOM</a>
+  <a href="#swap">Swap</a>
+  <a href="#zram">zram</a>
+  <a href="#zswap">zswap</a>
+  <a href="#kombination">Kombinieren</a>
+  <a href="#gpu">GPU-Swap</a>
+  <a href="#latenz">Latenzen</a>
+  <a href="#empfehlung">Empfehlungen</a>
+  <a href="#praxis">Praxis</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">Linux Kernel · Memory Management · Stand: Dezember 2026</div>
+  <h1>Linux Memory: Swap, zram und zswap richtig einsetzen</h1>
+  <p>Arbeitsspeicher ist unter Linux kein einheitlicher Block. Welche Pages der Kernel unter Druck freigeben kann,
+     wie zram und zswap arbeiten, was sie kosten und welche Konfiguration zu welchem Gerät passt.</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. PAGES ═══════════════════ -->
+<section id="pages">
+  <h2><span class="num">1</span> Woraus der Speicher besteht</h2>
+
+  <p>Linux verwaltet RAM in <strong>Pages</strong>, auf x86-64 meist 4 KiB groß. Wird der Speicher knapp, sucht der
+     Kernel Pages, die er freigeben kann (<strong>Reclaim</strong>). Wie leicht das geht, hängt vom Typ der Page ab.</p>
+
+  <table>
+    <thead><tr><th>Page-Typ</th><th>Inhalt</th><th><code>/proc/meminfo</code></th><th>Reclaim ohne Swap</th><th>Reclaim mit Swap</th><th>Anteil Desktop</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-client">Anonymous</span></td><td>Heap und Stack von Programmen, an keine Datei gebunden</td><td><code>AnonPages</code></td><td>nein</td><td>ja, in den Swap</td><td>30–60 %</td></tr>
+      <tr><td><span class="badge b-server">File / Page Cache</span></td><td>Programme, Libraries, Dokumente, Datenbankdateien</td><td><code>Cached</code></td><td>ja, Dirty Pages werden vorher zurückgeschrieben</td><td>wie ohne Swap</td><td>20–60 %</td></tr>
+      <tr><td><span class="badge b-job">Shared Memory</span></td><td><code>tmpfs</code> (<code>/tmp</code>, <code>/dev/shm</code>), Shared Memory zwischen Prozessen, oft GPU-Buffer</td><td><code>Shmem</code></td><td>nein</td><td>ja, in den Swap</td><td>1–10 %</td></tr>
+      <tr><td><span class="badge b-disk">Slab</span></td><td>Kernel-Caches für Objekte wie Dentries und Inodes</td><td><code>SReclaimable</code>, <code>SUnreclaim</code></td><td>nur <code>SReclaimable</code></td><td>wird nie geswappt</td><td>2–10 %</td></tr>
+      <tr><td><span class="badge b-risk">Kernel Stacks</span></td><td>ein Stack pro Thread</td><td><code>KernelStack</code></td><td>nein</td><td>nein</td><td>&lt; 1 %</td></tr>
+      <tr><td><span class="badge b-backup">Buffers</span></td><td>Daten von Block Devices, z.B. Dateisystem-Metadaten</td><td><code>Buffers</code></td><td>ja</td><td>wie ohne Swap</td><td>&lt; 2 %</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Ohne Swap</h3>
+      <p>Der Kernel kann nur den Page Cache und einen Teil der Slab-Caches verwerfen. Das trifft genau die Dateien,
+         die gerade gebraucht werden. Der Kernel liest Programme und Libraries dann immer wieder neu von der Platte. Anonymous
+         Pages bleiben im RAM, auch wenn sie seit Stunden niemand angefasst hat.</p>
+    </div>
+    <div class="card client">
+      <h3>Mit Swap</h3>
+      <p>Auch kalte Anonymous Pages und <code>Shmem</code> können aus dem RAM raus. Der Kernel wählt dann zwischen
+         „Datei verwerfen“ und „Page auslagern“, je nachdem, was billiger ist. Der freie Platz geht an Pages, die
+         tatsächlich gebraucht werden.</p>
+    </div>
+  </div>
+
+  <p class="callout"><code>Cached</code> enthält <code>Shmem</code>. Den echten File Cache erhält man erst nach Abzug von
+     <code>Shmem</code>. Wie viel Speicher eine Anwendung belegt, lässt sich meist nur durch Änderungen an der Software
+     beeinflussen. Wie Linux diesen Speicher verwaltet, lässt sich dagegen einstellen.</p>
+</section>
+
+<!-- ═══════════════════ 2. OOM ═══════════════════ -->
+<section id="oom">
+  <h2><span class="num">2</span> Wenn der Speicher ausgeht: OOM</h2>
+
+  <div class="grid-3">
+    <div class="card risk">
+      <h3>Kernel OOM Killer</h3>
+      <p>Greift erst, wenn der Reclaim vollständig gescheitert ist. Bis dahin können Sekunden bis Minuten vergehen, in
+         denen das System kaum reagiert. Das Opfer bestimmt der <code>oom_score</code>, der vor allem auf RAM- und
+         Swap-Verbrauch beruht. Getroffen wird oft der größte Prozess, nicht der mit dem Leak.</p>
+    </div>
+    <div class="card server">
+      <h3>systemd-oomd und earlyoom</h3>
+      <p>Userspace OOM Handler, die früher eingreifen. <code>systemd-oomd</code> beobachtet die Pressure Stall
+         Information (PSI) in <code>/proc/pressure/memory</code> und beendet ganze cgroups, bevor das System hängt.
+         Viele Desktop-Distributionen bringen einen davon mit.</p>
+    </div>
+    <div class="card disk">
+      <h3>Opfer steuern</h3>
+      <p>Mit <code>oom_score_adj</code> (-1000 bis 1000) lässt sich ein Prozess schützen oder bevorzugt opfern. In
+         systemd-Units heißt die Einstellung <code>OOMScoreAdjust=</code>.</p>
+    </div>
+  </div>
+
+  <p>Ein OOM Kill kann helfen, etwa wenn er eine Anwendung mit Memory Leak beendet. Er kann aber auch einen Render-Job
+     oder einen Batch-Lauf nach Stunden abschießen. Die klassische Lösung war mehr RAM. Das ist teuer geworden, deshalb
+     lohnt es sich, das Speichermanagement selbst besser einzustellen.</p>
+</section>
+
+<!-- ═══════════════════ 3. SWAP ═══════════════════ -->
+<section id="swap">
+  <h2><span class="num">3</span> Swap ist kein Notspeicher</h2>
+
+  <p>Swap gibt dem Kernel die Freiheit, kalte Anonymous Pages auszulagern und den RAM für heiße Daten zu nutzen. Als
+     „Notspeicher für den Ernstfall“ ist er falsch verstanden.</p>
+
+  <div class="grid-2">
+    <div class="card disk">
+      <h3>Woher der schlechte Ruf kommt</h3>
+      <ul>
+        <li>Ältere Kernel (4.x, frühe 5.x) hatten einen weniger ausgereiften Reclaim.</li>
+        <li>Kernel 5.8 hat die Abwägung zwischen File Cache und Swap überarbeitet, Kernel 6.1 brachte das
+            <strong>Multi-Gen LRU</strong> (MGLRU), das kalte Pages genauer erkennt.</li>
+        <li>Swap lag früher auf drehenden Platten. Jeder Swap-in kostete einen Seek von mehreren Millisekunden.</li>
+      </ul>
+    </div>
+    <div class="card client">
+      <h3><code>vm.swappiness</code></h3>
+      <p>Wertebereich 0 bis 200, Default 60. Der Wert beschreibt, wie teuer Swap-I/O im Vergleich zu File-I/O ist. Bei
+         100 behandelt der Kernel beides gleich. Werte über 100 sagen ihm, dass Swap billiger ist als das erneute Lesen
+         von Dateien. Das passt, wenn der Swap im RAM liegt (zram) oder vor allem im zswap-Pool landet.</p>
+    </div>
+  </div>
+
+  <h3>Die Speicher-Hierarchie</h3>
+  <div class="stack">
+    <div class="layer l-ram"><strong>RAM</strong><span>alle aktiven Pages, ~0,1 µs</span></div>
+    <div class="layer l-comp"><strong>Komprimiert im RAM: zram oder zswap-Pool</strong><span>kalte Anonymous Pages, ~2–10 µs</span></div>
+    <div class="layer l-gpu"><strong>VRAM als Swap (experimentell)</strong><span>ungenutzter GPU-Speicher, µs bis ms</span></div>
+    <div class="layer l-disk"><strong>Disk Swap: Partition oder Swap File</strong><span>sehr kalte Pages, 0,1 ms (NVMe) bis 10 ms (HDD)</span></div>
+    <div class="layer l-oom"><strong>OOM Kill</strong><span>wenn alles voll ist</span></div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 4. ZRAM ═══════════════════ -->
+<section id="zram">
+  <h2><span class="num">4</span> zram: komprimiertes Swap Device im RAM</h2>
+
+  <p>zram stellt ein Block Device bereit, dessen Inhalt komprimiert im RAM liegt. Als Swap eingebunden landen
+     ausgelagerte Pages dort statt auf der Platte.</p>
+
+  <div class="grid-2">
+    <div class="card backup">
+      <h3>Was zram bringt</h3>
+      <ul>
+        <li>Typische Kompression 2–3×, mit <code>zstd</code> und gut komprimierbaren Daten bis 4×.</li>
+        <li>Komprimieren und Dekomprimieren einer Page dauert Mikrosekunden, auch auf kleinen Kernen wie dem ARM
+            Cortex-A55.</li>
+        <li>Keine Schreiblast auf langsamem oder empfindlichem Speicher wie SD-Karten und eMMC.</li>
+        <li>Pages, die nur aus einem wiederholten Wert bestehen (z.B. Nullen), belegen fast keinen Platz
+            (<code>same_pages</code>).</li>
+      </ul>
+    </div>
+    <div class="card risk">
+      <h3>Was man wissen muss</h3>
+      <ul>
+        <li>Nur der ausgelagerte Teil wird komprimiert. Aus 8 GB RAM werden keine 32 GB.</li>
+        <li>Die Größe (z.B. <code>zram-size = ram / 2</code>) ist die maximale <em>unkomprimierte</em> Kapazität. Reserviert
+            wird nichts, der Pool wächst mit dem Inhalt.</li>
+        <li>Komprimierte Pages belegen weiter RAM. Beispiel: 8 GB RAM mit vollem 4-GB-zram brauchen etwa 1,3 GB, es
+            bleiben rund 6,7 GB unkomprimiert.</li>
+        <li>Unter Speicherdruck mit hoher CPU-Last steigen die Latenzen. Für latenzkritische Workloads wie Datenbanken
+            ist das zu unberechenbar.</li>
+        <li>zram-Speicher wird keiner cgroup zugerechnet. Memory Limits von Containern und Services greifen dafür nicht.</li>
+        <li>zram komprimiert auch schlecht komprimierbare Pages und zählt sie als <code>huge_pages</code>. Das kostet CPU
+            und spart wenig.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Writeback auf ein Backing Device</h3>
+  <p>Seit Kernel 4.14 kann zram Pages auf eine eigene, unformatierte Partition (<code>backing_dev</code>) schreiben. Ein
+     Swap File geht dafür nicht. Der Writeback läuft nicht automatisch nach LRU, sondern auf Anstoß, etwa per Timer:</p>
+<pre><code><span class="cm"># Pages, die seit einer Stunde nicht angefasst wurden, als idle markieren und wegschreiben</span>
+<span class="kw">echo</span> <span class="val">3600</span> &gt; <span class="str">/sys/block/zram0/idle</span>
+<span class="kw">echo</span> <span class="val">idle</span> &gt; <span class="str">/sys/block/zram0/writeback</span>
+<span class="cm"># schlecht komprimierbare Pages wegschreiben</span>
+<span class="kw">echo</span> <span class="val">huge</span> &gt; <span class="str">/sys/block/zram0/writeback</span></code></pre>
+
+  <p class="callout">Seit 2026 gibt es <code>compressed_writeback</code>, per Default aus. Damit schreibt zram Pages
+     komprimiert auf das Backing Device und spart sich das Dekomprimieren. Platz auf der Platte spart das nicht, jede Page
+     belegt weiter einen vollen 4-KiB-Block. Auch das Zurücklesen wird nicht schneller. Das Attribut muss gesetzt werden,
+     bevor das Device initialisiert ist.</p>
+</section>
+
+<!-- ═══════════════════ 5. ZSWAP ═══════════════════ -->
+<section id="zswap">
+  <h2><span class="num">5</span> zswap: komprimierter Cache vor dem Disk Swap</h2>
+
+  <p>zswap ist kein eigenes Device. Es sitzt im Swap-Pfad vor einer Swap-Partition oder einem Swap File. Eine Page, die
+     ausgelagert werden soll, landet zuerst komprimiert in einem RAM-Pool. Erst wenn der Pool voll ist, wandern die am
+     längsten ungenutzten Pages auf die Platte.</p>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Stärken</h3>
+      <ul>
+        <li>Kürzlich ausgelagerte Pages bleiben schnell erreichbar. Kalte Pages wandern auf die Platte und geben RAM frei.</li>
+        <li>Der Kernel kennt über den Reclaim-Pfad heiße und kalte Pages. Die Reihenfolge stimmt also.</li>
+        <li>Schlecht komprimierbare Pages lehnt zswap ab, sie gehen direkt auf die Platte (Zähler
+            <code>reject_compress_poor</code>).</li>
+        <li>Der Pool wird normal über die cgroup abgerechnet.</li>
+        <li>Unter Druck wird das System langsam schlechter, statt plötzlich zu hängen.</li>
+      </ul>
+    </div>
+    <div class="card disk">
+      <h3>Schwächen</h3>
+      <ul>
+        <li>Braucht immer einen Disk Swap dahinter. zswap und Disk Swap sind keine Alternativen, sondern ein Paar.</li>
+        <li>Eine Page von der Platte zu lesen ist viel langsamer als aus zram.</li>
+        <li>Beim Writeback dekomprimiert zswap die Page. Auf der Platte liegt sie unkomprimiert.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Parameter</h3>
+  <table>
+    <thead><tr><th>Parameter</th><th>Bedeutung</th><th>Default</th></tr></thead>
+    <tbody>
+      <tr><td><code>enabled</code></td><td>zswap an oder aus, auch zur Laufzeit. Beim Boot per <code>zswap.enabled=1</code></td><td>Kernel-Config (<code>CONFIG_ZSWAP_DEFAULT_ON</code>)</td></tr>
+      <tr><td><code>compressor</code></td><td>Kompressionsalgorithmus, z.B. <code>lz4</code> oder <code>zstd</code></td><td>Kernel-Config</td></tr>
+      <tr><td><code>max_pool_percent</code></td><td>Obergrenze des Pools in Prozent des RAM</td><td>20</td></tr>
+      <tr><td><code>accept_threshold_percent</code></td><td>Ab welchem Füllstand ein voller Pool wieder Pages annimmt</td><td>90</td></tr>
+      <tr><td><code>shrinker_enabled</code></td><td>Proaktiver Writeback kalter Pages auf die Platte (seit 6.8)</td><td>aus</td></tr>
+      <tr><td><code>memory.zswap.writeback</code></td><td>pro cgroup: <code>0</code> verbietet den Writeback auf die Platte (seit 6.8)</td><td>1</td></tr>
+    </tbody>
+  </table>
+  <p class="callout">Die globalen Parameter liegen unter <code>/sys/module/zswap/parameters/</code>, Statistiken unter
+     <code>/sys/kernel/debug/zswap/</code>. Ist <code>max_pool_percent</code> erreicht, geht jede neue Page direkt auf die
+     Platte. Mit aktivem Shrinker passiert der Writeback früher und gleichmäßiger.</p>
+</section>
+
+<!-- ═══════════════════ 6. KOMBINIEREN ═══════════════════ -->
+<section id="kombination">
+  <h2><span class="num">6</span> Was sich kombinieren lässt und was nicht</h2>
+
+  <div class="grid-3">
+    <div class="card risk">
+      <h3>zram + zswap: nein</h3>
+      <p>zswap würde die Pages zuerst komprimieren und zram sie danach ein zweites Mal. Wer zram nutzt, schaltet zswap
+         mit dem Kernel-Parameter <code>zswap.enabled=0</code> ab.</p>
+    </div>
+    <div class="card disk">
+      <h3>zram + Disk Swap: mit Vorsicht</h3>
+      <p>zram bekommt die höhere Priorität (<code>zram-generator</code> setzt 100), Linux füllt erst zram und weicht dann
+         auf die Platte aus. Die Pages auf der Platte sind dabei nicht komprimiert.</p>
+    </div>
+    <div class="card server">
+      <h3>zswap + Disk Swap: ja</h3>
+      <p>So ist zswap gedacht. Für die meisten Desktops und Server mit schneller SSD die beste Wahl.</p>
+    </div>
+  </div>
+
+  <div class="card risk">
+    <h3>LRU Inversion</h3>
+    <p>Läuft zram vor einem Disk Swap, landen die zuerst ausgelagerten Pages in zram. Das sind oft kalte Pages, und sie
+       bleiben dort, solange sie niemand anfasst. Ist zram voll, geht alles Weitere auf die Platte, auch Pages, die bald
+       wieder gebraucht werden. Der schnelle Speicher hält dann die kalten Daten, der langsame die warmen. Das kann
+       langsamer sein als ganz ohne komprimierten Swap. Ein zram-Writeback mildert das, muss aber von Hand eingerichtet
+       und getaktet werden.</p>
+  </div>
+
+  <div class="card backup">
+    <h3>Warum Fedora trotzdem zram nutzt</h3>
+    <p>Fedora will keinen Swap auf der Platte, unter anderem damit Schlüssel, Passwörter und Session Tokens nicht auf
+       persistentem Speicher landen. zswap kam deshalb nicht in Frage. Mit nur einem Swap Device gibt es auch keine LRU
+       Inversion, und <code>systemd-oomd</code> greift ein, bevor zram das System festfährt. Ohne Userspace OOM Handler
+       kann ein volles zram das System minutenlang hängen lassen, weil der Kernel noch freie Swap-Slots sieht, obwohl der
+       RAM erschöpft ist.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 7. GPU ═══════════════════ -->
+<section id="gpu">
+  <h2><span class="num">7</span> GPU-Speicher als Swap</h2>
+
+  <p>Ungenutzter VRAM oder reservierter iGPU-Speicher kann als Swap dienen. Das ist <strong>stark experimentell</strong>
+     und nimmt Spielen und Rendering den Speicher weg. Interessant ist es vor allem für Laptops, deren iGPU einen festen
+     Anteil reserviert, der sich im BIOS nicht ändern lässt, etwa 16 von 64 GB.</p>
+
+  <table>
+    <thead><tr><th>Ansatz</th><th>Wie</th><th>Einschränkung</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-job">MTD</span></td><td>bildet GPU-Speicher als Block Device ab</td><td>funktioniert nicht mit proprietären Treibern</td></tr>
+      <tr><td><span class="badge b-job">vramfs</span></td><td>FUSE-Dateisystem im VRAM über OpenCL, darauf ein Swap File</td><td>Berichte über komplette Freezes, wenn Prozesse ausgelagert werden, die der Treiber selbst braucht</td></tr>
+      <tr><td><span class="badge b-job">nbd-vram</span></td><td>reserviert VRAM über den CUDA-Treiber und stellt ihn als NBD Block Device bereit</td><td>nur NVIDIA, ~250 µs pro Fault</td></tr>
+      <tr><td><span class="badge b-job">USM</span></td><td>neueres Projekt für NVIDIA-GPUs</td><td>nur NVIDIA, ~9 µs pro Page</td></tr>
+    </tbody>
+  </table>
+  <p class="callout">GPU-Swap bekommt eine höhere Priorität als der Disk Swap. Prozesse, die der GPU-Treiber selbst
+     braucht, dürfen nicht in diesem Swap landen, sonst blockiert sich das System.</p>
+</section>
+
+<!-- ═══════════════════ 8. LATENZEN ═══════════════════ -->
+<section id="latenz">
+  <h2><span class="num">8</span> Latenzen im Vergleich</h2>
+
+  <p>Grobe Werte für das Zurücklesen einer ausgelagerten Page. Die Balken sind logarithmisch, jeder Fünftel-Schritt ist
+     Faktor 10.</p>
+
+  <div class="lat">
+    <div class="label">RAM (Referenz)</div><div class="track"><div class="bar ram" style="width:2%"></div></div><div class="val">~0,1 µs</div>
+    <div class="label">zram</div><div class="track"><div class="bar zram" style="width:34%"></div></div><div class="val">~2–10 µs</div>
+    <div class="label">zswap (RAM-Pool)</div><div class="track"><div class="bar zswap" style="width:34%"></div></div><div class="val">~2–10 µs</div>
+    <div class="label">GPU-Swap (USM)</div><div class="track"><div class="bar gpu" style="width:39%"></div></div><div class="val">~9 µs</div>
+    <div class="label">Disk Swap NVMe</div><div class="track"><div class="bar disk" style="width:60%"></div></div><div class="val">~0,1 ms</div>
+    <div class="label">Disk Swap SATA SSD</div><div class="track"><div class="bar disk" style="width:66%"></div></div><div class="val">~0,2 ms</div>
+    <div class="label">GPU-Swap (nbd-vram)</div><div class="track"><div class="bar gpu" style="width:68%"></div></div><div class="val">~0,25 ms</div>
+    <div class="label">Disk Swap eMMC / SD</div><div class="track"><div class="bar slow" style="width:80%"></div></div><div class="val">1 ms und mehr</div>
+    <div class="label">Disk Swap HDD</div><div class="track"><div class="bar slow" style="width:97%"></div></div><div class="val">5–10 ms</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card backup">
+      <h3>Algorithmus</h3>
+      <p><code>lz4</code> dekomprimiert schneller, <code>zstd</code> komprimiert stärker. Auf schwachen CPUs und bei
+         latenzkritischen Anwendungen lohnt <code>lz4</code>, wenn RAM knapp ist eher <code>zstd</code>.</p>
+    </div>
+    <div class="card client">
+      <h3><code>vm.page-cluster</code></h3>
+      <p>Default 3: Bei jedem Swap-in liest der Kernel 2³ = 8 Pages am Stück. Das hilft bei Platten. zram hat keine
+         Seek-Kosten, die zusätzlichen Pages sind dort meist verschwendet. Für reines zram passt <code>0</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 9. EMPFEHLUNGEN ═══════════════════ -->
+<section id="empfehlung">
+  <h2><span class="num">9</span> Welche Konfiguration für welches Gerät</h2>
+
+  <table>
+    <thead><tr><th>Szenario</th><th>RAM</th><th>Speicher</th><th>Konfiguration</th><th>Begründung</th></tr></thead>
+    <tbody>
+      <tr><td>Linux Handheld</td><td>1–2 GB</td><td>SD-Karte</td><td><span class="badge b-backup">zram</span> 30 % des RAM, kein Disk Swap</td><td>UI und Hintergrundprozesse komprimiert halten, RAM für Spiele frei machen</td></tr>
+      <tr><td>SBC / Mini-Server</td><td>512 MB–4 GB</td><td>SD / eMMC</td><td><span class="badge b-backup">zram</span> 50–100 % des RAM, kein Disk Swap</td><td>langsamer, empfindlicher Speicher; lieber ein OOM Kill als Thrashing</td></tr>
+      <tr><td>Office-Desktop</td><td>8 GB</td><td>eMMC oder langsame SATA SSD</td><td><span class="badge b-backup">zram</span> 4 GB (50 %), kein Disk Swap</td><td>langsamen Speicher meiden, dafür etwas Kompressionslatenz</td></tr>
+      <tr><td>Laptop mit dedizierter GPU</td><td>16 GB + 8 GB VRAM</td><td>NVMe</td><td><span class="badge b-job">VRAM-Swap</span> (höhere Priorität) + <span class="badge b-server">zswap</span> + Disk Swap</td><td>experimentell, bringt aber rund 50 % zusätzlichen Speicher</td></tr>
+      <tr><td>Workstation</td><td>32 GB</td><td>NVMe</td><td><span class="badge b-server">zswap</span> + 32 GB Disk Swap</td><td>kalte Pages aus Builds oder Videoschnitt wandern auf die schnelle NVMe</td></tr>
+      <tr><td>Gaming-PC</td><td>16 GB</td><td>NVMe</td><td><span class="badge b-server">zswap</span> + 8 GB Disk Swap</td><td>Desktop und Browser während des Spielens auf die Platte schieben</td></tr>
+      <tr><td>Datenbank-Server</td><td>64 GB</td><td>NVMe</td><td><span class="badge b-server">zswap</span> (<code>max_pool_percent=10</code>) + 16 GB Disk Swap</td><td>berechenbare Latenz, RAM bleibt für die Datenbank frei</td></tr>
+      <tr><td>Batch-Server</td><td>64 GB</td><td>SATA oder NVMe</td><td><span class="badge b-server">zswap</span> + 16 GB Disk Swap</td><td>Latenz unkritisch, alte Batch-Pages wandern auf die Platte</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-3">
+    <div class="card server">
+      <h3>Schnelle NVMe</h3>
+      <p>zswap mit Disk Swap ist hier der passende Default. Im Zweifel ist zswap die bessere Wahl.</p>
+    </div>
+    <div class="card backup">
+      <h3>Langsamer oder kein Speicher</h3>
+      <p>Hier passt zram ohne Disk Swap. Dazu gehört <code>systemd-oomd</code> oder <code>earlyoom</code>.</p>
+    </div>
+    <div class="card risk">
+      <h3>Container und cgroups</h3>
+      <p>zram umgeht die Memory-Abrechnung pro cgroup. Auf Servern mit Containern ist deshalb zswap die richtige Wahl.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 10. PRAXIS ═══════════════════ -->
+<section id="praxis">
+  <h2><span class="num">10</span> Praxis: prüfen und einrichten</h2>
+
+  <h3>Aktuellen Zustand ansehen</h3>
+<pre><code><span class="cm"># aktive Swap Devices mit Priorität</span>
+<span class="kw">swapon</span> <span class="val">--show</span>
+
+<span class="cm"># Page-Typen aus Abschnitt 1</span>
+<span class="kw">grep</span> <span class="val">-E</span> <span class="str">'AnonPages|^Cached|Shmem|SReclaimable|SUnreclaim|KernelStack|Buffers|Swap'</span> /proc/meminfo
+
+<span class="cm"># zswap: an oder aus, Parameter, Statistik (debugfs braucht root)</span>
+<span class="kw">grep</span> <span class="val">-r</span> . <span class="str">/sys/module/zswap/parameters/</span>
+<span class="kw">grep</span> <span class="val">-r</span> . <span class="str">/sys/kernel/debug/zswap/</span>
+
+<span class="cm"># zram: Größe, Algorithmus, Daten vor und nach Kompression</span>
+<span class="kw">zramctl</span>
+<span class="kw">cat</span> <span class="str">/sys/block/zram0/mm_stat</span>   <span class="cm"># orig_data_size compr_data_size mem_used_total …</span>
+
+<span class="cm"># Speicherdruck (PSI) und Kernel-Einstellungen</span>
+<span class="kw">cat</span> <span class="str">/proc/pressure/memory</span>
+<span class="kw">sysctl</span> <span class="key">vm.swappiness</span> <span class="key">vm.page-cluster</span></code></pre>
+
+  <div class="grid-2">
+    <div>
+      <h3>zswap mit Swap File</h3>
+<pre><code><span class="cm"># Swap File anlegen (btrfs: btrfs filesystem mkswapfile)</span>
+<span class="kw">fallocate</span> <span class="val">-l</span> 16G <span class="str">/swapfile</span>
+<span class="kw">chmod</span> 600 <span class="str">/swapfile</span>
+<span class="kw">mkswap</span> <span class="str">/swapfile</span> &amp;&amp; <span class="kw">swapon</span> <span class="str">/swapfile</span>
+
+<span class="cm"># Kernel-Parameter, z.B. in GRUB_CMDLINE_LINUX</span>
+<span class="key">zswap.enabled</span>=<span class="val">1</span> <span class="key">zswap.compressor</span>=<span class="val">zstd</span>
+<span class="key">zswap.max_pool_percent</span>=<span class="val">20</span>
+
+<span class="cm"># Shrinker zur Laufzeit einschalten</span>
+<span class="kw">echo</span> <span class="val">Y</span> &gt; <span class="str">/sys/module/zswap/parameters/shrinker_enabled</span></code></pre>
+    </div>
+    <div>
+      <h3>zram mit zram-generator</h3>
+<pre><code><span class="cm"># /etc/systemd/zram-generator.conf</span>
+<span class="key">[zram0]</span>
+<span class="key">zram-size</span> = <span class="val">ram / 2</span>
+<span class="key">compression-algorithm</span> = <span class="val">zstd</span>
+<span class="key">swap-priority</span> = <span class="val">100</span>
+
+<span class="cm"># zswap abschalten (Kernel-Parameter)</span>
+<span class="key">zswap.enabled</span>=<span class="val">0</span>
+
+<span class="cm"># /etc/sysctl.d/99-zram.conf</span>
+<span class="key">vm.page-cluster</span> = <span class="val">0</span>
+<span class="key">vm.swappiness</span> = <span class="val">180</span></code></pre>
+    </div>
+  </div>
+
+  <p class="callout">Ohne <code>zram-size</code> nimmt zram-generator <code>min(ram / 2, 4096)</code> MB. Alle Befehle mit
+     Schreibzugriff auf <code>/sys</code>, <code>/proc</code> oder <code>/etc</code> brauchen root.</p>
+
+  <h3>Quellen</h3>
+  <ul>
+    <li>Laurens Bosscher: <a href="https://blog.bosscher.ch/posts/linux_memory_hierarchy/" target="_blank" rel="noopener">Swap, zram and zswap on Linux</a> (Grundlage dieser Seite)</li>
+    <li>Chris Down: <a href="https://chrisdown.name/2026/03/24/zswap-vs-zram-when-to-use-what.html" target="_blank" rel="noopener">Debunking zswap and zram myths</a></li>
+    <li>Chris Down: <a href="https://chrisdown.name/2018/01/02/in-defence-of-swap.html" target="_blank" rel="noopener">In defence of swap</a></li>
+    <li>Kernel-Doku: <a href="https://docs.kernel.org/admin-guide/mm/zswap.html" target="_blank" rel="noopener">zswap</a>,
+        <a href="https://docs.kernel.org/admin-guide/blockdev/zram.html" target="_blank" rel="noopener">zram</a>,
+        <a href="https://docs.kernel.org/admin-guide/sysctl/vm.html" target="_blank" rel="noopener">sysctl vm</a></li>
+    <li><a href="https://github.com/systemd/zram-generator" target="_blank" rel="noopener">systemd/zram-generator</a></li>
+    <li>Arch Wiki: <a href="https://wiki.archlinux.org/title/Swap_on_video_RAM" target="_blank" rel="noopener">Swap on video RAM</a></li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

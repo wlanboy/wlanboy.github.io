@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PostgreSQL: Konzepte, Architektur und Betrieb</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">PostgreSQL</span>
+  <a href="#basics">Grundlagen</a>
+  <a href="#versionen">Versionen</a>
+  <a href="#architektur">Architektur</a>
+  <a href="#mvcc">MVCC</a>
+  <a href="#vacuum">VACUUM</a>
+  <a href="#wal">WAL &amp; Replikation</a>
+  <a href="#indizes">Indizes</a>
+  <a href="#erweiterungen">Erweiterungen</a>
+  <a href="#betrieb">Betrieb</a>
+  <a href="#neu">Neu in 18/19</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">Relationale Datenbank · Open Source · Stand: Dezember 2026</div>
+  <h1>PostgreSQL: wie die Datenbank intern arbeitet</h1>
+  <p>Prozesse, Speicher, MVCC, VACUUM und WAL, dazu Replikation, Indizes und Erweiterungen. Am Ende stehen Betrieb
+     mit Pooling, Backup und Kubernetes sowie die Neuerungen aus PostgreSQL 18 und 19.</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. GRUNDLAGEN ═══════════════════ -->
+<section id="basics">
+  <h2><span class="num">1</span> Was ist PostgreSQL?</h2>
+
+  <div class="grid-3">
+    <div class="card server">
+      <h3>Objektrelationale Datenbank</h3>
+      <p>Tabellen, SQL, Transaktionen mit ACID-Garantien und Fremdschlüsseln. Dazu Datentypen, die über klassisches
+         SQL hinausgehen: <code>jsonb</code>, Arrays, Ranges, Enums und eigene Typen.</p>
+    </div>
+    <div class="card job">
+      <h3>Erweiterbar</h3>
+      <p>Datentypen, Indexverfahren, Funktionen und Sprachen lassen sich als Extension nachladen. PostGIS,
+         pgvector und TimescaleDB setzen auf diesem Mechanismus auf.</p>
+    </div>
+    <div class="card backup">
+      <h3>Freie Lizenz, keine Firma</h3>
+      <p>Die PostgreSQL License ist eine kurze, BSD-artige Lizenz. Entwickelt wird von der PostgreSQL Global
+         Development Group. Kein einzelnes Unternehmen besitzt das Projekt.</p>
+    </div>
+  </div>
+
+  <table>
+    <thead><tr><th>Zeitpunkt</th><th>Ereignis</th></tr></thead>
+    <tbody>
+      <tr><td>1986</td><td>Projekt POSTGRES an der UC Berkeley unter Michael Stonebraker, Nachfolger von Ingres.</td></tr>
+      <tr><td>1995</td><td>Postgres95 ersetzt die Abfragesprache PostQUEL durch SQL.</td></tr>
+      <tr><td>1996/97</td><td>Umbenennung in PostgreSQL, erste Version 6.0.</td></tr>
+      <tr><td>2005–2010</td><td>Windows-Port (8.0), eingebaute Streaming-Replikation und Hot Standby (9.0).</td></tr>
+      <tr><td>2014–2017</td><td><code>jsonb</code> (9.4), deklarative Partitionierung und logische Replikation (10).</td></tr>
+      <tr><td>2025</td><td>PostgreSQL 18 mit asynchronem I/O und <code>uuidv7()</code>.</td></tr>
+      <tr><td>November 2026</td><td>PostgreSQL 19 mit <code>REPACK</code>, <code>WAIT FOR LSN</code> und Plan Advice.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════ 2. VERSIONEN ═══════════════════ -->
+<section id="versionen">
+  <h2><span class="num">2</span> Versionen und Support</h2>
+
+  <p>Einmal im Jahr erscheint eine Major-Version, die fünf Jahre lang Fixes bekommt. Minor-Releases mit Bug- und
+     Sicherheitsfixes kommen mindestens jedes Quartal. Ein Minor-Update tauscht nur die Binaries, das Datenformat
+     bleibt gleich. Ein Major-Update braucht <code>pg_upgrade</code>, Dump und Restore oder logische Replikation.</p>
+
+  <table>
+    <thead><tr><th>Version</th><th>Aktuelle Minor</th><th>Erschienen</th><th>Support bis</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-server">19</span></td><td>19.0</td><td>19.11.2026</td><td>November 2031</td></tr>
+      <tr><td><span class="badge b-server">18</span></td><td>18.7</td><td>25.09.2025</td><td>November 2030</td></tr>
+      <tr><td><span class="badge b-server">17</span></td><td>17.12</td><td>26.09.2024</td><td>November 2029</td></tr>
+      <tr><td><span class="badge b-disk">16</span></td><td>16.16</td><td>14.09.2023</td><td>November 2028</td></tr>
+      <tr><td><span class="badge b-risk">15</span></td><td>15.20</td><td>13.10.2022</td><td>November 2027</td></tr>
+    </tbody>
+  </table>
+
+  <p class="callout">PostgreSQL 19 kam rund zwei Monate später als üblich. Als Grund nennen Berichte eine Welle neu
+     gefundener Fehler und Sicherheitslücken, die zum großen Teil mit Hilfe von KI-Werkzeugen gefunden wurden.
+     Quelle für die Tabelle: <a href="https://www.postgresql.org/support/versioning/">postgresql.org/support/versioning</a>.</p>
+</section>
+
+<!-- ═══════════════════ 3. ARCHITEKTUR ═══════════════════ -->
+<section id="architektur">
+  <h2><span class="num">3</span> Architektur: ein Prozess pro Verbindung</h2>
+
+  <div class="diagram" id="diag-arch"></div>
+  <p class="diagram-caption">Der Postmaster nimmt Verbindungen an und startet für jede einen eigenen Backend-Prozess.
+     Alle Prozesse teilen sich Shared Buffers und WAL-Puffer.</p>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Prozesse</h3>
+      <ul>
+        <li><strong>Postmaster</strong>: Hauptprozess, lauscht auf Port 5432 und forkt die anderen Prozesse.</li>
+        <li><strong>Backend</strong>: einer pro Client-Verbindung. Er parst, plant und führt die Abfragen aus.</li>
+        <li><strong>Hintergrundprozesse</strong>: Checkpointer, Background Writer, WAL Writer, Autovacuum Launcher
+            und Worker, WAL Sender für Replicas, seit Version 18 auch I/O-Worker.</li>
+      </ul>
+    </div>
+    <div class="card disk">
+      <h3>Speicher</h3>
+      <ul>
+        <li><code>shared_buffers</code>: gemeinsamer Cache für 8-kB-Datenseiten. Default 128 MB, üblich sind etwa 25 % des RAM.</li>
+        <li>Daneben liest PostgreSQL über den Page Cache des Betriebssystems. <code>effective_cache_size</code> sagt dem Planer, wie viel davon er erwarten darf.</li>
+        <li><code>work_mem</code> gilt pro Sortier- oder Hash-Schritt einer Abfrage, nicht pro Verbindung. Eine Abfrage kann ihn mehrfach belegen.</li>
+        <li><code>maintenance_work_mem</code> für VACUUM, <code>CREATE INDEX</code> und Ähnliches.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card risk">
+    <h3>Was aus dem Prozessmodell folgt</h3>
+    <p>Jede Verbindung kostet einen Prozess mit eigenem Speicher. Hunderte offene Verbindungen aus vielen Pods
+       bremsen die Datenbank, auch wenn die meisten nichts tun. <code>max_connections</code> steht per Default auf 100.
+       Viele Anwendungen brauchen deshalb einen Connection Pooler (siehe <a href="#betrieb">Betrieb</a>).</p>
+  </div>
+
+  <h3>Wie eine Abfrage läuft</h3>
+  <ol class="steps">
+    <li><strong>Parser</strong> prüft die Syntax und baut einen Parse-Baum.</li>
+    <li><strong>Rewriter</strong> löst Views und Regeln auf.</li>
+    <li><strong>Planer</strong> schätzt anhand der Statistiken aus <code>ANALYZE</code> die Kosten möglicher Pläne und wählt den günstigsten.</li>
+    <li><strong>Executor</strong> führt den Plan aus. Bei großen Tabellen auch parallel mit mehreren Worker-Prozessen.</li>
+  </ol>
+
+<pre><code><span class="kw">EXPLAIN</span> (<span class="val">ANALYZE</span>, <span class="val">BUFFERS</span>)
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders <span class="kw">WHERE</span> customer_id = <span class="val">42</span>;
+<span class="cm">-- zeigt den gewählten Plan, geschätzte gegen echte Zeilen und gelesene Seiten.</span>
+<span class="cm">-- Seit 18 sind BUFFERS bei ANALYZE automatisch dabei.</span></code></pre>
+</section>
+
+<!-- ═══════════════════ 4. MVCC ═══════════════════ -->
+<section id="mvcc">
+  <h2><span class="num">4</span> MVCC: Leser und Schreiber blockieren sich nicht</h2>
+
+  <p>PostgreSQL überschreibt Zeilen nicht. Ein <code>UPDATE</code> schreibt eine neue Version der Zeile (Tuple) und
+     markiert die alte als beendet. Jede Version trägt die Transaktions-IDs <code>xmin</code> (angelegt von) und
+     <code>xmax</code> (gelöscht von). Jede Transaktion sieht anhand ihres Snapshots genau die Versionen, die für sie
+     gültig sind.</p>
+
+  <div class="diagram" id="diag-mvcc"></div>
+  <p class="diagram-caption">Transaktion 101 ändert den Preis. Transaktion 100 hat ihren Snapshot vorher genommen
+     und liest weiter die alte Version, ohne zu warten.</p>
+
+  <h3>Isolation Levels</h3>
+  <table>
+    <thead><tr><th>Level</th><th>Was die Transaktion sieht</th><th>Hinweis</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-server">Read Committed</span></td><td>neuer Snapshot für jedes Statement</td><td>Das ist der Default. <em>Read Uncommitted</em> verhält sich genauso, Dirty Reads gibt es nicht.</td></tr>
+      <tr><td><span class="badge b-disk">Repeatable Read</span></td><td>ein Snapshot für die ganze Transaktion</td><td>PostgreSQL setzt das als Snapshot Isolation um. Ändert eine andere Transaktion dieselbe Zeile, bricht die eigene mit einem Serialisierungsfehler ab.</td></tr>
+      <tr><td><span class="badge b-risk">Serializable</span></td><td>wie Repeatable Read, zusätzlich Prüfung auf Abhängigkeiten</td><td>PostgreSQL nutzt Serializable Snapshot Isolation (SSI). Die Anwendung muss bei SQLSTATE <code>40001</code> die Transaktion wiederholen.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>HOT-Updates</h3>
+      <p>Ändert ein <code>UPDATE</code> keine indizierte Spalte und passt die neue Version auf dieselbe Seite, müssen
+         die Indizes nicht angefasst werden (Heap-Only Tuple). Ein <code>fillfactor</code> unter 100 lässt dafür
+         Platz auf den Seiten.</p>
+    </div>
+    <div class="card disk">
+      <h3>TOAST</h3>
+      <p>Werte über etwa 2 kB, etwa lange Texte oder große <code>jsonb</code>-Dokumente, werden komprimiert und in eine
+         eigene TOAST-Tabelle ausgelagert. Seit 19 ist <code>lz4</code> die Standard-Komprimierung, sofern PostgreSQL
+         mit LZ4 gebaut wurde.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 5. VACUUM ═══════════════════ -->
+<section id="vacuum">
+  <h2><span class="num">5</span> VACUUM: alte Zeilenversionen aufräumen</h2>
+
+  <p>Alte Versionen bleiben liegen, bis keine Transaktion sie mehr sehen kann. Erst dann gibt <code>VACUUM</code>
+     ihren Platz zur Wiederverwendung frei. Autovacuum erledigt das im Hintergrund, sobald sich in einer Tabelle
+     genug Zeilen geändert haben.</p>
+
+  <div class="grid-3">
+    <div class="card job">
+      <h3>Platz freigeben</h3>
+      <p>Tote Tuples werden entfernt, der Platz auf der Seite wird wiederverwendet. Die Datei schrumpft dabei
+         normalerweise nicht.</p>
+    </div>
+    <div class="card job">
+      <h3>Statistiken und Visibility Map</h3>
+      <p><code>ANALYZE</code> aktualisiert die Statistiken für den Planer. Die Visibility Map merkt sich Seiten, auf
+         denen alle Zeilen sichtbar sind. Davon profitieren Index-Only Scans.</p>
+    </div>
+    <div class="card job">
+      <h3>Einfrieren</h3>
+      <p>Transaktions-IDs sind 32 Bit groß. Damit alte Zeilen nach etwa 2 Milliarden Transaktionen nicht plötzlich
+         „in der Zukunft“ liegen, markiert VACUUM sie als eingefroren (Freeze).</p>
+    </div>
+  </div>
+
+  <div class="diagram" id="diag-vacuum"></div>
+  <p class="diagram-caption">Eine lange offene Transaktion hält den Horizont fest. VACUUM darf nichts entfernen, was sie
+     noch sehen könnte, und die Tabelle wächst.</p>
+
+  <div class="grid-2">
+    <div class="card risk">
+      <h3>Was VACUUM aufhält</h3>
+      <ul>
+        <li>Sessions im Zustand <code>idle in transaction</code>, etwa nach einem vergessenen <code>COMMIT</code></li>
+        <li>lange laufende Abfragen und Reports</li>
+        <li>verwaiste Replication Slots und Prepared Transactions</li>
+        <li>Standbys mit <code>hot_standby_feedback = on</code> und langen Abfragen</li>
+      </ul>
+      <p>Die Folgen sind Bloat, langsamere Scans und im schlimmsten Fall ein Schutz-Stopp gegen Wraparound, bei dem die Datenbank
+         keine neuen Transaktions-IDs mehr vergibt.</p>
+    </div>
+    <div class="card server">
+      <h3>Gegenmittel</h3>
+      <ul>
+        <li><code>idle_in_transaction_session_timeout</code>, <code>statement_timeout</code> und seit 17 <code>transaction_timeout</code> setzen</li>
+        <li>Autovacuum für große, viel geänderte Tabellen pro Tabelle schärfer einstellen, etwa mit <code>autovacuum_vacuum_scale_factor</code></li>
+        <li>Alter von Transaktionen und Slots überwachen: <code>pg_stat_activity</code>, <code>pg_replication_slots</code></li>
+        <li>Seit 19: <code>pg_stat_autovacuum_scores</code> zeigt, welche Tabelle Autovacuum als Nächstes bearbeiten will</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Tabellen wirklich verkleinern</h3>
+  <table>
+    <thead><tr><th>Befehl</th><th>Wirkung</th><th>Sperre</th></tr></thead>
+    <tbody>
+      <tr><td><code>VACUUM</code></td><td>Platz intern wiederverwenden, kürzt höchstens leere Seiten am Dateiende</td><td>keine Blockade für Lesen und Schreiben</td></tr>
+      <tr><td><code>VACUUM FULL</code> / <code>CLUSTER</code></td><td>schreibt die Tabelle neu, gibt Platz ans Dateisystem zurück</td><td>exklusiv für die ganze Laufzeit</td></tr>
+      <tr><td><code>REPACK</code> <span class="badge b-server">19</span></td><td>ersetzt beide Befehle, optional nach einem Index sortiert</td><td>exklusiv</td></tr>
+      <tr><td><code>REPACK (CONCURRENTLY)</code> <span class="badge b-server">19</span></td><td>wie <code>REPACK</code>, Lesen und Schreiben laufen weiter</td><td>nur kurz exklusiv für den Tausch am Ende</td></tr>
+    </tbody>
+  </table>
+  <p class="callout">Vor Version 19 war dafür die Extension <code>pg_repack</code> der übliche Weg.</p>
+</section>
+
+<!-- ═══════════════════ 6. WAL ═══════════════════ -->
+<section id="wal">
+  <h2><span class="num">6</span> WAL, Checkpoints und Replikation</h2>
+
+  <p>Jede Änderung landet zuerst im Write-Ahead Log (WAL), bevor die geänderte Datenseite auf die Platte geht. Beim
+     <code>COMMIT</code> muss nur das WAL per <code>fsync</code> sicher sein. Nach einem Absturz spielt PostgreSQL das
+     WAL ab dem letzten Checkpoint erneut ab. Dasselbe WAL ist die Grundlage für Replikation und Point-in-Time-Recovery.</p>
+
+  <div class="grid-2">
+    <div class="card disk">
+      <h3>Checkpoints</h3>
+      <p>Der Checkpointer schreibt regelmäßig alle geänderten Seiten aus den Shared Buffers in die Datendateien. Danach
+         wird älteres WAL für die Crash-Recovery nicht mehr gebraucht. Ausgelöst durch <code>checkpoint_timeout</code>
+         (Default 5 min) oder wenn <code>max_wal_size</code> (Default 1 GB) erreicht ist.</p>
+    </div>
+    <div class="card disk">
+      <h3>Durability abwägen</h3>
+      <p><code>synchronous_commit = off</code> wartet beim Commit nicht auf <code>fsync</code>. Bei einem Absturz können
+         die letzten Transaktionen fehlen, die Datenbank bleibt aber konsistent. <code>fsync = off</code> dagegen kann
+         die Datenbank beschädigen und gehört nur in Wegwerf-Testumgebungen.</p>
+    </div>
+  </div>
+
+  <div class="diagram" id="diag-repl"></div>
+  <p class="diagram-caption">Physische Replikation überträgt das WAL Byte für Byte an Standbys. Logische Replikation
+     überträgt Zeilenänderungen einzelner Tabellen an eine unabhängige Datenbank.</p>
+
+  <table>
+    <thead><tr><th></th><th>Physisch (Streaming)</th><th>Logisch (Publication/Subscription)</th></tr></thead>
+    <tbody>
+      <tr><td>Umfang</td><td>der ganze Cluster mit allen Datenbanken</td><td>ausgewählte Tabellen, seit 19 auch Sequenzen</td></tr>
+      <tr><td>Ziel</td><td>Standby, nur lesbar (Hot Standby)</td><td>normale, beschreibbare Datenbank</td></tr>
+      <tr><td>Versionen</td><td>gleiche Major-Version</td><td>über Major-Versionen hinweg, daher nützlich für Upgrades</td></tr>
+      <tr><td>DDL</td><td>wird mit übertragen</td><td>wird nicht übertragen, Schema muss vorher passen</td></tr>
+      <tr><td>Einsatz</td><td>Hochverfügbarkeit, Lese-Replicas, Backups vom Standby</td><td>Upgrades, Teil-Replikation, Datenfluss in andere Systeme</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card backup">
+      <h3>Synchron oder asynchron</h3>
+      <p>Per Default ist Replikation asynchron. Fällt der Primary aus, können die letzten Commits auf dem Standby fehlen.
+         Mit <code>synchronous_standby_names</code> wartet der Commit, bis ein oder mehrere Standbys das WAL bestätigt
+         haben. Das kostet Latenz pro Commit.</p>
+      <p>Seit 19 kann eine Anwendung auf dem Standby mit <code>WAIT FOR LSN</code> warten, bis eine bestimmte
+         WAL-Position angekommen ist, und liest dann ihre eigenen Schreibvorgänge.</p>
+    </div>
+    <div class="card risk">
+      <h3>Replication Slots und Failover</h3>
+      <p>Ein Slot sorgt dafür, dass der Primary WAL aufhebt, bis der Empfänger es abgeholt hat. Ist der Empfänger
+         weg, wächst das WAL, bis die Platte voll ist. <code>max_slot_wal_keep_size</code> und seit 18
+         <code>idle_replication_slot_timeout</code> begrenzen das.</p>
+      <p>Automatisches Failover bringt PostgreSQL nicht mit. Das übernehmen Patroni, CloudNativePG oder repmgr.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 7. INDIZES ═══════════════════ -->
+<section id="indizes">
+  <h2><span class="num">7</span> Indextypen</h2>
+
+  <table>
+    <thead><tr><th>Typ</th><th>Gut für</th><th>Beispiel</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-server">B-Tree</span></td><td>Gleichheit, Bereiche, Sortierung. Default. Seit 18 mit Skip Scan, wenn die erste Spalte eines mehrspaltigen Index in der Abfrage fehlt.</td><td><code>WHERE created_at &gt; now() - interval '1 day'</code></td></tr>
+      <tr><td><span class="badge b-server">Hash</span></td><td>nur Gleichheit</td><td><code>WHERE token = '…'</code></td></tr>
+      <tr><td><span class="badge b-job">GIN</span></td><td>Werte mit vielen Elementen: <code>jsonb</code>, Arrays, Volltext, Trigramme (<code>pg_trgm</code>)</td><td><code>WHERE data @&gt; '{"status":"open"}'</code></td></tr>
+      <tr><td><span class="badge b-job">GiST / SP-GiST</span></td><td>Geometrie, Ranges, Nachbarschaftssuche, Exclusion Constraints</td><td>keine überlappenden Buchungen für denselben Raum</td></tr>
+      <tr><td><span class="badge b-disk">BRIN</span></td><td>sehr große Tabellen, deren Werte mit der physischen Reihenfolge korrelieren. Winzig, speichert nur Min/Max pro Seitenblock.</td><td>Zeitreihen, Logs, die nur angehängt werden</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-3">
+    <div class="card server">
+      <h3>Partieller Index</h3>
+      <p>Der Index enthält nur die Zeilen, die eine Bedingung wie <code>… WHERE status = 'open'</code> erfüllen. Er bleibt klein und schnell, wenn Abfragen fast
+         immer denselben Filter nutzen.</p>
+    </div>
+    <div class="card server">
+      <h3>Ausdrucks-Index</h3>
+      <p><code>CREATE INDEX ON users (lower(email))</code> hilft bei Abfragen, die genau diesen Ausdruck verwenden.</p>
+    </div>
+    <div class="card server">
+      <h3>Covering Index</h3>
+      <p>Mit <code>INCLUDE (spalte)</code> liegen zusätzliche Spalten im Index. Die Abfrage kommt mit einem Index-Only
+         Scan aus, sofern die Visibility Map aktuell ist.</p>
+    </div>
+  </div>
+
+  <p class="callout">Im laufenden Betrieb Indizes mit <code>CREATE INDEX CONCURRENTLY</code> anlegen. Ohne
+     <code>CONCURRENTLY</code> sind Schreibzugriffe auf die Tabelle so lange gesperrt, bis der Index fertig ist. Jeder
+     Index kostet bei jedem Schreibvorgang Zeit und verhindert HOT-Updates auf seinen Spalten.</p>
+</section>
+
+<!-- ═══════════════════ 8. ERWEITERUNGEN ═══════════════════ -->
+<section id="erweiterungen">
+  <h2><span class="num">8</span> Datentypen und Erweiterungen</h2>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Eingebaut</h3>
+      <ul>
+        <li><code>jsonb</code> mit Operatoren, GIN-Index und SQL/JSON-Funktionen wie <code>JSON_TABLE</code> (seit 17)</li>
+        <li>Volltextsuche mit <code>tsvector</code>, <code>tsquery</code> und Wörterbüchern für Deutsch</li>
+        <li>Range-Typen und seit 18 temporale Constraints mit <code>WITHOUT OVERLAPS</code></li>
+        <li>deklarative Partitionierung nach Range, List oder Hash</li>
+        <li><code>uuidv7()</code> seit 18: zeitlich sortierte UUIDs, die B-Tree-Indizes schonen</li>
+        <li><code>LISTEN</code>/<code>NOTIFY</code> für einfache Benachrichtigungen</li>
+      </ul>
+    </div>
+    <div class="card job">
+      <h3>Verbreitete Extensions</h3>
+      <ul>
+        <li><strong>pg_stat_statements</strong>: sammelt Laufzeit und Aufrufe pro Abfrage und gehört in jede Installation.</li>
+        <li><strong>PostGIS</strong>: Geodaten, Koordinatensysteme, räumliche Abfragen</li>
+        <li><strong>pgvector</strong>: Vektor-Embeddings mit HNSW- und IVFFlat-Index für Ähnlichkeitssuche</li>
+        <li><strong>TimescaleDB</strong>: Zeitreihen mit automatischer Partitionierung und Komprimierung</li>
+        <li><strong>pg_cron</strong>, <strong>pg_partman</strong>: Jobs und Partitionspflege in der Datenbank</li>
+        <li><strong>postgres_fdw</strong>: Tabellen anderer PostgreSQL-Server abfragen</li>
+        <li><strong>pgaudit</strong>: Audit-Log für Compliance</li>
+      </ul>
+    </div>
+  </div>
+
+<pre><code><span class="kw">CREATE EXTENSION</span> <span class="kw">IF NOT EXISTS</span> pg_stat_statements;  <span class="cm">-- zusätzlich shared_preload_libraries setzen</span>
+
+<span class="kw">SELECT</span> calls, round(mean_exec_time) <span class="kw">AS</span> ms, query
+<span class="kw">FROM</span>   pg_stat_statements
+<span class="kw">ORDER BY</span> total_exec_time <span class="kw">DESC</span>
+<span class="kw">LIMIT</span>  <span class="val">10</span>;                                   <span class="cm">-- die zehn teuersten Abfragen</span></code></pre>
+</section>
+
+<!-- ═══════════════════ 9. BETRIEB ═══════════════════ -->
+<section id="betrieb">
+  <h2><span class="num">9</span> Betrieb: Pooling, Backup, Kubernetes</h2>
+
+  <h3>Connection Pooling</h3>
+  <div class="diagram" id="diag-pool"></div>
+  <p class="diagram-caption">Viele Client-Verbindungen teilen sich wenige Server-Verbindungen. Im Transaction-Modus
+     bekommt ein Client nur für die Dauer einer Transaktion ein Backend.</p>
+
+  <table>
+    <thead><tr><th>PgBouncer-Modus</th><th>Backend gehört dem Client</th><th>Einschränkungen</th></tr></thead>
+    <tbody>
+      <tr><td><code>session</code></td><td>für die ganze Verbindung</td><td>keine, spart aber kaum Backends</td></tr>
+      <tr><td><code>transaction</code></td><td>für eine Transaktion</td><td>Der Session-Zustand bleibt nicht erhalten, betroffen sind <code>SET</code> ohne <code>LOCAL</code>, Advisory Locks auf Session-Ebene, <code>LISTEN</code>, temporäre Tabellen. Prepared Statements auf Protokollebene unterstützt PgBouncer seit 1.21, per Default seit 1.24.</td></tr>
+      <tr><td><code>statement</code></td><td>für ein Statement</td><td>keine Transaktionen über mehrere Statements</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Backup und Restore</h3>
+  <div class="grid-2">
+    <div class="card backup">
+      <h3>Logisch: pg_dump</h3>
+      <ul>
+        <li>exportiert eine Datenbank als SQL oder im Custom-Format, konsistent zu einem Zeitpunkt</li>
+        <li>Rollen und Tablespaces kommen getrennt per <code>pg_dumpall --globals-only</code></li>
+        <li>gut für kleine Datenbanken, Migrationen und Kopien einzelner Tabellen</li>
+        <li>Restore baut alle Indizes neu, bei großen Datenbanken dauert das lange</li>
+      </ul>
+    </div>
+    <div class="card backup">
+      <h3>Physisch: Basis-Backup plus WAL</h3>
+      <ul>
+        <li><code>pg_basebackup</code> kopiert die Datendateien, seit 17 auch inkrementell mit <code>pg_combinebackup</code></li>
+        <li>WAL-Archivierung per <code>archive_command</code> oder <code>archive_library</code> sichert jede Änderung</li>
+        <li>Point-in-Time-Recovery: Basis-Backup zurückspielen, WAL bis zu einem Zeitpunkt abspielen</li>
+        <li>Werkzeuge: pgBackRest, Barman, WAL-G. pgBackRest war im April 2026 kurz eingestellt und wird seit Mai 2026 mit Sponsoren weiterentwickelt.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card risk">
+    <h3>Backups, die nie zurückgespielt wurden, sind keine</h3>
+    <p>Restore regelmäßig in eine eigene Umgebung testen und die Zeit messen. Ein Snapshot des Volumes ohne
+       <code>pg_backup_start</code> und ohne passendes WAL ist kein verlässliches Backup.</p>
+  </div>
+
+  <h3>Auf Kubernetes: CloudNativePG</h3>
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Operator</h3>
+      <ul>
+        <li>CRD <code>Cluster</code> mit Primary und Replicas, Failover und Switchover durch den Operator, ohne Patroni</li>
+        <li>Services <code>-rw</code>, <code>-ro</code> und <code>-r</code> für Schreib- und Lesezugriffe</li>
+        <li>Rollen und Datenbanken deklarativ, PgBouncer über die CRD <code>Pooler</code></li>
+        <li>CNCF-Projekt, seit November 2026 im Status Incubating. Aktuell ist 1.31 mit Support für PostgreSQL 19.</li>
+      </ul>
+    </div>
+    <div class="card backup">
+      <h3>Backups im Operator</h3>
+      <ul>
+        <li>Basis-Backups und WAL-Archiv nach S3-kompatiblem Speicher, <code>ScheduledBackup</code> für Zeitpläne</li>
+        <li>Die eingebaute Barman-Cloud-Anbindung fällt mit 1.32 (geplant etwa März 2027) weg</li>
+        <li>Neue Cluster sollten deshalb gleich das Barman Cloud Plugin mit der Ressource <code>ObjectStore</code> nutzen</li>
+        <li>Alternativ Volume Snapshots über die CSI-Schnittstelle</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Erste Parameter, die man anfasst</h3>
+  <table>
+    <thead><tr><th>Parameter</th><th>Default</th><th>Hinweis</th></tr></thead>
+    <tbody>
+      <tr><td><code>shared_buffers</code></td><td>128 MB</td><td>etwa 25 % des RAM, Neustart nötig</td></tr>
+      <tr><td><code>effective_cache_size</code></td><td>4 GB</td><td>reserviert keinen Speicher, sondern sagt dem Planer, wie viel Cache er aus Shared Buffers und Page Cache erwarten kann</td></tr>
+      <tr><td><code>work_mem</code></td><td>4 MB</td><td>vorsichtig erhöhen, gilt pro Sortier- oder Hash-Schritt</td></tr>
+      <tr><td><code>max_wal_size</code></td><td>1 GB</td><td>höher bei viel Schreiblast, damit Checkpoints seltener kommen</td></tr>
+      <tr><td><code>random_page_cost</code></td><td>4.0</td><td>auf SSD meist 1.1 bis 1.5</td></tr>
+      <tr><td><code>jit</code></td><td>seit 19 <code>off</code></td><td>die Kostenschätzung für JIT war zu oft daneben</td></tr>
+      <tr><td><code>password_encryption</code></td><td><code>scram-sha-256</code></td><td><code>md5</code> ist seit 18 abgekündigt, 19 warnt nach jedem MD5-Login</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════ 10. NEU ═══════════════════ -->
+<section id="neu">
+  <h2><span class="num">10</span> Neu in PostgreSQL 18 und 19</h2>
+
+  <div class="grid-2">
+    <div class="card job">
+      <h3>18 (September 2025)</h3>
+      <ul>
+        <li>Asynchrones I/O mit <code>io_method</code> = <code>worker</code>, <code>io_uring</code> oder <code>sync</code>, bis zu dreimal schneller beim Lesen</li>
+        <li>Skip Scan für mehrspaltige B-Tree-Indizes</li>
+        <li><code>uuidv7()</code>, virtuelle Generated Columns als Default</li>
+        <li><code>OLD</code> und <code>NEW</code> in <code>RETURNING</code></li>
+        <li>Planer-Statistiken überleben <code>pg_upgrade</code>, neue Option <code>--swap</code></li>
+        <li>Daten-Checksummen bei <code>initdb</code> per Default an</li>
+        <li>Anmeldung per OAuth 2.0, <code>md5</code> abgekündigt</li>
+        <li>Protokollversion 3.2, die erste neue seit 2003</li>
+      </ul>
+    </div>
+    <div class="card server">
+      <h3>19 (November 2026)</h3>
+      <ul>
+        <li><code>REPACK</code> und <code>REPACK (CONCURRENTLY)</code> ersetzen <code>VACUUM FULL</code> und <code>CLUSTER</code></li>
+        <li><code>pg_plan_advice</code> und <code>pg_stash_advice</code>: Pläne stabil halten, ohne den Anwendungscode zu ändern</li>
+        <li><code>WAIT FOR LSN</code> für Read-your-writes auf Standbys</li>
+        <li>Logische Replikation ohne Neustart (<code>effective_wal_level</code>), Sequenzen, <code>FOR ALL TABLES EXCEPT</code></li>
+        <li><code>INSERT … ON CONFLICT DO SELECT</code> für „hol oder leg an“</li>
+        <li>Autovacuum mit parallelen Index-Workern und Priorisierung</li>
+        <li><code>COPY</code> nach JSON, <code>IGNORE NULLS</code> in Fensterfunktionen</li>
+        <li>Fremdschlüsselprüfung schneller, Bulk-Inserts im Test fast doppelt so schnell</li>
+        <li>JIT per Default aus, RADIUS-Anmeldung entfernt</li>
+      </ul>
+    </div>
+  </div>
+
+<pre><code><span class="cm">-- 19: Datensatz holen oder anlegen, in einem Statement</span>
+<span class="kw">INSERT INTO</span> tags (name) <span class="kw">VALUES</span> (<span class="str">'postgres'</span>)
+<span class="kw">ON CONFLICT</span> (name) <span class="kw">DO SELECT</span>
+<span class="kw">RETURNING</span> id;</code></pre>
+
+  <p class="callout">Quellen: <a href="https://www.postgresql.org/about/news/postgresql-18-released-3142/">PostgreSQL 18 Release</a>,
+     <a href="https://www.postgresql.org/about/news/postgresql-19-released-3449/">PostgreSQL 19 Release</a>,
+     <a href="https://www.cncf.io/blog/2026/11/10/cloudnativepg-becomes-a-cncf-incubating-project/">CloudNativePG wird CNCF Incubating</a>,
+     <a href="https://www.pgbouncer.org/changelog">PgBouncer Changelog</a>.</p>
+</section>
+
+</main>
+<script src="../shared/diagram-kit.js"></script>
+<script src="diagrams.js"></script>
+</body>
+</html>

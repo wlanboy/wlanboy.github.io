@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TLS &amp; Zertifikate: Chains, SNI, mTLS und Ablauf</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">TLS &amp; Zertifikate</span>
+  <a href="#grundlagen">Grundlagen</a>
+  <a href="#chains">Chains</a>
+  <a href="#sni">SNI</a>
+  <a href="#mtls">mTLS</a>
+  <a href="#istio">Istio</a>
+  <a href="#ablauf">Ablauf</a>
+  <a href="#sperrung">Sperrung</a>
+  <a href="#pqc">Post-Quanten</a>
+  <a href="#praxis">Praxis</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">TLS 1.3 · WebPKI · Istio 1.32 · Stand: Dezember 2026</div>
+  <h1>TLS &amp; Zertifikate: Chains, SNI, mTLS und Ablauf</h1>
+  <p>Woraus eine Zertifikatskette besteht und warum sie unvollständig ankommt. Wozu der Hostname im ClientHello dient,
+     wie Istio Workloads gegenseitig authentifiziert und was die kürzeren Laufzeiten ab 2026 für den Betrieb bedeuten.</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. GRUNDLAGEN ═══════════════════ -->
+<section id="grundlagen">
+  <h2><span class="num">1</span> Was beim Handshake passiert</h2>
+
+  <p>TLS 1.3 ist seit Juli 2026 als <strong>RFC 9846</strong> neu veröffentlicht. Er ersetzt RFC 8446 und erklärt
+     auch die Spezifikation von TLS 1.2 (RFC 5246) für obsolet. TLS 1.0 und 1.1 sind seit RFC 8996 (2021) veraltet.
+     Ein vollständiger TLS-1.3-Handshake braucht einen Round Trip:</p>
+
+  <ol class="steps">
+    <li><strong>ClientHello</strong>: unterstützte Cipher Suites, Key Shares für den Schlüsselaustausch und, im Klartext,
+        der gewünschte Hostname (<code>server_name</code>, kurz SNI).</li>
+    <li><strong>ServerHello</strong>: der Server wählt Cipher und Key Share. Ab hier ist alles verschlüsselt.</li>
+    <li><strong>Certificate</strong> und <strong>CertificateVerify</strong>: der Server schickt seine Kette und beweist
+        mit einer Signatur, dass er den privaten Schlüssel besitzt.</li>
+    <li>Optional <strong>CertificateRequest</strong>: der Server verlangt ein Client-Zertifikat. Das ist mTLS.</li>
+    <li><strong>Finished</strong> auf beiden Seiten, danach fließen Anwendungsdaten.</li>
+  </ol>
+
+  <h3>Die Felder, auf die es ankommt</h3>
+  <table>
+    <thead><tr><th>Feld</th><th>Bedeutung</th><th>Typischer Fehler</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-client">subjectAltName</span></td><td>DNS-Namen, IPs oder URIs, für die das Zertifikat gilt. Der CN im Subject wird von modernen Clients ignoriert.</td><td>Hostname fehlt im SAN, Wildcard deckt nur eine Ebene ab (<code>*.example.com</code> passt nicht auf <code>a.b.example.com</code>)</td></tr>
+      <tr><td><span class="badge b-disk">notBefore / notAfter</span></td><td>Gültigkeitszeitraum</td><td>abgelaufen, oder die Uhr des Clients geht falsch</td></tr>
+      <tr><td><span class="badge b-job">Extended Key Usage</span></td><td><code>serverAuth</code> und/oder <code>clientAuth</code></td><td>öffentliches Serverzertifikat als Client-Zertifikat benutzt (siehe <a href="#mtls">mTLS</a>)</td></tr>
+      <tr><td><span class="badge b-server">Basic Constraints</span></td><td><code>CA:TRUE</code> bei CA-Zertifikaten, optional mit <code>pathlen</code></td><td>eigene Sub-CA ohne <code>CA:TRUE</code>, Kette wird abgelehnt</td></tr>
+      <tr><td><span class="badge b-backup">Authority Info Access</span></td><td>URL des ausstellenden Zertifikats (<code>caIssuers</code>), früher auch OCSP</td><td>Server verlässt sich darauf, dass der Client fehlende Intermediates selbst lädt</td></tr>
+      <tr><td><span class="badge b-risk">CRL Distribution Points</span></td><td>Wo die Sperrliste liegt</td><td>Sperrliste aus dem Cluster heraus nicht erreichbar</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════ 2. CHAINS ═══════════════════ -->
+<section id="chains">
+  <h2><span class="num">2</span> Zertifikatsketten</h2>
+
+  <p>Kein Client vertraut einem Serverzertifikat direkt. Er baut einen Pfad vom <strong>Leaf</strong> über ein oder
+     mehrere <strong>Intermediates</strong> zu einer <strong>Root</strong>, die in seinem Trust Store liegt.</p>
+
+  <div class="chain">
+    <div class="link c-leaf"><strong>Leaf: api.example.com</strong><span>vom Server gesendet, öffentlich heute höchstens 200 Tage gültig</span></div>
+    <div class="arrow">↑ signiert von</div>
+    <div class="link c-int"><strong>Intermediate: z. B. Let's Encrypt YE1</strong><span>vom Server gesendet, wenige Jahre gültig</span></div>
+    <div class="arrow">↑ signiert von</div>
+    <div class="link c-root"><strong>Root: z. B. ISRG Root YE</strong><span>liegt im Trust Store des Clients, wird nicht gesendet</span></div>
+    <div class="link c-store"><strong>Trust Store</strong><span>Betriebssystem, Browser, JVM <code>cacerts</code>, Container-Image, Istio <code>caCertificates</code></span></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card client">
+      <h3>Was der Server senden muss</h3>
+      <p>Leaf plus alle Intermediates, in dieser Reihenfolge. Die Root gehört nicht dazu, denn der Client hat sie ohnehin,
+         oder er vertraut ihr nicht. Für ein Kubernetes-<code>Secret</code> vom Typ <code>kubernetes.io/tls</code>
+         heißt das: <code>tls.crt</code> enthält Leaf und Intermediates hintereinander.</p>
+<pre><code><span class="kw">cat</span> <span class="str">leaf.crt sub-ca.crt</span> &gt; <span class="str">tls-chain.crt</span>
+<span class="kw">kubectl</span> create secret tls <span class="val">gateway-cert</span> \
+  --cert=<span class="str">tls-chain.crt</span> --key=<span class="str">leaf.key</span> -n <span class="val">istio-system</span></code></pre>
+    </div>
+    <div class="card risk">
+      <h3>Warum es im Browser trotzdem geht</h3>
+      <p>Fehlt das Intermediate, fällt das im Browser oft nicht auf. Chrome kann fehlende Aussteller über die
+         AIA-URL nachladen. Firefox lädt alle im CCADB offengelegten Intermediates vorab herunter. Java macht das
+         nur mit <code>com.sun.security.enableAIAcaIssuers=true</code>. OpenSSL, curl und Go-Programme verlassen sich
+         praktisch auf die Kette, die der Server schickt. Der Fehler zeigt sich dann erst bei Skripten, Sidecars und
+         Backend-Clients.</p>
+    </div>
+  </div>
+
+  <p class="callout">Mit Ballot SC104 (September 2026) ist die AIA-Erweiterung in öffentlichen Serverzertifikaten nur
+     noch eine Empfehlung. Auf das Nachladen sollte man sich also noch weniger verlassen als bisher. Der Server muss
+     die vollständige Kette liefern.</p>
+
+  <h3>Cross-Signing und neue Roots</h3>
+  <p>Eine neue Root steht anfangs in keinem Trust Store. Deshalb lässt die CA sie von einer etablierten Root
+     gegensignieren (Cross-Sign). Clients mit altem Store bauen den Pfad über die alte Root, neue Clients enden früher.
+     Let's Encrypt hat das zweimal durchgespielt:</p>
+  <div class="grid-2">
+    <div class="card disk">
+      <h4>DST Root CA X3 → ISRG Root X1</h4>
+      <p>Die Kette über das Cross-Zertifikat von IdenTrust lieferte Let's Encrypt ab 08.02.2024 nicht mehr als Default
+         aus. Am 30.09.2024 lief das Cross-Zertifikat ab. Alte Android-Geräte und Clients mit veraltetem Store
+         verloren damit den Pfad.</p>
+    </div>
+    <div class="card server">
+      <h4>Generation Y (2026)</h4>
+      <p>Neue Roots <strong>ISRG Root YR</strong> (RSA) und <strong>ISRG Root YE</strong> (ECDSA P-384), von X1 bzw. X2
+         gegensigniert. Die Profile wurden bis Ende Mai 2026 umgestellt. Let's Encrypt wählt das Intermediate pro
+         Ausstellung zufällig. Intermediates also nicht pinnen und nicht fest in Konfigurationen eintragen.</p>
+    </div>
+  </div>
+
+  <p class="callout">Bei privater PKI gibt es weder AIA-Nachladen noch Preloading. Jeder Client braucht die eigene Root
+     im Trust Store. Im Istio-Repo <a href="https://github.com/wlanboy/istio-usecases/tree/main/externalServiceTls" target="_blank" rel="noopener">istio-usecases/externalServiceTls</a>
+     pinnt eine <code>DestinationRule</code> das CA-Bundle per <code>caCertificates</code>, statt dem System-Bundle
+     des Proxy-Images zu vertrauen.</p>
+</section>
+
+<!-- ═══════════════════ 3. SNI ═══════════════════ -->
+<section id="sni">
+  <h2><span class="num">3</span> SNI: der Hostname vor der Verschlüsselung</h2>
+
+  <p>Eine IP und ein Port können viele Hostnamen bedienen. Damit der Server das passende Zertifikat wählen kann,
+     schickt der Client den Namen im ClientHello mit. Diese <strong>Server Name Indication</strong> (RFC 6066) steht im
+     Klartext, also bevor irgendetwas verschlüsselt ist.</p>
+
+  <div class="grid-3">
+    <div class="card client">
+      <h3>Zertifikatsauswahl</h3>
+      <p>Ingress und Gateways wählen pro SNI ein Zertifikat. Ohne SNI, etwa bei <code>curl https://10.0.0.5</code>,
+         liefert der Server sein Default-Zertifikat, und das passt meist nicht.</p>
+    </div>
+    <div class="card job">
+      <h3>Routing ohne Entschlüsseln</h3>
+      <p>Bei <code>PASSTHROUGH</code> liest der Proxy nur die SNI und leitet den verschlüsselten Strom weiter. TLS endet
+         erst im Backend. Der Proxy sieht weder Pfad noch Header und kann auch kein mTLS prüfen.</p>
+    </div>
+    <div class="card disk">
+      <h3>Egress-Kontrolle</h3>
+      <p>Egress-Gateways und Firewalls filtern ausgehenden HTTPS-Verkehr anhand der SNI, ohne ihn aufzubrechen.</p>
+    </div>
+  </div>
+
+  <h3>Encrypted Client Hello (ECH)</h3>
+  <p>Weil die SNI im Klartext steht, sieht jeder auf dem Pfad, welche Seite aufgerufen wird. ECH verschlüsselt das
+     innere ClientHello mit einem Schlüssel, den der Server per DNS (HTTPS-Record) veröffentlicht. Außen steht nur noch
+     ein Sammelname, bei Cloudflare <code>cloudflare-ech.com</code>.</p>
+  <table>
+    <thead><tr><th>Komponente</th><th>Stand</th></tr></thead>
+    <tbody>
+      <tr><td>Standard</td><td>RFC 9849 (März 2026), DNS-Teil in RFC 9848</td></tr>
+      <tr><td>Chrome / Firefox</td><td>standardmäßig aktiv seit Chrome 117 bzw. Firefox 119</td></tr>
+      <tr><td>Cloudflare</td><td>Default für Free-Zonen</td></tr>
+      <tr><td>OpenSSL</td><td>ab 4.0.0 (April 2026), nicht in 3.5</td></tr>
+      <tr><td>Go</td><td>Client und Server (<code>Config.EncryptedClientHelloKeys</code>) seit Go 1.24</td></tr>
+      <tr><td>Envoy und damit Istio</td><td>noch nicht unterstützt (Issue #44165 offen)</td></tr>
+    </tbody>
+  </table>
+  <p class="callout">SNI-basierte Egress-Filter sehen bei ECH-Verbindungen nur noch den äußeren
+     Namen. Innerhalb eines Istio-Mesh spielt ECH derzeit keine Rolle.</p>
+</section>
+
+<!-- ═══════════════════ 4. mTLS ═══════════════════ -->
+<section id="mtls">
+  <h2><span class="num">4</span> mTLS: beide Seiten zeigen ein Zertifikat</h2>
+
+  <p>Bei normalem TLS weist sich nur der Server aus. Bei <strong>mutual TLS</strong> fordert der Server mit
+     <code>CertificateRequest</code> auch ein Client-Zertifikat an und prüft es gegen eine eigene CA. Die Identität des
+     Clients steht dann kryptographisch fest, unabhängig von IP-Adressen oder Tokens.</p>
+
+  <div class="grid-2">
+    <div class="card backup">
+      <h3>Innerhalb des Mesh</h3>
+      <p>istiod ist die CA. Jeder Workload bekommt automatisch ein kurzlebiges Zertifikat mit seiner Identität als
+         SPIFFE-ID im SAN:</p>
+<pre><code><span class="str">spiffe://cluster.local/ns/</span><span class="val">default</span><span class="str">/sa/</span><span class="val">curl</span></code></pre>
+      <p>Trust Domain, Namespace und ServiceAccount. Darauf bauen <code>AuthorizationPolicy</code>-Regeln mit
+         <code>principals</code> auf.</p>
+    </div>
+    <div class="card risk">
+      <h3>Öffentliche Zertifikate als Client-Zertifikat: vorbei</h3>
+      <p>Die Browser-Root-Programme wollen reine Server-Hierarchien. Let's Encrypt stellt seit dem
+         <strong>08.07.2026</strong> keine Zertifikate mit <code>clientAuth</code> mehr aus. Nach der Chrome-Root-Policy
+         1.8 dürfen öffentliche Leaf-Zertifikate ab dem <strong>15.03.2027</strong> nur noch <code>serverAuth</code>
+         tragen. Für mTLS mit externen Partnern braucht man deshalb eine private CA.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 5. ISTIO ═══════════════════ -->
+<section id="istio">
+  <h2><span class="num">5</span> TLS in Istio</h2>
+
+  <p>Istio kennt drei Stellen, an denen TLS konfiguriert wird. Wer sie verwechselt, sucht lange.</p>
+
+  <table>
+    <thead><tr><th>Ressource</th><th>Richtung</th><th>Modi</th><th>Wofür</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-backup">PeerAuthentication</span></td><td>eingehend am Workload</td><td><code>STRICT</code>, <code>PERMISSIVE</code>, <code>DISABLE</code>, <code>UNSET</code></td><td>Ob ein Workload Klartext annimmt oder mTLS verlangt</td></tr>
+      <tr><td><span class="badge b-client">DestinationRule</span> <code>trafficPolicy.tls</code></td><td>ausgehend vom Client-Proxy</td><td><code>DISABLE</code>, <code>SIMPLE</code>, <code>MUTUAL</code>, <code>ISTIO_MUTUAL</code></td><td>Wie der Sidecar das Ziel anspricht, auch externe Dienste</td></tr>
+      <tr><td><span class="badge b-job">Gateway</span> <code>servers[].tls</code></td><td>eingehend am Ingress</td><td><code>SIMPLE</code>, <code>MUTUAL</code>, <code>OPTIONAL_MUTUAL</code>, <code>PASSTHROUGH</code>, <code>AUTO_PASSTHROUGH</code>, <code>ISTIO_MUTUAL</code></td><td>Terminierung am Rand des Mesh</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card backup">
+      <h3>PeerAuthentication</h3>
+      <ul>
+        <li>Ohne Policy gilt <code>PERMISSIVE</code>: Der Workload nimmt mTLS und Klartext an. Das erleichtert die
+            Migration, lässt aber Klartext von außerhalb des Mesh zu.</li>
+        <li><code>STRICT</code> lehnt alles ohne Client-Zertifikat ab. Clients ohne Sidecar bekommen dann einen
+            Connection Reset.</li>
+        <li><code>portLevelMtls</code> wirkt nur zusammen mit einem <code>selector</code> und bezieht sich auf den
+            Container-Port, nicht auf den Service-Port.</li>
+      </ul>
+    </div>
+    <div class="card client">
+      <h3>Auto-mTLS und DestinationRule</h3>
+      <ul>
+        <li><code>enableAutoMtls</code> ist Default. Ohne <code>tls</code>-Block in einer DestinationRule nimmt der
+            Client-Proxy automatisch <code>ISTIO_MUTUAL</code>, wenn das Ziel einen Sidecar hat.</li>
+        <li>Eine DestinationRule mit <code>tls</code>-Block hat immer Vorrang vor Auto-mTLS. Steht dort
+            <code>DISABLE</code> oder <code>SIMPLE</code>, während das Ziel <code>STRICT</code> verlangt, endet der Aufruf mit 503.</li>
+        <li>Ohne <code>sni</code> und <code>subjectAltNames</code> nimmt Envoy bei <code>SIMPLE</code>/<code>MUTUAL</code>
+            den Host- bzw. Authority-Header.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <h3>Mesh-weit STRICT</h3>
+<pre><code><span class="key">apiVersion</span>: <span class="val">security.istio.io/v1</span>
+<span class="key">kind</span>: <span class="val">PeerAuthentication</span>
+<span class="key">metadata</span>:
+  <span class="key">name</span>: <span class="val">default</span>
+  <span class="key">namespace</span>: <span class="val">istio-system</span>   <span class="cm"># Root-Namespace = mesh-weit</span>
+<span class="key">spec</span>:
+  <span class="key">mtls</span>:
+    <span class="key">mode</span>: <span class="val">STRICT</span></code></pre>
+    </div>
+    <div>
+      <h3>TLS Origination zu externem Dienst</h3>
+<pre><code><span class="key">apiVersion</span>: <span class="val">networking.istio.io/v1</span>
+<span class="key">kind</span>: <span class="val">DestinationRule</span>
+<span class="key">metadata</span>:
+  <span class="key">name</span>: <span class="val">api-github-com</span>
+<span class="key">spec</span>:
+  <span class="key">host</span>: <span class="val">api.github.com</span>
+  <span class="key">trafficPolicy</span>:
+    <span class="key">portLevelSettings</span>:
+      - <span class="key">port</span>: { <span class="key">number</span>: <span class="val">443</span> }
+        <span class="key">tls</span>:
+          <span class="key">mode</span>: <span class="val">SIMPLE</span>
+          <span class="key">sni</span>: <span class="val">api.github.com</span>
+          <span class="key">caCertificates</span>: <span class="str">/etc/istio-egress-certs/github-ca-bundle.pem</span></code></pre>
+    </div>
+  </div>
+
+  <h3>Gateway: terminieren oder durchreichen</h3>
+  <div class="grid-3">
+    <div class="card client">
+      <h4><code>SIMPLE</code> / <code>MUTUAL</code></h4>
+      <p>TLS endet am Ingress Gateway. Das Zertifikat kommt per SDS aus einem Secret (<code>credentialName</code>) in
+         <code>istio-system</code>. Rotation heißt Secret aktualisieren, etwa durch cert-manager. Bei
+         <code>MUTUAL</code> prüft Envoy das Client-Zertifikat gegen eine eigene CA.</p>
+    </div>
+    <div class="card job">
+      <h4><code>PASSTHROUGH</code></h4>
+      <p>Routing nur anhand der SNI über einen <code>VirtualService</code> mit <code>tls.match.sniHosts</code>. Das
+         Backend hält das Zertifikat. Header-Routing, Retries und JWT-Prüfung am Gateway entfallen.</p>
+    </div>
+    <div class="card backup">
+      <h4><code>AUTO_PASSTHROUGH</code></h4>
+      <p>Für East-West-Gateways bei Multi-Cluster. Ziel-Service, Subset und Port stehen kodiert in der SNI, das mTLS
+         der Workloads geht Ende-zu-Ende durch.</p>
+    </div>
+  </div>
+
+  <p class="callout">In der Gateway API heißen die Pendants <code>TLSRoute</code> (Passthrough per SNI) und
+     <code>BackendTLSPolicy</code> (TLS zum Backend). BackendTLSPolicy ist seit Gateway API v1.4 im Standard Channel.
+     Zielen DestinationRule und BackendTLSPolicy auf denselben Host, gewinnt in Istio die DestinationRule.</p>
+
+  <h3>Ambient Mode</h3>
+  <p>Ohne Sidecar übernimmt <strong>ztunnel</strong>, ein DaemonSet pro Node, das mTLS. Verkehr zwischen Nodes läuft
+     als <strong>HBONE</strong>: HTTP CONNECT über HTTP/2 mit mTLS auf <strong>Port 15008</strong>. ztunnel hält pro
+     ServiceAccount der Pods auf seinem Node ein Zertifikat. Für Firewalls und NetworkPolicies zwischen Nodes muss
+     15008 offen sein. Ambient ist seit Istio 1.24 GA.</p>
+</section>
+
+<!-- ═══════════════════ 6. ABLAUF ═══════════════════ -->
+<section id="ablauf">
+  <h2><span class="num">6</span> Ablauf und Laufzeiten</h2>
+
+  <p>Abgelaufene Zertifikate sind eine der häufigsten Ursachen für Ausfälle. Ab 2026 wird der Zyklus deutlich kürzer.
+     Mit Ballot <strong>SC-081</strong> hat das CA/Browser Forum die maximale Laufzeit öffentlicher Serverzertifikate in
+     Stufen gesenkt:</p>
+
+  <div class="timeline">
+    <div class="date">bis 14.03.2026</div><div class="track"><div class="bar" style="width:100%"></div></div><div class="days">398 Tage</div>
+    <div class="date">ab 15.03.2026</div><div class="track"><div class="bar now" style="width:50%"></div></div><div class="days">200 Tage</div>
+    <div class="date">ab 15.03.2027</div><div class="track"><div class="bar" style="width:25%"></div></div><div class="days">100 Tage</div>
+    <div class="date">ab 15.03.2029</div><div class="track"><div class="bar" style="width:11.8%"></div></div><div class="days">47 Tage</div>
+  </div>
+
+  <p>Parallel sinkt die Frist, in der eine CA eine Domain-Validierung wiederverwenden darf, auf 200 Tage ab 2026,
+     100 Tage ab 2027, <strong>10 Tage ab 2029</strong>. Ab dann muss praktisch jede Ausstellung die Domain neu prüfen,
+     manuelle DNS-Einträge passen nicht mehr in diesen Takt.</p>
+
+  <h3>Let's Encrypt</h3>
+  <table>
+    <thead><tr><th>ACME-Profil</th><th>Laufzeit</th><th>Validierung wiederverwendet</th><th>Hinweis</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-client">classic</span></td><td>90 Tage</td><td>30 Tage</td><td>Default. Geplant: 64 Tage ab 10.02.2027, 45 Tage ab 16.02.2028</td></tr>
+      <tr><td><span class="badge b-job">tlsserver</span></td><td>45 Tage</td><td>7 Stunden</td><td>seit Mai 2026 auf 45 Tagen</td></tr>
+      <tr><td><span class="badge b-backup">shortlived</span></td><td>160 Stunden (~6 Tage)</td><td>7 Stunden</td><td>seit 15.01.2026 allgemein verfügbar, einziges Profil für IP-Zertifikate</td></tr>
+      <tr><td><span class="badge b-risk">tlsclient</span></td><td colspan="2">entfällt</td><td>seit 08.07.2026 abgeschaltet</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Automatisch erneuern, richtig getaktet</h3>
+      <p>Faustregel: erneuern, wenn ein Drittel der Laufzeit übrig ist. Besser ist <strong>ACME Renewal Information</strong>
+         (ARI, RFC 9773): Der Client fragt die CA, wann er erneuern soll. Bei einer Massensperrung kann die CA so ein
+         vorgezogenes Erneuern auslösen. Certbot und Caddy unterstützen ARI.</p>
+    </div>
+    <div class="card disk">
+      <h3>Wo es trotzdem knallt</h3>
+      <ul>
+        <li>Zertifikat erneuert, aber der Prozess hat das alte im Speicher (nginx ohne Reload, JVM-Keystore)</li>
+        <li>Zertifikat manuell in ein Secret kopiert, das niemand überwacht</li>
+        <li>Intermediate gepinnt, die CA hat gewechselt</li>
+        <li>interne CA oder Root läuft ab, nicht das Leaf</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Laufzeiten im Istio-Mesh</h3>
+  <table>
+    <thead><tr><th>Zertifikat</th><th>Default</th><th>Einstellung</th></tr></thead>
+    <tbody>
+      <tr><td>Workload (Sidecar, ztunnel)</td><td>24 Stunden, erneuert nach etwa 12 Stunden</td><td><code>SECRET_TTL</code>, <code>SECRET_GRACE_PERIOD_RATIO=0.5</code> (pilot-agent), Obergrenze <code>MAX_WORKLOAD_CERT_TTL=2160h</code> (istiod)</td></tr>
+      <tr><td>Selbstsignierte Root von istiod</td><td>10 Jahre</td><td><code>CITADEL_SELF_SIGNED_CA_CERT_TTL</code>, gespeichert in <code>istio-ca-secret</code></td></tr>
+      <tr><td>Eigene Sub-CA (Plugin CA)</td><td>wie ausgestellt</td><td>Secret <code>cacerts</code> in <code>istio-system</code>, hat Vorrang. Ablauf selbst überwachen.</td></tr>
+      <tr><td>Gateway-Zertifikat</td><td>wie ausgestellt</td><td>Secret per <code>credentialName</code>, typischerweise von cert-manager</td></tr>
+    </tbody>
+  </table>
+  <p class="callout">Workload-Zertifikate rotieren sich selbst. Gefährlich sind die langlebigen Zertifikate, also die Plugin-CA in
+     <code>cacerts</code> und ihre Root. Läuft sie ab, schlägt mTLS im ganzen Mesh fehl. Vor Istio 1.30 konnte istiod
+     außerdem Leaf-Zertifikate ausstellen, die länger gültig waren als die signierende CA.</p>
+</section>
+
+<!-- ═══════════════════ 7. SPERRUNG ═══════════════════ -->
+<section id="sperrung">
+  <h2><span class="num">7</span> Sperrung: OCSP geht, CRLs bleiben</h2>
+
+  <div class="grid-3">
+    <div class="card risk">
+      <h3>OCSP</h3>
+      <p>Seit Ballot SC-063 (2023) ist OCSP für öffentliche CAs optional, CRLs sind Pflicht. Let's Encrypt hat die
+         OCSP-URL im Mai 2025 aus den Zertifikaten genommen und den Responder am 06.08.2025 abgeschaltet.
+         OCSP-Stapling und Must-Staple funktionieren dort nicht mehr.</p>
+    </div>
+    <div class="card server">
+      <h3>CRL und CRLite</h3>
+      <p>Firefox prüft seit Version 137 auf dem Desktop per <strong>CRLite</strong>. Das sind komprimierte Sperrdaten aller
+         öffentlichen Zertifikate. Firefox aktualisiert sie alle 12 Stunden und fragt nicht pro Verbindung nach. Chrome nutzt eigene
+         CRLSets.</p>
+    </div>
+    <div class="card client">
+      <h3>Kurze Laufzeit statt Sperrung</h3>
+      <p>Zertifikate mit höchstens 7 Tagen Laufzeit brauchen nach den Baseline Requirements keinen Sperrverweis.
+         Ein kompromittierter Schlüssel ist nach wenigen Tagen wertlos. Istio arbeitet intern mit 24 Stunden nach demselben Prinzip.</p>
+    </div>
+  </div>
+  <p class="callout">Nginx-Konfigurationen mit <code>ssl_stapling on</code> und Let's-Encrypt-Zertifikaten erzeugen
+     inzwischen nur noch Warnungen im Log. Die Direktive kann weg.</p>
+</section>
+
+<!-- ═══════════════════ 8. PQC ═══════════════════ -->
+<section id="pqc">
+  <h2><span class="num">8</span> Post-Quanten-Schlüsselaustausch</h2>
+
+  <p>Der hybride Schlüsselaustausch <code>X25519MLKEM768</code> kombiniert klassisches X25519 mit ML-KEM. Mitgeschnittener
+     Verkehr soll damit auch dann geheim bleiben, wenn es später leistungsfähige Quantenrechner gibt. Standardisiert ist
+     das in RFC 10024 (August 2026). Die Zertifikate selbst bleiben vorerst klassisch (RSA, ECDSA).</p>
+
+  <table>
+    <thead><tr><th>Implementierung</th><th>Default seit</th></tr></thead>
+    <tbody>
+      <tr><td>Chrome</td><td>131 (ML-KEM statt Kyber-Vorabversion)</td></tr>
+      <tr><td>Firefox</td><td>132 (Desktop)</td></tr>
+      <tr><td>OpenSSL</td><td>3.5.0 (April 2025)</td></tr>
+      <tr><td>Go</td><td>1.24, abschaltbar mit <code>GODEBUG=tlsmlkem=0</code></td></tr>
+      <tr><td>Java</td><td>JDK 27 (JEP 527)</td></tr>
+      <tr><td>Istio</td><td>1.32: angeboten auf allen TLS-Verbindungen. Erzwingen experimentell mit <code>COMPLIANCE_POLICY=pqc</code></td></tr>
+    </tbody>
+  </table>
+  <p class="callout">Das ClientHello wird durch den ML-KEM-Key-Share über 1 KB größer und passt nicht mehr in ein
+     einzelnes TCP-Segment. Ältere Middleboxes und Firewalls, die nur das erste Paket inspizieren, brechen solche
+     Verbindungen ab. Für Post-Quanten-Zertifikate setzt Chrome auf Merkle Tree Certificates, die noch als
+     IETF-Entwurf vorliegen.</p>
+</section>
+
+<!-- ═══════════════════ 9. PRAXIS ═══════════════════ -->
+<section id="praxis">
+  <h2><span class="num">9</span> Praxis: prüfen und Fehler finden</h2>
+
+  <div class="grid-2">
+    <div>
+      <h3>Kette und Ablauf mit OpenSSL</h3>
+<pre><code><span class="cm"># Kette anzeigen, die der Server wirklich sendet</span>
+<span class="kw">openssl</span> s_client -connect <span class="val">api.example.com:443</span> \
+  -servername <span class="val">api.example.com</span> -showcerts &lt;/dev/null
+
+<span class="cm"># Ablaufdatum eines Endpunkts</span>
+<span class="kw">openssl</span> s_client -connect <span class="val">api.example.com:443</span> \
+  -servername <span class="val">api.example.com</span> &lt;/dev/null 2&gt;/dev/null \
+  | <span class="kw">openssl</span> x509 -noout -subject -issuer -enddate -ext subjectAltName
+
+<span class="cm"># Exit-Code 1, wenn in 30 Tagen abgelaufen (für Monitoring)</span>
+<span class="kw">openssl</span> x509 -in <span class="str">cert.pem</span> -noout -checkend <span class="val">2592000</span>
+
+<span class="cm"># Kette gegen eigene CA prüfen</span>
+<span class="kw">openssl</span> verify -CAfile <span class="str">root.pem</span> -untrusted <span class="str">intermediate.pem</span> <span class="str">leaf.pem</span></code></pre>
+    </div>
+    <div>
+      <h3>Im Istio-Mesh</h3>
+<pre><code><span class="cm"># Zertifikate, die ein Sidecar gerade hält</span>
+<span class="kw">istioctl</span> proxy-config secret <span class="val">deploy/backend</span> -n <span class="val">demo</span>
+
+<span class="cm"># Workload-Zertifikat ausgeben und lesen</span>
+<span class="kw">istioctl</span> proxy-config secret <span class="val">"$POD"</span> -o json \
+  | <span class="kw">jq</span> -r <span class="str">'.dynamicActiveSecrets[0].secret.tlsCertificate.certificateChain.inlineBytes'</span> \
+  | <span class="kw">base64</span> --decode | <span class="kw">openssl</span> x509 -noout -text
+
+<span class="cm"># Ambient: Zertifikate im ztunnel</span>
+<span class="kw">istioctl</span> ztunnel-config certificates
+
+<span class="cm"># Welche mTLS-Policies gelten</span>
+<span class="kw">kubectl</span> get peerauthentication,destinationrule -A</code></pre>
+    </div>
+  </div>
+
+  <h3>Hosts scannen mit tlsscan</h3>
+  <p><a href="https://github.com/wlanboy/tlsscan" target="_blank" rel="noopener">tlsscan</a> findet lauschende TCP-Sockets
+     (<code>discover_sockets</code>) und prüft jeden davon auf TLS (<code>tls_scan</code>), mit JSON-Ausgabe für
+     Ansible. Die Felder passen zu den Themen dieser Seite:</p>
+  <ul>
+    <li><code>chain_complete</code>: Der Server schickt mehr als nur das Leaf. Damit findet man die fehlenden
+        Intermediates, die im Browser nicht auffallen. Eine Prüfung gegen einen Trust Store ist das nicht.</li>
+    <li><code>seclevel</code>: höchste OpenSSL-SECLEVEL-Stufe (5 bis 0), mit der ein Handshake gelang.</li>
+    <li><code>kex_info</code>: Art des Schlüsselaustauschs (<code>ECDHE</code>, <code>DHE</code>, <code>RSA</code>).</li>
+  </ul>
+<pre><code><span class="kw">discover_sockets</span> --ignore <span class="str">"22,2222,631"</span> \
+  | <span class="kw">jq</span> -c <span class="str">'if type == "array" then .[] else .sockets[] end'</span> \
+  | <span class="kw">while</span> read -r s; <span class="kw">do</span>
+      ip=$(<span class="kw">jq</span> -r <span class="str">'.ip'</span> &lt;&lt;&lt;<span class="str">"$s"</span>)
+      [ <span class="str">"$ip"</span> = <span class="str">"*"</span> ] || [ <span class="str">"$ip"</span> = <span class="str">"0.0.0.0"</span> ] &amp;&amp; ip=<span class="str">"127.0.0.1"</span>
+      <span class="kw">tls_scan</span> <span class="str">"$ip"</span> <span class="str">"$(jq -r .port &lt;&lt;&lt;"$s")"</span> <span class="str">"$(jq -r .process &lt;&lt;&lt;"$s")"</span> <span class="str">"$(hostname)"</span>
+    <span class="kw">done</span></code></pre>
+
+  <h3>Fehlermeldungen und ihre Ursache</h3>
+  <table>
+    <thead><tr><th>Meldung</th><th>Wahrscheinliche Ursache</th></tr></thead>
+    <tbody>
+      <tr><td><code>unable to get local issuer certificate</code> (OpenSSL, curl)</td><td>Intermediate fehlt in der Server-Kette, oder die Root ist nicht im Trust Store</td></tr>
+      <tr><td><code>PKIX path building failed</code> (Java)</td><td>dasselbe aus Sicht der JVM, oft fehlt eine private Root in <code>cacerts</code></td></tr>
+      <tr><td><code>x509: certificate signed by unknown authority</code> (Go)</td><td>Root fehlt im Container-Image (<code>ca-certificates</code> nicht installiert) oder Intermediate fehlt</td></tr>
+      <tr><td><code>no alternative certificate subject name matches</code> / <code>x509: certificate is valid for …</code></td><td>Hostname nicht im SAN, falsche oder fehlende SNI</td></tr>
+      <tr><td><code>certificate has expired</code></td><td>Leaf, Intermediate oder Root abgelaufen, oder falsche Uhrzeit</td></tr>
+      <tr><td><code>upstream connect error … CERTIFICATE_VERIFY_FAILED</code> (Envoy)</td><td>DestinationRule <code>SIMPLE</code> ohne passendes <code>caCertificates</code> oder falscher <code>sni</code></td></tr>
+      <tr><td><code>connection reset by peer</code> zu einem Mesh-Service</td><td>Client ohne Sidecar gegen <code>STRICT</code> PeerAuthentication</td></tr>
+      <tr><td><code>503</code> mit <code>UF,URX</code> bzw. <code>upstream_reset_before_response_started</code></td><td>DestinationRule erzwingt TLS, das Ziel spricht Klartext, oder umgekehrt</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Quellen</h3>
+  <ul>
+    <li>RFCs: <a href="https://www.rfc-editor.org/info/rfc9846" target="_blank" rel="noopener">RFC 9846 (TLS 1.3)</a>,
+        <a href="https://www.rfc-editor.org/info/rfc8996" target="_blank" rel="noopener">RFC 8996</a>,
+        <a href="https://www.rfc-editor.org/info/rfc6066" target="_blank" rel="noopener">RFC 6066 (SNI)</a>,
+        <a href="https://www.rfc-editor.org/info/rfc9849" target="_blank" rel="noopener">RFC 9849 (ECH)</a>,
+        <a href="https://www.rfc-editor.org/info/rfc9773" target="_blank" rel="noopener">RFC 9773 (ARI)</a>,
+        <a href="https://www.rfc-editor.org/info/rfc10024" target="_blank" rel="noopener">RFC 10024 (ML-KEM-Hybride)</a></li>
+    <li>CA/Browser Forum: <a href="https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/" target="_blank" rel="noopener">Ballot SC-081</a>,
+        <a href="https://cabforum.org/2023/07/14/ballot-sc063v4-make-ocsp-optional-require-crls-and-incentivize-automation/" target="_blank" rel="noopener">Ballot SC-063</a>,
+        <a href="https://cabforum.org/2026/09/03/ballot-sc104-set-presence-of-aia-extension-to-should-for-subscriber-certificates/" target="_blank" rel="noopener">Ballot SC104</a></li>
+    <li><a href="https://googlechrome.github.io/chromerootprogram/crp/policy" target="_blank" rel="noopener">Chrome Root Program Policy 1.8</a></li>
+    <li>Let's Encrypt: <a href="https://letsencrypt.org/docs/profiles/" target="_blank" rel="noopener">Profile</a>,
+        <a href="https://letsencrypt.org/2025/12/02/from-90-to-45" target="_blank" rel="noopener">Von 90 auf 45 Tage</a>,
+        <a href="https://letsencrypt.org/2025/05/14/ending-tls-client-authentication" target="_blank" rel="noopener">Ende clientAuth</a>,
+        <a href="https://letsencrypt.org/2024/12/05/ending-ocsp" target="_blank" rel="noopener">Ende OCSP</a>,
+        <a href="https://letsencrypt.org/2025/11/24/gen-y-hierarchy.html" target="_blank" rel="noopener">Generation Y</a></li>
+    <li>Mozilla: <a href="https://hacks.mozilla.org/2025/08/crlite-fast-private-and-comprehensive-certificate-revocation-checking-in-firefox/" target="_blank" rel="noopener">CRLite in Firefox</a></li>
+    <li>Istio: <a href="https://istio.io/latest/docs/reference/config/security/peer_authentication/" target="_blank" rel="noopener">PeerAuthentication</a>,
+        <a href="https://istio.io/latest/docs/reference/config/networking/destination-rule/" target="_blank" rel="noopener">DestinationRule</a>,
+        <a href="https://istio.io/latest/docs/reference/config/networking/gateway/" target="_blank" rel="noopener">Gateway</a>,
+        <a href="https://istio.io/latest/docs/reference/commands/pilot-agent/" target="_blank" rel="noopener">pilot-agent</a>,
+        <a href="https://istio.io/latest/docs/ambient/architecture/hbone/" target="_blank" rel="noopener">HBONE</a>,
+        <a href="https://istio.io/latest/blog/2026/pqc-update/" target="_blank" rel="noopener">PQC-Update</a></li>
+    <li>Eigene Repos: <a href="https://github.com/wlanboy/tlsscan" target="_blank" rel="noopener">tlsscan</a>,
+        <a href="https://github.com/wlanboy/istio-usecases" target="_blank" rel="noopener">istio-usecases</a></li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

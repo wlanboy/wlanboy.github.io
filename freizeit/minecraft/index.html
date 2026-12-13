@@ -83,7 +83,22 @@
     .comp-table tr:last-child td { border-bottom: none; }
     .comp-table td:first-child { font-weight: 600; color: var(--text); white-space: nowrap; }
 
+    .toc {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem; margin: 0 0 2rem;
+    }
+    .toc-title {
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 0.5rem;
+    }
+    .toc ol { margin: 0; padding-left: 1.4rem; columns: 2; column-gap: 2rem; font-size: 0.88rem; line-height: 1.8; }
+    .toc a { color: var(--text); text-decoration: none; }
+    .toc a:hover { color: #4ade80; }
+    .step { scroll-margin-top: 1rem; }
+    .step h3 { font-size: 0.95rem; margin: 1.25rem 0 0.5rem; }
+
     .light .callout.info { color: #1e40af; }
+    .light .toc a:hover { color: #15803d; }
     .light .callout.warn { color: #92400e; }
     .light code { color: #0e7490; }
     .light .code-label { color: #15803d; }
@@ -91,6 +106,7 @@
     @media (max-width: 600px) {
       .doc-body { padding: 1.25rem 1rem 3rem; }
       .step-title { font-size: 1rem; }
+      .toc ol { columns: 1; }
     }
   </style>
 </head>
@@ -108,7 +124,30 @@
 
 <div class="doc-body">
 
-  <div class="step">
+  <div class="callout info">
+    <span>ℹ</span>
+    <span>Einen eigenen Server betreiben, Vanilla oder mit einem Modrinth-Modpack: <a href="server.html">Minecraft-Server unter Linux</a></span>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#download">Download</a></li>
+      <li><a href="#installiert">Was installiert wird</a></li>
+      <li><a href="#versionen">Immer die neueste Version</a></li>
+      <li><a href="#voraussetzungen">Voraussetzungen</a></li>
+      <li><a href="#erster-start">Erster Start</a></li>
+      <li><a href="#java">Java und Arbeitsspeicher</a></li>
+      <li><a href="#mods">Mods und Modpacks</a></li>
+      <li><a href="#daten">Wo die Daten liegen</a></li>
+      <li><a href="#sicherung">Welten sichern</a></li>
+      <li><a href="#timer">Automatisch aktualisieren</a></li>
+      <li><a href="#probleme">Fehlerbehebung</a></li>
+      <li><a href="#deinstallation">Deinstallation</a></li>
+    </ol>
+  </nav>
+
+  <div class="step" id="download">
     <div class="step-header">
       <div class="step-num">⬇</div>
       <div class="step-title">Download</div>
@@ -127,7 +166,7 @@ bash minecraft.sh</pre>
     </div>
   </div>
 
-  <div class="step">
+  <div class="step" id="installiert">
     <div class="step-header">
       <div class="step-num">1</div>
       <div class="step-title">Was installiert wird</div>
@@ -150,7 +189,7 @@ bash minecraft.sh</pre>
     <p>Für beide Programme legt das Skript einen Eintrag im Startmenü an (<code>~/.local/share/applications</code>) und lädt das passende Icon nach <code>~/.local/share/icons</code>.</p>
   </div>
 
-  <div class="step">
+  <div class="step" id="versionen">
     <div class="step-header">
       <div class="step-num">2</div>
       <div class="step-title">Immer die neueste Version</div>
@@ -164,7 +203,7 @@ bash minecraft.sh</pre>
     <p>Zum Aktualisieren startet man das Skript also einfach noch einmal.</p>
   </div>
 
-  <div class="step">
+  <div class="step" id="voraussetzungen">
     <div class="step-header">
       <div class="step-num">3</div>
       <div class="step-title">Voraussetzungen</div>
@@ -176,6 +215,217 @@ bash minecraft.sh</pre>
     <div class="callout info">
       <span>ℹ</span>
       <span>Den Minecraft Launcher gibt Mojang für Linux nur für x86_64 heraus. Auf ARM64 (z.&nbsp;B. Raspberry Pi) überspringt das Skript ihn und installiert nur die Modrinth App.</span>
+    </div>
+  </div>
+
+  <div class="step" id="erster-start">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">Erster Start</div>
+    </div>
+    <p>Beide Programme stehen nach dem Skriptlauf im Startmenü unter <em>Spiele</em>. Taucht der Eintrag nicht sofort auf, hilft meist einmal ab- und wieder anmelden.</p>
+    <ul>
+      <li><strong>Minecraft Launcher.</strong> Man meldet sich mit dem Microsoft-Konto an, mit dem Minecraft Java Edition gekauft wurde. Ohne Kauf startet nur die Demo.</li>
+      <li><strong>Modrinth App.</strong> Zum Spielen meldet man in der App dasselbe Microsoft-Konto an. Ein eigenes Modrinth-Konto ist dafür nicht nötig.</li>
+    </ul>
+    <div class="callout info">
+      <span>ℹ</span>
+      <span>Beide Launcher spielen die Java Edition. Die Bedrock Edition (Konsolen, Handy, Windows-Store-Version) gibt es für Linux nicht offiziell, und Welten der beiden Editionen sind nicht direkt austauschbar.</span>
+    </div>
+  </div>
+
+  <div class="step" id="java">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Java und Arbeitsspeicher</div>
+    </div>
+    <p>Java muss man nicht selbst installieren. Der Minecraft Launcher lädt die passende Java-Laufzeit für jede Spielversion nach <code>~/.minecraft/runtime</code>. Die Modrinth App lädt ebenfalls automatisch das passende Java herunter, wenn eine Instanz es braucht.</p>
+    <p>Mehr Einfluss auf die Leistung hat der zugewiesene Arbeitsspeicher. Für das normale Spiel reichen 2–4&nbsp;GB, größere Modpacks wollen eher 6–8&nbsp;GB. Mehr als die Hälfte des Rechner-RAMs sollte es nicht sein, sonst fehlt dem System der Speicher.</p>
+    <ul>
+      <li><strong>Minecraft Launcher.</strong> Im Reiter <em>Installationen</em> bearbeitet man die Installation und ändert unter <em>Weitere Optionen</em> in den JVM-Argumenten <code>-Xmx2G</code> z.&nbsp;B. auf <code>-Xmx4G</code>.</li>
+      <li><strong>Modrinth App.</strong> Den Speicher legt man global in den Einstellungen der App fest. Jede Instanz kann den Wert in ihren eigenen Einstellungen überschreiben.</li>
+    </ul>
+  </div>
+
+  <div class="step" id="mods">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">Mods und Modpacks</div>
+    </div>
+    <p>Für Mods ist die Modrinth App gedacht. Jede Instanz ist eine eigene Minecraft-Installation mit Spielversion, Mod-Loader (Fabric, Quilt, Forge oder NeoForge) und eigenem Ordner für Mods, Welten und Einstellungen. Instanzen beeinflussen sich gegenseitig nicht.</p>
+    <ul>
+      <li><strong>Modpack.</strong> Unter <em>Entdecken</em> wählt man ein Modpack aus und installiert es. Die App legt dafür eine fertige Instanz mit allen Mods an.</li>
+      <li><strong>Eigene Auswahl.</strong> Man legt eine neue Instanz an, wählt Version und Loader und fügt dann Mods aus der Suche hinzu. Die App zeigt nur Mods an, die zu Version und Loader passen, und lädt Abhängigkeiten wie die Fabric API mit.</li>
+    </ul>
+    <div class="callout warn">
+      <span>⚠</span>
+      <span>Wer auf einem Server mit Mods spielt, braucht dieselbe Spielversion, denselben Loader und in der Regel dieselben Mods wie der Server. Viele Server bieten dafür ein Modpack zum Installieren an.</span>
+    </div>
+  </div>
+
+  <div class="step" id="daten">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">Wo die Daten liegen</div>
+    </div>
+    <p>Programme und Daten liegen getrennt. Das Skript tauscht bei einem Update nur die Programme in <code>~/Applications</code> aus, Welten und Einstellungen bleiben unberührt.</p>
+    <table class="comp-table">
+      <thead><tr><th>Launcher</th><th>Ordner</th><th>Inhalt</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Minecraft Launcher</td>
+          <td><code>~/.minecraft/</code></td>
+          <td>Welten in <code>saves/</code>, dazu <code>resourcepacks/</code>, <code>screenshots/</code>, <code>options.txt</code> und die heruntergeladenen Spielversionen</td>
+        </tr>
+        <tr>
+          <td>Modrinth App</td>
+          <td><code>~/.local/share/ModrinthApp/</code></td>
+          <td>Eine Instanz pro Ordner unter <code>profiles/</code>, darin direkt <code>saves/</code>, <code>mods/</code> und <code>config/</code>. Die Instanzliste steht in <code>app.db</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Den Ordner der Modrinth App kann man in deren Einstellungen ändern. Die App zeigt dort auch den aktuellen Pfad an.</p>
+  </div>
+
+  <div class="step" id="sicherung">
+    <div class="step-header">
+      <div class="step-num">8</div>
+      <div class="step-title">Welten sichern</div>
+    </div>
+    <p>Die Welten sind das Einzige, was sich nicht neu herunterladen lässt. Ein Archiv mit Datum im Namen reicht als Sicherung. Das Spiel sollte dabei beendet sein, damit <code>tar</code> keine Welt mitten im Speichern kopiert.</p>
+    <div class="code-block">
+      <div class="code-label">bash</div>
+      <pre class="code"># Welten aus dem Minecraft Launcher
+tar -czf ~/minecraft-welten-$(date +%F).tar.gz -C ~/.minecraft saves
+
+# Alle Instanzen der Modrinth App (mit Mods, kann groß werden)
+tar -czf ~/modrinth-profile-$(date +%F).tar.gz -C ~/.local/share/ModrinthApp profiles</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <p>Zum Zurückspielen entpackt man das Archiv an derselben Stelle, z.&nbsp;B. <code>tar -xzf ~/minecraft-welten-2026-12-13.tar.gz -C ~/.minecraft</code>.</p>
+  </div>
+
+  <div class="step" id="timer">
+    <div class="step-header">
+      <div class="step-num">9</div>
+      <div class="step-title">Automatisch aktualisieren</div>
+    </div>
+    <p>Wer das Skript nicht von Hand starten will, lässt es von einem systemd-Timer des eigenen Benutzers einmal pro Woche ausführen. Dafür sind keine Root-Rechte nötig.</p>
+    <p>Zuerst kommt das Skript an einen festen Ort:</p>
+    <div class="code-block">
+      <div class="code-label">bash</div>
+      <pre class="code">mkdir -p ~/.local/bin ~/.config/systemd/user
+cp minecraft.sh ~/.local/bin/minecraft.sh</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="code-block">
+      <div class="code-label">~/.config/systemd/user/minecraft-update.service</div>
+      <pre class="code">[Unit]
+Description=Minecraft Launcher und Modrinth App aktualisieren
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/.local/bin/minecraft.sh</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="code-block">
+      <div class="code-label">~/.config/systemd/user/minecraft-update.timer</div>
+      <pre class="code">[Unit]
+Description=Minecraft Launcher und Modrinth App wöchentlich aktualisieren
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="code-block">
+      <div class="code-label">bash</div>
+      <pre class="code">systemctl --user daemon-reload
+systemctl --user enable --now minecraft-update.timer
+
+# Nächster Lauf und Ausgabe des letzten Laufs
+systemctl --user list-timers minecraft-update.timer
+journalctl --user -u minecraft-update.service -n 50</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <p><code>Persistent=true</code> holt einen verpassten Lauf nach, wenn der Rechner zum geplanten Zeitpunkt aus war.</p>
+    <div class="callout warn">
+      <span>⚠</span>
+      <span>Das erste Mal startet man das Skript von Hand. Der Timer läuft ohne Terminal und kann daher nicht nach dem <code>sudo</code>-Passwort fragen. Sind die apt-Pakete einmal installiert, braucht das Skript kein <code>sudo</code> mehr.</span>
+    </div>
+    <div class="callout info">
+      <span>ℹ</span>
+      <span>Das Skript löscht nach einem Update die alte Version. Läuft der Minecraft Launcher in dem Moment, kann er abstürzen. Die Welten sind davon nicht betroffen, nach einem Neustart über das Startmenü läuft die neue Version.</span>
+    </div>
+  </div>
+
+  <div class="step" id="probleme">
+    <div class="step-header">
+      <div class="step-num">10</div>
+      <div class="step-title">Fehlerbehebung</div>
+    </div>
+
+    <h3>Die Modrinth App startet nicht, weil <code>libfuse.so.2</code> fehlt</h3>
+    <p>AppImages brauchen FUSE&nbsp;2. Das Skript installiert das Paket eigentlich selbst. Fehlt es trotzdem, etwa nach einem Distributions-Upgrade, installiert man es von Hand nach:</p>
+    <div class="code-block">
+      <div class="code-label">bash</div>
+      <pre class="code">sudo apt-get install libfuse2t64   # Debian 13, Ubuntu 24.04 und neuer
+sudo apt-get install libfuse2      # ältere Versionen</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <h3>Modrinth App zeigt nur ein weißes oder graues Fenster</h3>
+    <p>Die Oberfläche der Modrinth App läuft über WebKitGTK. Vor allem mit NVIDIA-Grafik scheitert dessen DMA-BUF-Renderer, und das Fenster bleibt leer. Abhilfe schafft eine Umgebungsvariable. Zum Ausprobieren:</p>
+    <div class="code-block">
+      <div class="code-label">bash</div>
+      <pre class="code">WEBKIT_DISABLE_DMABUF_RENDERER=1 ~/Applications/Modrinth-App-*.AppImage</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <p>Hilft das, setzt man die Variable dauerhaft für die ganze Sitzung. Ein Eintrag in der <code>.desktop</code>-Datei würde beim nächsten Update vom Skript überschrieben:</p>
+    <div class="code-block">
+      <div class="code-label">bash</div>
+      <pre class="code">mkdir -p ~/.config/environment.d
+echo 'WEBKIT_DISABLE_DMABUF_RENDERER=1' > ~/.config/environment.d/webkit.conf</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <p>Sie wirkt nach dem nächsten Anmelden. Die Variable gilt dann für alle WebKitGTK-Programme der Sitzung, was in der Regel keine Nachteile hat.</p>
+
+    <h3>Das Spiel ruckelt oder friert kurz ein</h3>
+    <ul>
+      <li>Oft ist zu wenig Arbeitsspeicher zugewiesen, siehe <a href="#java">Java und Arbeitsspeicher</a>. Zu viel schadet aber auch, weil die Pausen der Garbage Collection länger werden.</li>
+      <li>Der Befehl <code>glxinfo -B</code> (Paket <code>mesa-utils</code>) zeigt, welche Grafikkarte und welcher Treiber genutzt werden. Steht dort <code>llvmpipe</code>, rendert die CPU statt der Grafikkarte.</li>
+      <li>Mit Mods helfen Leistungs-Mods wie Sodium (Fabric) deutlich. Viele Modpacks bringen sie schon mit.</li>
+    </ul>
+
+    <h3>Das Skript meldet „neueste Version nicht ermittelbar“</h3>
+    <p>Die Versionsabfrage bei Mojang bzw. Modrinth ist fehlgeschlagen, meist wegen fehlender Internetverbindung oder eines kurzen Serverausfalls. Die installierte Version bleibt in dem Fall unangetastet, und ein späterer Lauf holt das Update nach.</p>
+  </div>
+
+  <div class="step" id="deinstallation">
+    <div class="step-header">
+      <div class="step-num">11</div>
+      <div class="step-title">Deinstallation</div>
+    </div>
+    <p>Diese Befehle entfernen Programme, Startmenü-Einträge, Icons und den Timer. Welten und Instanzen bleiben erhalten:</p>
+    <div class="code-block">
+      <div class="code-label">bash</div>
+      <pre class="code">systemctl --user disable --now minecraft-update.timer 2>/dev/null
+rm -f ~/.config/systemd/user/minecraft-update.{service,timer} ~/.local/bin/minecraft.sh
+systemctl --user daemon-reload
+
+rm -rf ~/Applications/minecraft-launcher-* ~/Applications/Modrinth-App-*.AppImage
+rm -f ~/.local/share/applications/minecraft-launcher.desktop ~/.local/share/applications/modrinth.desktop
+rm -f ~/.local/share/icons/minecraft.png ~/.local/share/icons/modrinth.png
+update-desktop-database ~/.local/share/applications 2>/dev/null</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="callout warn">
+      <span>⚠</span>
+      <span>Der Befehl <code>rm -rf ~/.minecraft ~/.local/share/ModrinthApp</code> löscht auch alle Welten und Instanzen und lässt sich nicht rückgängig machen. Man sollte ihn nur nach einer <a href="#sicherung">Sicherung</a> ausführen.</span>
     </div>
   </div>
 

@@ -168,7 +168,7 @@
     "name": "create-closed-namespace",
     "description": "Script to create closed namespace with istio or traefik",
     "url": "https://github.com/wlanboy/create-closed-namespace",
-    "pushed_at": "2026-11-27T14:04:28Z",
+    "pushed_at": "2026-12-13T17:17:52Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -690,7 +690,7 @@
     "name": "istio-usecases",
     "description": "Simple Istio usecases",
     "url": "https://github.com/wlanboy/istio-usecases",
-    "pushed_at": "2026-11-28T08:16:41Z",
+    "pushed_at": "2026-12-13T15:05:51Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -698,6 +698,24 @@
         "title": "Authorization Policy Usecase",
         "description": "Demonstriert Istio AuthorizationPolicy mit Allow/Deny anhand der Source-Workload-Identity: zwei Clients (client-a, client-b), jeder mit eigenem ServiceAccount, rufen denselben Service (backend) auf. Per Default dürfen beide zugreifen. incident.yaml simuliert einen Sicherheitsvorfall — angewendet…",
         "type": "module"
+      },
+      {
+        "path": "devtools/ktunnel/ktunnel.md",
+        "title": "ktunnel mit Istio: lokalen Container aus dem Cluster erreichbar machen",
+        "description": "ktunnel baut einen Reverse-Tunnel vom Cluster zum eigenen Rechner. Im Cluster läuft ein ktunnel-Server, der Ports öffnet und jede Verbindung über einen gRPC-Stream an die lokale CLI weiterreicht. Die CLI verbindet sie dann mit einem Port auf localhost.",
+        "type": "text"
+      },
+      {
+        "path": "devtools/mirrord/mirrord.md",
+        "title": "mirrord mit Istio: lokalen Container statt Cluster-Pod bedienen",
+        "description": "mirrord hängt einen lokal laufenden Prozess oder Container an einen Pod im Cluster. Eingehender Traffic des Pods wird zum lokalen Prozess umgeleitet (steal) oder kopiert (mirror). Ausgehende Verbindungen, DNS und Umgebungsvariablen kommen aus dem Cluster. Der lokale Container verhält sich dadurch…",
+        "type": "text"
+      },
+      {
+        "path": "devtools/telepresence/telepresence.md",
+        "title": "Telepresence mit Istio: lokalen Container statt Cluster-Pod bedienen",
+        "description": "Telepresence (CNCF Sandbox, Open Source) leitet den eingehenden Traffic eines Workloads im Cluster auf einen lokal laufenden Prozess oder Container um (intercept, replace) oder kopiert ihn dorthin (wiretap). Der lokale Container bekommt die Umgebungsvariablen des Pods, kann die Volumes des Pods…",
+        "type": "text"
       },
       {
         "path": "egressLockdown/readme.md",
@@ -724,22 +742,22 @@
         "type": "text"
       },
       {
+        "path": "helmChanges/readme.md",
+        "title": "Istio: Änderungen an Helm-Repo, Registry und Images",
+        "description": "Istio zieht seine Release-Artefakte von Google Cloud zu eigenen Adressen um. Am 16. Dezember 2026, 15:00 UTC schaltet das Projekt die alten Speicherorte ab. Wer danach noch istio-release.storage.googleapis.com, gcr.io/istio-release oder registry.istio.io/release verwendet, kann weder Charts noch…",
+        "type": "module"
+      },
+      {
+        "path": "helmChanges/upgrade.md",
+        "title": "Umstellung im laufenden Betrieb",
+        "description": "Diese Anleitung stellt eine bestehende Istio-Installation auf die neuen Quellen um, ohne dass Traffic ausfällt. Was sich geändert hat und welche Versionen betroffen sind, steht in der readme.md.",
+        "type": "text"
+      },
+      {
         "path": "holdConnection/readme.md",
         "title": "Hold Connection Usecase (Umsetzungsplan)",
         "description": "Status: Planung. Manifeste und Skripte sind noch nicht umgesetzt. Diese Datei beschreibt Zielbild, Aufbau und Testfälle; nach der Umsetzung wird sie zur regulären readme.md im Stil der anderen Usecases.",
         "type": "module"
-      },
-      {
-        "path": "ktunnel/ktunnel.md",
-        "title": "ktunnel mit Istio: lokalen Container aus dem Cluster erreichbar machen",
-        "description": "ktunnel baut einen Reverse-Tunnel vom Cluster zum eigenen Rechner. Im Cluster läuft ein ktunnel-Server, der Ports öffnet und jede Verbindung über einen gRPC-Stream an die lokale CLI weiterreicht. Die CLI verbindet sie dann mit einem Port auf localhost.",
-        "type": "text"
-      },
-      {
-        "path": "mirrord/mirrord.md",
-        "title": "mirrord mit Istio: lokalen Container statt Cluster-Pod bedienen",
-        "description": "mirrord hängt einen lokal laufenden Prozess oder Container an einen Pod im Cluster. Eingehender Traffic des Pods wird zum lokalen Prozess umgeleitet (steal) oder kopiert (mirror). Ausgehende Verbindungen, DNS und Umgebungsvariablen kommen aus dem Cluster. Der lokale Container verhält sich dadurch…",
-        "type": "text"
       },
       {
         "path": "mirrorLogging/mirroring.md",
@@ -762,7 +780,7 @@
       {
         "path": "not-istio.md",
         "title": "Wann man Istio NICHT einsetzen sollte",
-        "description": "Dieses Repo zeigt anhand von Usecases, wofür sich Istio gut eignet. Genauso wichtig ist aber die Gegenfrage: Wann lohnt sich der Aufwand nicht? Dieses Dokument fasst Argumente zusammen, warum Istio in bestimmten Situationen die falsche Wahl ist.",
+        "description": "Dieses Repo zeigt anhand von Usecases, wofür sich Istio gut eignet. Genauso wichtig ist die Gegenfrage, wann sich der Aufwand nicht lohnt. Dieses Dokument sammelt Argumente, warum Istio in bestimmten Situationen die falsche Wahl ist, und belegt sie mit Quellen.",
         "type": "text"
       },
       {
@@ -842,12 +860,6 @@
         "title": "Istio Usecases",
         "description": "Sammlung praktischer Istio-Beispiele, jeweils als eigenständiges Verzeichnis mit Manifesten, Install-/Test-Skripten und eigener readme.md.",
         "type": "readme"
-      },
-      {
-        "path": "telepresence/telepresence.md",
-        "title": "Telepresence mit Istio: lokalen Container statt Cluster-Pod bedienen",
-        "description": "Telepresence (CNCF Sandbox, Open Source) leitet den eingehenden Traffic eines Workloads im Cluster auf einen lokal laufenden Prozess oder Container um (intercept, replace) oder kopiert ihn dorthin (wiretap). Der lokale Container bekommt die Umgebungsvariablen des Pods, kann die Volumes des Pods…",
-        "type": "text"
       },
       {
         "path": "vs/readme.md",
@@ -990,7 +1002,7 @@
     "name": "kanban",
     "description": "Python based tui for a kanban board",
     "url": "https://github.com/wlanboy/kanban",
-    "pushed_at": "2026-11-28T08:16:14Z",
+    "pushed_at": "2026-12-13T16:46:59Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1080,7 +1092,7 @@
     "name": "kubernetes-crds",
     "description": "Python based kubernetes crd statistics",
     "url": "https://github.com/wlanboy/kubernetes-crds",
-    "pushed_at": "2026-11-15T17:53:38Z",
+    "pushed_at": "2026-12-13T17:23:38Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1095,7 +1107,7 @@
     "name": "kubernetes-volumes",
     "description": "Python based check for volume issues",
     "url": "https://github.com/wlanboy/kubernetes-volumes",
-    "pushed_at": "2026-10-31T14:17:04Z",
+    "pushed_at": "2026-12-13T17:12:58Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1212,13 +1224,13 @@
     "name": "localports",
     "description": "Python based kubectl port forwarding",
     "url": "https://github.com/wlanboy/localports",
-    "pushed_at": "2026-11-21T12:57:19Z",
+    "pushed_at": "2026-12-13T16:56:19Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
         "title": "localports",
-        "description": "Wrapper um oc port-forward / kubectl port-forward: Namespaces auswählen, alle Services darin werden auf localhost:<serviceport> erreichbar.",
+        "description": "Wrapper um oc port-forward / kubectl port-forward. Man wählt Namespaces aus, und alle Services darin werden auf localhost:<serviceport> erreichbar.",
         "type": "readme"
       }
     ]
@@ -1242,7 +1254,7 @@
     "name": "mailserver_mock",
     "description": "python based mail server mock",
     "url": "https://github.com/wlanboy/mailserver_mock",
-    "pushed_at": "2026-11-20T15:58:54Z",
+    "pushed_at": "2026-12-13T17:11:55Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1449,6 +1461,33 @@
     ]
   },
   {
+    "name": "pi-container",
+    "description": "Pi container",
+    "url": "https://github.com/wlanboy/pi-container",
+    "pushed_at": "2026-12-13T15:57:40Z",
+    "default_branch": "main",
+    "readmes": [
+      {
+        "path": "local/AGENTS.md",
+        "title": "Arbeitsumgebung",
+        "description": "Du läufst in einem Container. Das Projekt, um das es geht, liegt in /workspace. Das ist auch dein Arbeitsverzeichnis.",
+        "type": "text"
+      },
+      {
+        "path": "README.md",
+        "title": "pi-container",
+        "description": "Container-Image und Helm-Chart für den pi coding agent. pi nutzt dabei einen llama.cpp-Server, der woanders läuft.",
+        "type": "readme"
+      },
+      {
+        "path": "skills/umgebung/SKILL.md",
+        "title": "Umgebung",
+        "description": "Führe diese Befehle mit dem bash-Tool aus.",
+        "type": "text"
+      }
+    ]
+  },
+  {
     "name": "privatesync",
     "description": "Dateien verschlüsselt in ein Cloud-Sync-Verzeichnis kopieren",
     "url": "https://github.com/wlanboy/privatesync",
@@ -1503,7 +1542,7 @@
     "name": "randomfail",
     "description": "Ein absichtlich instabiler FastAPI-Service zur Simulation realer Ausfallszenarien in Kubernetes-Clustern.",
     "url": "https://github.com/wlanboy/randomfail",
-    "pushed_at": "2026-11-28T08:16:00Z",
+    "pushed_at": "2026-12-13T17:36:14Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1893,13 +1932,13 @@
     "name": "volumen-events",
     "description": "Kubernetes volumen events",
     "url": "https://github.com/wlanboy/volumen-events",
-    "pushed_at": "2026-10-31T06:40:52Z",
+    "pushed_at": "2026-12-13T17:32:47Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
         "title": "volumen-events",
-        "description": "Zeigt für einen Namespace die letzten Events, die auf Fehler oder Warnungen bei Volumes hindeuten, und prüft zusätzlich den Status aller PVCs, der zugehörigen PVs und der Pods, die sie mounten.",
+        "description": "Zeigt für einen oder mehrere Namespaces die letzten Events, die auf Fehler oder Warnungen bei Volumes hindeuten, und prüft zusätzlich den Status aller PVCs, der zugehörigen PVs und der Pods, die sie mounten.",
         "type": "readme"
       }
     ]
@@ -1908,7 +1947,7 @@
     "name": "vram-model-calculator",
     "description": "Python based calculator for total vram usage of you gguf models",
     "url": "https://github.com/wlanboy/vram-model-calculator",
-    "pushed_at": "2026-11-19T17:35:16Z",
+    "pushed_at": "2026-12-13T16:33:31Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1950,7 +1989,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-11T05:28:00Z",
+    "pushed_at": "2026-12-13T18:05:21Z",
     "default_branch": "main",
     "readmes": [
       {

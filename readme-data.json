@@ -639,7 +639,7 @@
     "name": "intel-arc-for-ubuntu",
     "description": "All drivers and Openvino, nvtop scripts for Ubuntu",
     "url": "https://github.com/wlanboy/intel-arc-for-ubuntu",
-    "pushed_at": "2026-11-28T08:16:25Z",
+    "pushed_at": "2026-12-14T08:03:31Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -690,7 +690,7 @@
     "name": "istio-usecases",
     "description": "Simple Istio usecases",
     "url": "https://github.com/wlanboy/istio-usecases",
-    "pushed_at": "2026-12-13T15:05:51Z",
+    "pushed_at": "2026-12-14T14:56:29Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -698,6 +698,12 @@
         "title": "Authorization Policy Usecase",
         "description": "Demonstriert Istio AuthorizationPolicy mit Allow/Deny anhand der Source-Workload-Identity: zwei Clients (client-a, client-b), jeder mit eigenem ServiceAccount, rufen denselben Service (backend) auf. Per Default dürfen beide zugreifen. incident.yaml simuliert einen Sicherheitsvorfall — angewendet…",
         "type": "module"
+      },
+      {
+        "path": "devtools/devspace/devspace.md",
+        "title": "DevSpace mit Istio: lokalen Stand in einen Cluster-Pod synchronisieren",
+        "description": "DevSpace (Open Source, Loft Labs) arbeitet anders als mirrord, Telepresence und ktunnel. Es leitet keinen Traffic zum Laptop um. Der Code läuft weiter im Cluster, DevSpace synchronisiert nur lokale Dateien in einen Container und hält dazu Port-Forward und Log-Stream offen. Mit patches im…",
+        "type": "text"
       },
       {
         "path": "devtools/ktunnel/ktunnel.md",
@@ -716,6 +722,18 @@
         "title": "Telepresence mit Istio: lokalen Container statt Cluster-Pod bedienen",
         "description": "Telepresence (CNCF Sandbox, Open Source) leitet den eingehenden Traffic eines Workloads im Cluster auf einen lokal laufenden Prozess oder Container um (intercept, replace) oder kopiert ihn dorthin (wiretap). Der lokale Container bekommt die Umgebungsvariablen des Pods, kann die Volumes des Pods…",
         "type": "text"
+      },
+      {
+        "path": "eastwestGateway/kube-api-abschaetzung.md",
+        "title": "Kube-API-Zugriff im Multi-Cluster-Mesh: Abschätzung nach BSI IT-Grundschutz",
+        "description": "Dieses Dokument schätzt ab, was nötig ist, damit ein Cluster im Multi-Cluster-Mesh die Kube-API des anderen Clusters erreichen darf, und welche Maßnahmen der IT-Grundschutz dafür fordert. Es baut auf ovintegration/primary.md (Multi-Primary) und ovintegration/istio-multi-cloud.md…",
+        "type": "api"
+      },
+      {
+        "path": "eastwestGateway/readme.md",
+        "title": "East-West-Gateway",
+        "description": "Ein East-West-Gateway verbindet die Meshes zweier Cluster, die in unterschiedlichen Netzen laufen. Die Installation für OpenShift und GKE steht in ovintegration/primary.md, Schritt 3.",
+        "type": "module"
       },
       {
         "path": "egressLockdown/readme.md",
@@ -1506,7 +1524,7 @@
     "name": "prometheus_helper",
     "description": "Python based Prometheus health helper",
     "url": "https://github.com/wlanboy/prometheus_helper",
-    "pushed_at": "2026-12-02T07:24:45Z",
+    "pushed_at": "2026-12-14T07:49:21Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1989,7 +2007,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-13T18:05:21Z",
+    "pushed_at": "2026-12-14T03:26:02Z",
     "default_branch": "main",
     "readmes": [
       {

@@ -1914,6 +1914,21 @@
     ]
   },
   {
+    "name": "valkey-compose",
+    "description": "Valkey Compose",
+    "url": "https://github.com/wlanboy/valkey-compose",
+    "pushed_at": "2026-12-15T19:15:40Z",
+    "default_branch": "main",
+    "readmes": [
+      {
+        "path": "README.md",
+        "title": "Valkey-Cluster über 3 PCs",
+        "description": "Docker-Compose-Setup für einen Valkey-Cluster (Image valkey/valkey:9.2-trixie, Debian) mit 3 Mastern und 3 Replicas, verteilt auf drei PCs. Auf jedem PC laufen zwei Nodes.",
+        "type": "readme"
+      }
+    ]
+  },
+  {
     "name": "virtualbox-kubernets",
     "description": "Virtualbox based, vagrant provisioned Kubernets Homelab from skratch",
     "url": "https://github.com/wlanboy/virtualbox-kubernets",
@@ -2007,7 +2022,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-14T03:26:02Z",
+    "pushed_at": "2026-12-15T09:40:00Z",
     "default_branch": "main",
     "readmes": [
       {

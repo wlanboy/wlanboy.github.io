@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SMART &amp; Festplatten-Monitoring</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style-neu.css">
+  <style>
+    .doc-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .step {
+      margin: 2.5rem 0;
+      position: relative;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .step p, .step ul, .step ol {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .step ul, .step ol { padding-left: 1.4rem; }
+    .step li { margin: 0.25rem 0; }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0;
+    }
+
+    .code-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--text-muted);
+    }
+
+    .code-label.bash { color: #4ade80; }
+    .code-label.file { color: #22d3ee; }
+    .code-label.out  { color: #a3a3a3; }
+
+    pre.code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    pre.code.no-copy {
+      padding-right: 1.1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--glass);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.3);
+    }
+
+    .callout {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin: 1rem 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .callout-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    .callout.warn {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24;
+    }
+
+    .callout.info {
+      background: rgba(59,130,246,0.07);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+
+    .callout.tip {
+      background: rgba(34,197,94,0.07);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+
+    .callout.danger {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 3rem 0 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .toc ol { margin: 0; padding-left: 1.3rem; }
+    .toc li { margin: 0.25rem 0; }
+    .toc a {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #22d3ee;
+    }
+
+    /* diff-style highlight for changed output lines */
+    .out-before { color: #f87171; }
+    .out-after  { color: #4ade80; }
+    .out-dim    { color: #4b5563; }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .comp-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+
+    .comp-table td:first-child {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    /* ── Light theme: dunklere Akzentfarben für ausreichenden Kontrast ── */
+    .light .callout.warn   { color: #92400e; }
+    .light .callout.info   { color: #1e40af; }
+    .light .callout.tip    { color: #166534; }
+    .light .callout.danger { color: #991b1b; }
+    .light code            { color: #0e7490; }
+    .light .code-label.bash { color: #15803d; }
+    .light .code-label.conf { color: #b45309; }
+    .light .code-label.file { color: #0e7490; }
+    .light .out-after      { color: #15803d; }
+    .light .out-before     { color: #b91c1c; }
+
+    @media (max-width: 600px) {
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+    }
+
+    .cmt { color: #6b7280; }
+    .light .cmt { color: #6b7280; }
+
+    kbd {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.78em;
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--surface-2);
+    }
+
+    .step a { color: #60a5fa; }
+    .light .step a { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">SMART Monitoring</div>
+  <div class="header-sub">Festplatten und SSDs mit smartctl prüfen, Wear-Level auslesen und mit smartd überwachen</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="./index.html" id="terminalLink">← Projekte</a>
+</div>
+
+<div class="doc-body">
+
+  <!-- Intro -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">⬡</div>
+      <div class="step-title">Hintergrund: Was SMART misst</div>
+    </div>
+
+    <p>SMART (Self-Monitoring, Analysis and Reporting Technology) ist ein Satz Zähler und Tests, den jede Festplatte und SSD selbst führt: defekte Sektoren, Lesefehler, Betriebsstunden, Temperatur und bei SSDs den Verschleiß der Flash-Zellen. Das Paket <code>smartmontools</code> liest diese Werte mit <code>smartctl</code> aus. Der Dienst <code>smartd</code> überwacht sie im Hintergrund und schlägt Alarm, wenn sich etwas verschlechtert.</p>
+
+    <p>SATA- und NVMe-Laufwerke liefern die Daten in unterschiedlicher Form. SATA-Laufwerke haben eine Attributtabelle mit herstellerspezifischen IDs, NVMe-SSDs dagegen ein standardisiertes Health-Log mit festen Feldern. Hängt das Laufwerk an einer USB-Bridge, muss diese die SMART-Befehle durchreichen.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Begriff</th><th>Bedeutung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>VALUE / WORST</td><td>Normierter Wert (meist 100 oder 200 = neu), sinkt bei Verschlechterung. WORST ist der bisher schlechteste Wert</td></tr>
+        <tr><td>THRESH</td><td>Schwelle des Herstellers. Fällt VALUE darauf oder darunter, gilt das Attribut als ausgefallen</td></tr>
+        <tr><td>RAW_VALUE</td><td>Der echte Zählerstand, z. B. Anzahl umgelagerter Sektoren. Für die Bewertung meist aussagekräftiger als VALUE</td></tr>
+        <tr><td>Pre-fail / Old_age</td><td>Pre-fail: Ein Ausfall des Attributs kündigt einen Laufwerksausfall an. Old_age: normale Alterung</td></tr>
+        <tr><td>Percentage Used</td><td>NVMe: geschätzter Verbrauch der garantierten Schreibmenge in Prozent. 100 % heißt Garantie aufgebraucht, nicht defekt</td></tr>
+        <tr><td>TBW</td><td>Terabytes Written: vom Hersteller garantierte Gesamtschreibmenge einer SSD</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>SMART sagt Ausfälle nicht zuverlässig voraus. Viele Laufwerke sterben ohne Vorwarnung. Steigen aber Zähler wie umgelagerte oder schwebende Sektoren an, ist ein baldiger Ausfall sehr wahrscheinlich. Ein Backup ersetzt SMART nicht, SMART sagt nur, wann es eilig wird.</span>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#install">smartmontools installieren und Laufwerke finden</a></li>
+      <li><a href="#quick">Schnellcheck: Gesundheitsstatus</a></li>
+      <li><a href="#usb">Laufwerke an USB-Bridges</a></li>
+      <li><a href="#sata-attr">SATA-Attribute lesen</a></li>
+      <li><a href="#ssd-wear">Wear-Level bei SATA-SSDs</a></li>
+      <li><a href="#nvme">NVMe-SSDs auswerten</a></li>
+      <li><a href="#selftest">Selbsttests ausführen</a></li>
+      <li><a href="#smartd">Dauerhafte Überwachung mit smartd</a></li>
+      <li><a href="#notify">Benachrichtigung ohne Mailserver</a></li>
+      <li><a href="#when-replace">Wann tauschen?</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+    </ol>
+  </div>
+
+  <div class="section-title">Auslesen</div>
+
+  <!-- Step 1 -->
+  <div id="install" class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">smartmontools installieren und Laufwerke finden</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo apt install -y smartmontools
+
+<span class="cmt"># Optional für NVMe-Details</span>
+sudo apt install -y nvme-cli</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><code>smartctl --scan</code> listet alle Laufwerke, die smartctl ansprechen kann, gleich mit dem passenden Gerätetyp (<code>-d</code>):</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo smartctl --scan
+lsblk -o NAME,MODEL,TRAN,ROTA,SIZE</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel)</div>
+      <pre class="code no-copy">/dev/sda -d sat # /dev/sda [SAT], ATA device
+/dev/nvme0 -d nvme # /dev/nvme0, NVMe device
+
+NAME     MODEL                 TRAN   ROTA   SIZE
+sda      WDC WD40EFRX-68N32N0  sata      1   3.6T
+nvme0n1  Samsung SSD 980 1TB   nvme      0 931.5G</pre>
+    </div>
+
+    <p><code>ROTA=1</code> ist eine drehende Festplatte, <code>ROTA=0</code> eine SSD. Bei NVMe spricht smartctl den Controller an (<code>/dev/nvme0</code>), nicht den Namespace (<code>/dev/nvme0n1</code>). Beides funktioniert, der Controller liefert aber alle Logs.</p>
+  </div>
+
+  <!-- Step 2 -->
+  <div id="quick" class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Schnellcheck: Gesundheitsstatus</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># Modell, Seriennummer, Firmware, ob SMART aktiv ist</span>
+sudo smartctl -i /dev/sda
+
+<span class="cmt"># Gesamturteil des Laufwerks</span>
+sudo smartctl -H /dev/sda
+
+<span class="cmt"># Alles auf einmal (Attribute, Fehler-Log, Selbsttests)</span>
+sudo smartctl -x /dev/sda</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe von -H</div>
+      <pre class="code no-copy">=== START OF READ SMART DATA SECTION ===
+SMART overall-health self-assessment test result: <span class="out-after">PASSED</span></pre>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span><code>PASSED</code> heißt nur: Kein Attribut liegt unter der Herstellerschwelle. Diese Schwellen sind großzügig gewählt. Eine Platte mit 200 umgelagerten Sektoren kann noch <code>PASSED</code> melden. Deshalb immer die Attribute in Schritt 4 bis 6 ansehen.</span>
+    </div>
+
+    <p>Ist SMART im Laufwerk abgeschaltet (<code>SMART support is: Disabled</code>), einschalten mit:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo smartctl -s on /dev/sda</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div id="usb" class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Laufwerke an USB-Bridges</div>
+    </div>
+
+    <p>USB-Gehäuse übersetzen zwischen USB und SATA oder NVMe. Ob SMART durchkommt, hängt vom Bridge-Chip ab. Erkennt smartctl die Bridge nicht von selbst, meldet es <code>Unknown USB bridge</code>. Dann den Gerätetyp von Hand angeben:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># SATA-Laufwerk hinter USB (SCSI-ATA-Translation, passt für die meisten Bridges)</span>
+sudo smartctl -d sat -a /dev/sda
+
+<span class="cmt"># Ältere Bridges, die nur 12-Byte-Befehle verstehen</span>
+sudo smartctl -d sat,12 -a /dev/sda
+
+<span class="cmt"># NVMe-SSD in USB-Gehäuse, je nach Chip</span>
+sudo smartctl -d sntjmicron -a /dev/sda    <span class="cmt"># JMicron JMS583</span>
+sudo smartctl -d sntasmedia -a /dev/sda    <span class="cmt"># ASMedia ASM2362</span>
+sudo smartctl -d sntrealtek -a /dev/sda    <span class="cmt"># Realtek RTL9210</span></pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Den Bridge-Chip verrät <code>lsusb</code>, die Tabelle auf der Seite <a href="./trim.html">USB TRIM</a> listet die gängigen IDs. Den Typ, der funktioniert, später auch in der smartd-Konfiguration eintragen (Schritt 8).</span>
+    </div>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Liefert keine Variante Daten (<code>SMART support is: Unavailable</code> oder I/O-Fehler), reicht die Bridge SMART nicht durch. Dann bleibt nur ein anderes Gehäuse oder das Laufwerk zum Prüfen direkt per SATA oder M.2 anschließen.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Bewerten</div>
+
+  <!-- Step 4 -->
+  <div id="sata-attr" class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">SATA-Attribute lesen</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo smartctl -A /dev/sda</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel, gekürzt)</div>
+      <pre class="code no-copy">ID# ATTRIBUTE_NAME          FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate     0x002f   200   200   051    Pre-fail  Always       -       0
+<span class="out-after">  5 Reallocated_Sector_Ct   0x0033   200   200   140    Pre-fail  Always       -       0</span>
+  9 Power_On_Hours          0x0032   061   061   000    Old_age   Always       -       28817
+<span class="out-dim"> 12 Power_Cycle_Count       0x0032   100   100   000    Old_age   Always       -       112</span>
+194 Temperature_Celsius     0x0022   117   106   000    Old_age   Always       -       33
+<span class="out-before">197 Current_Pending_Sector  0x0032   200   200   000    Old_age   Always       -       8</span>
+198 Offline_Uncorrectable   0x0030   100   253   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count    0x0032   200   200   000    Old_age   Always       -       0</pre>
+    </div>
+
+    <p>Die wichtigen Attribute stehen unten. Bei allen sollte der RAW-Wert 0 sein und vor allem nicht wachsen.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>ID / Name</th><th>Bedeutung und Bewertung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>5 Reallocated_Sector_Ct</td><td>Sektoren, die die Platte durch Reserve ersetzt hat. Einzelne sind kein Drama, ein steigender Wert ist ein Warnsignal</td></tr>
+        <tr><td>187 Reported_Uncorrect</td><td>Lesefehler, die die Fehlerkorrektur nicht beheben konnte. Jeder Wert über 0 heißt: Daten waren schon unlesbar</td></tr>
+        <tr><td>188 Command_Timeout</td><td>Abgebrochene Befehle, oft Strom- oder Kabelprobleme</td></tr>
+        <tr><td>197 Current_Pending_Sector</td><td>Sektoren, die sich nicht lesen ließen und auf Umlagerung warten. Das wichtigste Frühwarnzeichen bei HDDs</td></tr>
+        <tr><td>198 Offline_Uncorrectable</td><td>Beim Offline-Scan gefundene unlesbare Sektoren</td></tr>
+        <tr><td>199 UDMA_CRC_Error_Count</td><td>Übertragungsfehler zwischen Platte und Controller. Fast immer Kabel oder Stecker, nicht die Platte selbst. Der Zähler sinkt nie, entscheidend ist, ob er nach dem Kabeltausch weiter steigt</td></tr>
+        <tr><td>9 Power_On_Hours</td><td>Betriebsstunden. 8.760 h sind ein Jahr Dauerbetrieb</td></tr>
+        <tr><td>194 Temperature_Celsius</td><td>Aktuelle Temperatur im RAW-Wert (erste Zahl). HDDs fühlen sich zwischen 25 und 45 °C wohl</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Attribute wie <code>1 Raw_Read_Error_Rate</code> oder <code>7 Seek_Error_Rate</code> haben bei Seagate riesige RAW-Werte, die kodierte Zähler enthalten und kein Fehler sind. Bei diesen Attributen nur VALUE gegen THRESH vergleichen.</span>
+    </div>
+
+    <p>Schwebende Sektoren (197) löst die Platte auf, sobald der Sektor neu beschrieben wird: Entweder lässt er sich danach wieder lesen (der Zähler sinkt) oder er wird umgelagert (dann steigt 5). Welche Datei betroffen ist, zeigt das Fehler-Log:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo smartctl -l error /dev/sda
+sudo smartctl -l selftest /dev/sda   <span class="cmt"># LBA_of_first_error</span></pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Step 5 -->
+  <div id="ssd-wear" class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Wear-Level bei SATA-SSDs</div>
+    </div>
+
+    <p>Flash-Zellen vertragen nur eine begrenzte Zahl von Schreib- und Löschzyklen. Den Verschleiß melden SATA-SSDs leider unter herstellerspezifischen Attributen. In allen Fällen sinkt der normierte Wert (VALUE) von 100 Richtung 0:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Attribut</th><th>Hersteller und Bedeutung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>177 Wear_Leveling_Count</td><td>Samsung: VALUE = verbleibende Lebensdauer in Prozent, RAW = durchschnittliche Löschzyklen pro Block</td></tr>
+        <tr><td>202 Percent_Lifetime_Remain</td><td>Crucial/Micron: VALUE = verbleibend, RAW = verbraucht in Prozent</td></tr>
+        <tr><td>231 SSD_Life_Left</td><td>Kingston, SanDisk, viele Phison-Controller: verbleibende Lebensdauer</td></tr>
+        <tr><td>233 Media_Wearout_Indicator</td><td>Intel: VALUE = verbleibende Lebensdauer</td></tr>
+        <tr><td>241 Total_LBAs_Written</td><td>Geschriebene Datenmenge, Einheit je nach Hersteller (Samsung: 512-Byte-Sektoren)</td></tr>
+      </tbody>
+    </table>
+
+    <p>Herstellerneutral ist die Device-Statistics-Seite aus dem ATA-Standard. Viele aktuelle SSDs füllen sie aus:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo smartctl -l devstat /dev/sda</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel, gekürzt)</div>
+      <pre class="code no-copy">Page  Offset Size        Value Flags Description
+0x01  0x018  6    48231739812  ---  Logical Sectors Written
+...
+0x07  =====  =               =  ===  == Solid State Device Statistics (rev 1) ==
+<span class="out-after">0x07  0x008  1               6  N--  Percentage Used Endurance Indicator</span></pre>
+    </div>
+
+    <p><code>Percentage Used Endurance Indicator</code> entspricht dem NVMe-Feld <code>Percentage Used</code>: 6 % der Lebensdauer sind verbraucht.</p>
+
+    <p>Die Schreibmenge in TB lässt sich aus Attribut 241 ausrechnen (Samsung, 512-Byte-Einheiten):</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo smartctl -A /dev/sda | awk '$1==241 {printf "%.2f TB geschrieben\n", $10*512/1e12}'</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>Den Wert mit der TBW-Angabe im Datenblatt vergleichen. Eine 1-TB-SSD mit 600 TBW, die im Homelab 20 TB pro Jahr schreibt, hält rechnerisch 30 Jahre. Bei normaler Nutzung ist der Verschleiß selten das Problem. Datenbanken, Swap auf der SSD und Dauer-Logging schreiben aber deutlich mehr.</span>
+    </div>
+  </div>
+
+  <!-- Step 6 -->
+  <div id="nvme" class="step">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">NVMe-SSDs auswerten</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo smartctl -a /dev/nvme0
+
+<span class="cmt"># Alternative mit nvme-cli</span>
+sudo nvme smart-log /dev/nvme0</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel, gekürzt)</div>
+      <pre class="code no-copy">SMART/Health Information (NVMe Log 0x02)
+<span class="out-after">Critical Warning:                   0x00</span>
+Temperature:                        38 Celsius
+<span class="out-after">Available Spare:                    100%</span>
+Available Spare Threshold:          10%
+<span class="out-after">Percentage Used:                    3%</span>
+Data Units Read:                    18.402.117 [9,42 TB]
+Data Units Written:                 25.913.508 [13,2 TB]
+Power On Hours:                     6.211
+Unsafe Shutdowns:                   41
+<span class="out-after">Media and Data Integrity Errors:    0</span>
+Error Information Log Entries:      0</pre>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Feld</th><th>Bewertung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Critical Warning</td><td>Muss <code>0x00</code> sein. Jedes gesetzte Bit (Reserve knapp, Temperatur, nur noch lesbar) ist ernst</td></tr>
+        <tr><td>Available Spare</td><td>Reserveblöcke in Prozent. Unter dem Threshold setzt die SSD Critical Warning</td></tr>
+        <tr><td>Percentage Used</td><td>Verbrauchte Lebensdauer. Kann über 100 % steigen, die SSD funktioniert dann oft noch, aber ohne Herstellerzusage</td></tr>
+        <tr><td>Data Units Written</td><td>Eine Einheit = 512.000 Byte. smartctl rechnet in eckigen Klammern schon in TB um</td></tr>
+        <tr><td>Media and Data Integrity Errors</td><td>Nicht korrigierbare Fehler. Muss 0 bleiben</td></tr>
+        <tr><td>Unsafe Shutdowns</td><td>Stromausfälle ohne sauberes Herunterfahren. Harmlos, solange keine Fehler folgen</td></tr>
+        <tr><td>Error Information Log Entries</td><td>Zählt auch harmlose Befehlsfehler, z. B. vom Kernel abgefragte, nicht unterstützte Features. Allein kein Grund zur Sorge</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>NVMe-SSDs werden heiß. Ab etwa 70 °C drosseln viele Controller (Thermal Throttling), was sich als plötzlich langsamer Datentransfer zeigt. In Mini-PCs hilft ein Kühlkörper auf der SSD. Die Zeiten über der Warnschwelle stehen unter <code>Warning Comp. Temperature Time</code>.</span>
+    </div>
+  </div>
+
+  <!-- Step 7 -->
+  <div id="selftest" class="step">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">Selbsttests ausführen</div>
+    </div>
+
+    <p>Die Laufwerke können sich selbst prüfen. Der Test läuft im Laufwerk, das System bleibt benutzbar:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Test</th><th>Dauer und Zweck</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>short</td><td>1 bis 2 Minuten, prüft Elektronik und eine Stichprobe der Oberfläche</td></tr>
+        <tr><td>long</td><td>Liest die gesamte Oberfläche. Bei einer 4-TB-HDD rund 8 bis 10 Stunden, bei SSDs Minuten</td></tr>
+        <tr><td>conveyance</td><td>Wenige Minuten, sucht Transportschäden (nur manche HDDs)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># Geschätzte Dauer anzeigen</span>
+sudo smartctl -c /dev/sda | grep -A1 -i "self-test routine"
+
+<span class="cmt"># Test starten</span>
+sudo smartctl -t short /dev/sda
+sudo smartctl -t long /dev/sda
+
+<span class="cmt"># Fortschritt und Ergebnis</span>
+sudo smartctl -c /dev/sda | grep -A1 "Self-test execution"
+sudo smartctl -l selftest /dev/sda</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe von -l selftest</div>
+      <pre class="code no-copy">Num  Test_Description    Status                  Remaining  LifeTime(hours)  LBA_of_first_error
+# 1  Extended offline    <span class="out-after">Completed without error</span>       00%     28810         -
+# 2  Short offline       <span class="out-before">Completed: read failure</span>       90%     28790         1953524664</pre>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>USB-Gehäuse schicken die Platte gern nach einigen Minuten in den Standby, was einen langen Test abbricht (<code>Aborted by host</code> oder <code>Interrupted</code>). Während des Tests alle paar Minuten <code>smartctl -c</code> aufrufen oder die Standby-Zeit des Gehäuses abschalten.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Überwachen</div>
+
+  <!-- Step 8 -->
+  <div id="smartd" class="step">
+    <div class="step-header">
+      <div class="step-num">8</div>
+      <div class="step-title">Dauerhafte Überwachung mit smartd</div>
+    </div>
+
+    <p><code>smartd</code> kommt mit smartmontools und fragt die Laufwerke alle 30 Minuten ab. Er meldet neue Fehler, steigende Sektorzähler, Temperaturüberschreitungen und fehlgeschlagene Selbsttests und startet Selbsttests nach Zeitplan. Die Konfiguration steht in <code>/etc/smartd.conf</code>. Dort die vorhandene <code>DEVICESCAN</code>-Zeile auskommentieren und die Laufwerke einzeln eintragen:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/smartd.conf</div>
+      <pre class="code"><span class="cmt"># Interne SATA-HDD</span>
+/dev/disk/by-id/ata-WDC_WD40EFRX-68N32N0_WD-WCC7K1234567 \
+  -a -o on -S on -n standby,q \
+  -s (S/../.././02|L/../../6/03) \
+  -W 4,45,55 \
+  -m root
+
+<span class="cmt"># NVMe-SSD</span>
+/dev/nvme0 -d nvme -a -W 5,70,80 -m root
+
+<span class="cmt"># SATA-SSD im USB-Gehäuse</span>
+/dev/disk/by-id/usb-JMicron_Generic_0123456789AB-0:0 -d sat \
+  -a -n standby,q -W 4,50,60 -m root</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Option</th><th>Wirkung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>-a</td><td>Standardsatz: Gesundheitsstatus, Attribute, Fehler- und Selbsttest-Log überwachen</td></tr>
+        <tr><td>-o on / -S on</td><td>Automatische Offline-Scans und Attribut-Speicherung im Laufwerk einschalten (nur ATA)</td></tr>
+        <tr><td>-n standby,q</td><td>Schlafende Platten nicht aufwecken, das Überspringen nicht protokollieren</td></tr>
+        <tr><td>-s (S/../.././02|L/../../6/03)</td><td>Zeitplan: Kurztest täglich um 2 Uhr, Langtest samstags um 3 Uhr. Format: <code>Typ/Monat/Tag/Wochentag/Stunde</code>, Wochentag 1 = Montag</td></tr>
+        <tr><td>-W 4,45,55</td><td>Temperatur: Meldung bei Sprung um 4 °C, Info ab 45 °C, Warnung ab 55 °C</td></tr>
+        <tr><td>-m root</td><td>Empfänger der Warnung. Braucht einen funktionierenden lokalen Mailversand</td></tr>
+        <tr><td>-M test</td><td>Beim Start von smartd eine Testmeldung schicken, gut zum Ausprobieren</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Pfade unter <code>/dev/disk/by-id/</code> bleiben gleich, auch wenn aus <code>sda</code> nach einem Neustart <code>sdb</code> wird. Die Namen liefert <code>ls -l /dev/disk/by-id/ | grep -v part</code>.</span>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – Konfiguration prüfen und Dienst neu starten</div>
+      <pre class="code"><span class="cmt"># Einmal durchlaufen lassen und Fehler in der Konfiguration anzeigen</span>
+sudo smartd -q onecheck
+
+<span class="cmt"># Debian/Ubuntu: Dienst heißt smartmontools (Alias smartd)</span>
+sudo systemctl enable --now smartmontools
+sudo systemctl restart smartmontools
+journalctl -u smartmontools -n 30</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>Auf Fedora und Arch heißt der Dienst <code>smartd.service</code>. Die Konfiguration liegt dort ebenfalls in <code>/etc/smartd.conf</code>, bei manchen Distributionen auch in <code>/etc/smartmontools/smartd.conf</code>.</span>
+    </div>
+  </div>
+
+  <!-- Step 9 -->
+  <div id="notify" class="step">
+    <div class="step-header">
+      <div class="step-num">9</div>
+      <div class="step-title">Benachrichtigung ohne Mailserver</div>
+    </div>
+
+    <p>Statt E-Mail kann smartd ein eigenes Skript aufrufen. Mit <code>-m &lt;nomailer&gt;</code> und <code>-M exec</code> bekommt das Skript die Meldung über Umgebungsvariablen. Das Beispiel schickt sie an einen <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a>-Topic, der Aufruf lässt sich leicht auf Gotify, Telegram oder einen Webhook umstellen:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/usr/local/bin/smartd-notify.sh</div>
+      <pre class="code">#!/usr/bin/env bash
+<span class="cmt"># Von smartd aufgerufen, Variablen setzt smartd</span>
+curl -fsS \
+  -H "Title: SMART: ${SMARTD_DEVICESTRING} (${SMARTD_FAILTYPE})" \
+  -H "Priority: high" \
+  -d "$(hostname): ${SMARTD_MESSAGE}" \
+  https://ntfy.sh/mein-geheimer-topic</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/smartd.conf (Auszug)</div>
+      <pre class="code">/dev/nvme0 -d nvme -a -W 5,70,80 -m &lt;nomailer&gt; -M exec /usr/local/bin/smartd-notify.sh -M test</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo chmod 755 /usr/local/bin/smartd-notify.sh
+sudo systemctl restart smartmontools   <span class="cmt"># -M test schickt sofort eine Testmeldung</span></pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Variable</th><th>Inhalt</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>SMARTD_DEVICESTRING</td><td>Gerätename aus der Konfiguration, z. B. <code>/dev/nvme0</code></td></tr>
+        <tr><td>SMARTD_FAILTYPE</td><td>Art der Meldung: <code>Health</code>, <code>Usage</code>, <code>SelfTest</code>, <code>ErrorCount</code>, <code>CurrentPendingSector</code>, <code>Temperature</code>, <code>EmailTest</code> …</td></tr>
+        <tr><td>SMARTD_MESSAGE</td><td>Einzeilige Beschreibung des Problems</td></tr>
+        <tr><td>SMARTD_FULLMESSAGE</td><td>Ausführlicher Text, wie er sonst in der E-Mail stünde</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Nach dem Test <code>-M test</code> wieder aus der Zeile entfernen, sonst kommt bei jedem Neustart eine Meldung. Den ntfy-Topic-Namen wie ein Passwort behandeln: Wer ihn kennt, liest mit.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Referenz</div>
+
+  <!-- When replace -->
+  <div id="when-replace" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#a855f7,#6366f1)">◆</div>
+      <div class="step-title">Wann tauschen?</div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Befund</th><th>Empfehlung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Health FAILED</td><td>Sofort Daten sichern und tauschen</td></tr>
+        <tr><td>Critical Warning ≠ 0x00</td><td>NVMe: sofort sichern. Bit 3 (nur noch lesbar) heißt, die SSD nimmt keine Schreibzugriffe mehr an</td></tr>
+        <tr><td>Pending / Uncorrectable &gt; 0</td><td>Backup prüfen, Langtest laufen lassen. Bleibt es bei einzelnen Sektoren, beobachten. Steigt der Wert, tauschen</td></tr>
+        <tr><td>Reallocated steigt wöchentlich</td><td>Tauschen. Die Oberfläche baut ab</td></tr>
+        <tr><td>Langtest mit read failure</td><td>Tauschen, spätestens nach dem zweiten Fehlschlag</td></tr>
+        <tr><td>Wear-Level unter 10 %</td><td>Ersatz einplanen. Die SSD läuft meist noch lange, aber die Reserve wird knapp</td></tr>
+        <tr><td>Nur CRC-Fehler</td><td>Kabel, Stecker oder USB-Gehäuse tauschen, nicht das Laufwerk</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Troubleshooting -->
+  <div id="troubleshoot" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#f59e0b,#ef4444)">!</div>
+      <div class="step-title">Troubleshooting</div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Problem</th><th>Lösung</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Unknown USB bridge</td>
+          <td>Gerätetyp von Hand setzen, siehe Schritt 3. Ältere smartmontools kennen neue Bridges nicht: <code>sudo update-smart-drivedb</code> holt die aktuelle Laufwerksdatenbank</td>
+        </tr>
+        <tr>
+          <td>Attribute heißen Unknown_Attribute</td>
+          <td>Laufwerk fehlt in der Datenbank. <code>sudo update-smart-drivedb</code> ausführen, danach erneut abfragen</td>
+        </tr>
+        <tr>
+          <td>Device is in STANDBY mode, exit(2)</td>
+          <td><code>smartctl -n standby</code> bricht ab, statt die Platte zu wecken. Ohne <code>-n</code> aufrufen, dann läuft die Platte an</td>
+        </tr>
+        <tr>
+          <td>smartd weckt Platten ständig auf</td>
+          <td><code>-n standby,q</code> in jede Gerätezeile. Das Abfrageintervall lässt sich mit <code>smartd -i 3600</code> verlängern (Debian: <code>smartd_opts</code> in <code>/etc/default/smartmontools</code>)</td>
+        </tr>
+        <tr>
+          <td>smartd startet nicht: No devices to monitor</td>
+          <td>Kein Gerät aus der Konfiguration gefunden. Pfade mit <code>ls /dev/disk/by-id/</code> prüfen und <code>sudo smartd -q onecheck -d</code> für Debug-Ausgabe</td>
+        </tr>
+        <tr>
+          <td>Keine Mail von smartd</td>
+          <td>Kein lokaler Mailversand. <code>msmtp-mta</code> einrichten oder Benachrichtigung per Skript (Schritt 9)</td>
+        </tr>
+        <tr>
+          <td>Werte im Raspberry Pi</td>
+          <td>SD-Karten haben kein SMART. Für SSDs am USB des Pi gilt Schritt 3. NVMe am PCIe-HAT des Pi 5 verhält sich wie jede NVMe</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /doc-body -->
+
+<script>
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

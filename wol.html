@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wake-on-LAN für Mini-PCs</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style-neu.css">
+  <style>
+    .doc-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .step {
+      margin: 2.5rem 0;
+      position: relative;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .step p, .step ul, .step ol {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .step ul, .step ol { padding-left: 1.4rem; }
+    .step li { margin: 0.25rem 0; }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0;
+    }
+
+    .code-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--text-muted);
+    }
+
+    .code-label.bash { color: #4ade80; }
+    .code-label.file { color: #22d3ee; }
+    .code-label.out  { color: #a3a3a3; }
+
+    pre.code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    pre.code.no-copy {
+      padding-right: 1.1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--glass);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.3);
+    }
+
+    .callout {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin: 1rem 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .callout-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    .callout.warn {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24;
+    }
+
+    .callout.info {
+      background: rgba(59,130,246,0.07);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+
+    .callout.tip {
+      background: rgba(34,197,94,0.07);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+
+    .callout.danger {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 3rem 0 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .toc ol { margin: 0; padding-left: 1.3rem; }
+    .toc li { margin: 0.25rem 0; }
+    .toc a {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #22d3ee;
+    }
+
+    /* diff-style highlight for changed output lines */
+    .out-before { color: #f87171; }
+    .out-after  { color: #4ade80; }
+    .out-dim    { color: #4b5563; }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .comp-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+
+    .comp-table td:first-child {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    /* ── Light theme: dunklere Akzentfarben für ausreichenden Kontrast ── */
+    .light .callout.warn   { color: #92400e; }
+    .light .callout.info   { color: #1e40af; }
+    .light .callout.tip    { color: #166534; }
+    .light .callout.danger { color: #991b1b; }
+    .light code            { color: #0e7490; }
+    .light .code-label.bash { color: #15803d; }
+    .light .code-label.conf { color: #b45309; }
+    .light .code-label.file { color: #0e7490; }
+    .light .out-after      { color: #15803d; }
+    .light .out-before     { color: #b91c1c; }
+
+    @media (max-width: 600px) {
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+    }
+
+    .cmt { color: #6b7280; }
+    .light .cmt { color: #6b7280; }
+
+    kbd {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.78em;
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--surface-2);
+    }
+
+    .step a { color: #60a5fa; }
+    .light .step a { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Wake-on-LAN</div>
+  <div class="header-sub">Mini-PCs per Magic Packet aus der Ferne einschalten</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="./index.html" id="terminalLink">← Projekte</a>
+</div>
+
+<div class="doc-body">
+
+  <!-- Intro -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">⬡</div>
+      <div class="step-title">Hintergrund: Wie ein ausgeschalteter PC zuhört</div>
+    </div>
+
+    <p>Auch ausgeschaltet bekommt ein PC am Netzteil noch Standby-Strom. Ist Wake-on-LAN aktiv, bleibt die Netzwerkkarte in einem Sparmodus wach und wartet auf ein <strong>Magic Packet</strong>: sechs Bytes <code>FF</code>, gefolgt von der eigenen MAC-Adresse, 16-mal hintereinander. Erkennt die Karte das Muster, weckt sie das Mainboard. Das Paket wird meist als UDP-Broadcast an Port 9 geschickt, der Inhalt zählt, nicht der Port.</p>
+
+    <p>Dafür müssen drei Ebenen zusammenarbeiten: BIOS/UEFI, Netzwerkkarte samt Treiber und das Betriebssystem, das die Karte beim Herunterfahren in den richtigen Zustand versetzt.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Zustand</th><th>Bedeutung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>S3 (Suspend)</td><td>Bereitschaft, RAM bleibt versorgt. Aufwachen per WoL funktioniert fast immer</td></tr>
+        <tr><td>S4 (Hibernate)</td><td>Ruhezustand, RAM-Inhalt auf Platte. Verhält sich meist wie S5</td></tr>
+        <tr><td>S5 (Soft-Off)</td><td>Heruntergefahren, Netzteil noch am Strom. Hier braucht es die BIOS-Einstellungen</td></tr>
+        <tr><td>G3 (Mechanisch aus)</td><td>Stecker gezogen oder Steckdosenleiste aus. Kein WoL möglich</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Wake-on-LAN funktioniert nur zuverlässig über <strong>Kabel</strong>. Wake-on-WLAN (WoWLAN) gibt es auch, es weckt in der Praxis aber nur aus dem Suspend und nur mit wenigen Chips.</span>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#bios">BIOS/UEFI einstellen</a></li>
+      <li><a href="#check">Netzwerkkarte prüfen</a></li>
+      <li><a href="#enable">WoL vorübergehend einschalten</a></li>
+      <li><a href="#persist">WoL dauerhaft einschalten</a></li>
+      <li><a href="#mac">MAC-Adresse notieren</a></li>
+      <li><a href="#send">Magic Packet senden</a></li>
+      <li><a href="#remote">Von unterwegs aufwecken</a></li>
+      <li><a href="#wake-wait">Aufwecken und warten</a></li>
+      <li><a href="#debug">Kommt das Paket an?</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+    </ol>
+  </div>
+
+  <div class="section-title">Ziel-PC vorbereiten</div>
+
+  <!-- Step 1 -->
+  <div id="bios" class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">BIOS/UEFI einstellen</div>
+    </div>
+
+    <p>Beim Start <kbd>Entf</kbd>, <kbd>F2</kbd> oder <kbd>F1</kbd> (Lenovo) drücken. Die Optionen heißen bei jedem Hersteller anders, meist stehen sie unter <em>Power</em>, <em>Advanced</em> oder <em>Power Management</em>:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Einstellung</th><th>Wert und Zweck</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Wake on LAN</td><td><code>Enabled</code>. Auch als <em>Resume by LAN</em>, <em>Power On by PCI-E</em>, <em>PME Event Wake Up</em> oder <em>Wake from S5 by LAN</em></td></tr>
+        <tr><td>ErP / EuP Ready</td><td><code>Disabled</code>. Aktiv schaltet es im Aus-Zustand alles bis auf 0,5 W ab, auch die Netzwerkkarte</td></tr>
+        <tr><td>Deep Sleep</td><td><code>Disabled</code> oder <em>S5 Wake Enabled</em> (Intel NUC, Dell)</td></tr>
+        <tr><td>Restore on AC Power Loss</td><td>Optional <code>Power On</code> oder <code>Last State</code>. Nach einem Stromausfall startet der PC dann von selbst, was WoL nach dem Ausfall überflüssig macht</td></tr>
+      </tbody>
+    </table>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Gerät</th><th>Wo die Option steckt</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Lenovo ThinkCentre Tiny</td><td>Power → Automatic Power On → Wake on LAN: <code>Primary</code> oder <code>Automatic</code>. Zusätzlich <em>Enhanced Power Saving Mode</em> abschalten</td></tr>
+        <tr><td>HP EliteDesk / ProDesk Mini</td><td>Advanced → Power Management Options: <em>S5 Maximum Power Savings</em> aus. Advanced → Remote Management bzw. Built-In Device Options: <em>S5 Wake on LAN</em> an</td></tr>
+        <tr><td>Dell OptiPlex Micro</td><td>Power Management → Wake on LAN/WLAN: <code>LAN Only</code>. <em>Deep Sleep Control</em> aus</td></tr>
+        <tr><td>Beelink, Minisforum, GMKtec</td><td>Meist Advanced bzw. Chipset → <em>Wake on LAN</em> oder <em>PCIE Wake</em>. Bei manchen Modellen fehlt die Option ganz</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Erster Test ohne Linux: PC herunterfahren und auf die LEDs an der Netzwerkbuchse schauen. Leuchten oder blinken sie weiter, bekommt die Karte Strom. Sind sie aus, blockiert meist ErP oder Deep Sleep.</span>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div id="check" class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Netzwerkkarte prüfen</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo apt install -y ethtool
+
+<span class="cmt"># Name der kabelgebundenen Schnittstelle</span>
+ip -br link
+
+<span class="cmt"># WoL-Fähigkeiten und aktueller Zustand</span>
+sudo ethtool enp1s0 | grep -i wake</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel)</div>
+      <pre class="code no-copy">	Supports Wake-on: <span class="out-after">pumbg</span>
+	Wake-on: <span class="out-before">d</span></pre>
+    </div>
+
+    <p><code>Supports Wake-on</code> listet, was die Karte kann, <code>Wake-on</code> den aktuellen Zustand. Für das Magic Packet braucht es das <code>g</code>:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Buchstabe</th><th>Aufwachen bei</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>g</td><td>Magic Packet, der übliche Modus</td></tr>
+        <tr><td>p</td><td>Jeder Link-Aktivität (Kabel eingesteckt)</td></tr>
+        <tr><td>u / m / b</td><td>Unicast-, Multicast- oder Broadcast-Paketen. Weckt oft ungewollt</td></tr>
+        <tr><td>a</td><td>ARP-Anfragen</td></tr>
+        <tr><td>s</td><td>Magic Packet mit SecureOn-Passwort (nur wenige Karten)</td></tr>
+        <tr><td>d</td><td>Deaktiviert</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Fehlt das <code>g</code> unter <code>Supports Wake-on</code> oder fehlt die Zeile ganz, kann die Karte oder ihr Treiber kein WoL. Das betrifft vor allem USB-Netzwerkadapter. Dann helfen nur eine andere Karte oder ein Treiber-Update.</span>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div id="enable" class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">WoL vorübergehend einschalten</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo ethtool -s enp1s0 wol g
+sudo ethtool enp1s0 | grep "Wake-on:"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Erwartete Ausgabe</div>
+      <pre class="code no-copy">	Wake-on: <span class="out-after">g</span></pre>
+    </div>
+
+    <p>Damit lässt sich WoL sofort testen: PC mit <code>sudo systemctl poweroff</code> herunterfahren und von einem anderen Rechner wecken (Schritt 6). Die Einstellung geht beim nächsten Start aber wieder verloren, viele Treiber setzen sie auf <code>d</code> zurück.</p>
+  </div>
+
+  <!-- Step 4 -->
+  <div id="persist" class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">WoL dauerhaft einschalten</div>
+    </div>
+
+    <p>Welcher Weg passt, hängt davon ab, wer das Netzwerk verwaltet:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">systemctl is-active NetworkManager systemd-networkd</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><strong>A) NetworkManager</strong> (Desktop, Ubuntu, Raspberry Pi OS ab Bookworm):</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># Namen der Verbindung herausfinden</span>
+nmcli -f NAME,DEVICE connection show
+
+sudo nmcli connection modify "Wired connection 1" 802-3-ethernet.wake-on-lan magic
+sudo nmcli connection up "Wired connection 1"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><strong>B) systemd .link-Datei</strong> (Server mit systemd-networkd oder ifupdown). udev wendet sie an, sobald die Karte erkannt wird, unabhängig vom Netzwerkdienst:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/systemd/network/50-wol.link</div>
+      <pre class="code">[Match]
+MACAddress=aa:bb:cc:dd:ee:ff
+
+[Link]
+NamePolicy=keep kernel database onboard slot path
+AlternativeNamesPolicy=database onboard slot path
+MACAddressPolicy=persistent
+WakeOnLan=magic</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Eine eigene <code>.link</code>-Datei ersetzt die Standarddatei <code>99-default.link</code> für diese Karte komplett. Ohne die Zeilen <code>NamePolicy</code> und <code>MACAddressPolicy</code> bekommt die Karte deshalb einen anderen Namen, etwa <code>eth0</code> statt <code>enp1s0</code>, und die Netzwerkkonfiguration greift nicht mehr. Die Zeilen also mitnehmen.</span>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – .link-Datei aktivieren</div>
+      <pre class="code"><span class="cmt"># Die .link-Datei wird auch ins initramfs übernommen</span>
+sudo update-initramfs -u
+sudo reboot</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><strong>C) Netplan</strong> (Ubuntu Server):</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/netplan/50-cloud-init.yaml (Auszug)</div>
+      <pre class="code">network:
+  version: 2
+  ethernets:
+    enp1s0:
+      match:
+        macaddress: "aa:bb:cc:dd:ee:ff"
+      set-name: enp1s0
+      dhcp4: true
+      wakeonlan: true</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo netplan try
+sudo netplan apply</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><strong>D) Fallback: systemd-Unit mit ethtool</strong>. Funktioniert überall, setzt den Wert aber erst nach dem Start und nicht, falls der Treiber ihn beim Herunterfahren zurücksetzt:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/systemd/system/wol@.service</div>
+      <pre class="code">[Unit]
+Description=Wake-on-LAN für %i
+Requires=sys-subsystem-net-devices-%i.device
+After=sys-subsystem-net-devices-%i.device
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/ethtool -s %i wol g
+
+[Install]
+WantedBy=multi-user.target</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo systemctl daemon-reload
+sudo systemctl enable --now wol@enp1s0.service</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Nach einem Neustart prüfen, ob die Einstellung hält:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo ethtool enp1s0 | grep "Wake-on:"
+cat /sys/class/net/enp1s0/device/power/wakeup</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Erwartete Ausgabe</div>
+      <pre class="code no-copy">	Wake-on: <span class="out-after">g</span>
+<span class="out-after">enabled</span></pre>
+    </div>
+  </div>
+
+  <!-- Step 5 -->
+  <div id="mac" class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">MAC-Adresse notieren</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">ip -br link show enp1s0</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel)</div>
+      <pre class="code no-copy">enp1s0   UP   <span class="out-after">aa:bb:cc:dd:ee:ff</span> &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt;</pre>
+    </div>
+
+    <p>Die MAC am besten gleich in eine Datei auf dem Rechner schreiben, der später weckt, zusammen mit Hostname und IP. Bei mehreren PCs lohnt eine kleine Liste, siehe Schritt 8.</p>
+  </div>
+
+  <div class="section-title">Aufwecken</div>
+
+  <!-- Step 6 -->
+  <div id="send" class="step">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">Magic Packet senden</div>
+    </div>
+
+    <p>Von einem anderen Linux-Rechner im selben Netz:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – wakeonlan (UDP-Broadcast, ohne root)</div>
+      <pre class="code">sudo apt install -y wakeonlan
+
+wakeonlan aa:bb:cc:dd:ee:ff
+
+<span class="cmt"># Mit expliziter Broadcast-Adresse, falls mehrere Netze</span>
+wakeonlan -i 192.168.1.255 aa:bb:cc:dd:ee:ff</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – etherwake (rohes Ethernet-Frame, braucht root)</div>
+      <pre class="code">sudo apt install -y etherwake
+
+sudo etherwake -i eth0 aa:bb:cc:dd:ee:ff</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Weg</th><th>Wann nutzen</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>wakeonlan</td><td>Standardfall. Braucht keine Rechte und keine Angabe des Interfaces</td></tr>
+        <tr><td>etherwake</td><td>Wenn der sendende Rechner mehrere Netzwerkkarten hat oder UDP-Broadcasts gefiltert werden. Das Paket geht direkt auf das angegebene Interface</td></tr>
+        <tr><td>FRITZ!Box</td><td>Heimnetz → Netzwerk → Gerät bearbeiten → <em>Computer starten</em>. In den Geräteeinstellungen lässt sich auch „Diesen Computer automatisch starten, sobald aus dem Internet darauf zugegriffen wird“ setzen</td></tr>
+        <tr><td>Smartphone-App</td><td>Apps wie „Wake On Lan“ (Android) oder „Mocha WOL“ (iOS) im selben WLAN</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Step 7 -->
+  <div id="remote" class="step">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">Von unterwegs aufwecken</div>
+    </div>
+
+    <p>Magic Packets sind Broadcasts und überqueren keinen Router. Aus dem Internet erreicht man den schlafenden PC also nicht direkt. Der saubere Weg führt über ein Gerät im Heimnetz, das immer läuft, etwa einen Raspberry Pi:</p>
+
+    <ol>
+      <li>Per VPN ins Heimnetz verbinden, siehe <a href="./wireguard.html">WireGuard VPN</a></li>
+      <li>Per SSH auf den Pi und von dort das Magic Packet senden</li>
+    </ol>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – vom Laptop aus, in einer Zeile</div>
+      <pre class="code">ssh pi@192.168.1.20 wakeonlan aa:bb:cc:dd:ee:ff</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Anleitungen, die eine Port-Weiterleitung auf die Broadcast-Adresse des Heimnetzes empfehlen, nicht umsetzen. Die meisten Router lehnen das ab. Wo ein Router es zulässt, kann jeder im Internet Broadcasts ins Heimnetz schicken.</span>
+    </div>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>Mit einer FRITZ!Box geht es auch ohne eigenen Pi: In der MyFRITZ!App unter Heimnetz das Gerät wählen und <em>Starten</em> tippen. Die Box sendet das Magic Packet selbst.</span>
+    </div>
+  </div>
+
+  <!-- Step 8 -->
+  <div id="wake-wait" class="step">
+    <div class="step-header">
+      <div class="step-num">8</div>
+      <div class="step-title">Aufwecken und warten</div>
+    </div>
+
+    <p>Ein kleines Skript für den Pi oder den Laptop: Es kennt die PCs mit Namen, weckt den gewünschten und wartet, bis SSH antwortet. So lässt sich danach direkt weiterarbeiten.</p>
+
+    <div class="code-block">
+      <div class="code-label file">~/bin/wake</div>
+      <pre class="code">#!/usr/bin/env bash
+<span class="cmt"># Aufruf: wake &lt;name&gt;</span>
+set -euo pipefail
+
+<span class="cmt"># name  MAC-Adresse        Host</span>
+HOSTS="
+minipc1 aa:bb:cc:dd:ee:01 192.168.1.31
+minipc2 aa:bb:cc:dd:ee:02 192.168.1.32
+nas     aa:bb:cc:dd:ee:03 192.168.1.40
+"
+
+NAME="${1:?Name fehlt}"
+read -r _ MAC HOST &lt;&lt;&lt; "$(grep -w "^$NAME" &lt;&lt;&lt; "$HOSTS" || true)"
+[[ -n "${MAC:-}" ]] || { echo "Unbekannt: $NAME" >&2; exit 1; }
+
+wakeonlan "$MAC" >/dev/null
+echo -n "Wecke $NAME ($HOST) "
+
+for _ in $(seq 1 90); do
+  if timeout 1 bash -c "&lt;/dev/tcp/$HOST/22" 2>/dev/null; then
+    echo " erreichbar"
+    exit 0
+  fi
+  echo -n "."
+  sleep 2
+done
+
+echo " keine Antwort nach 3 Minuten" >&2
+exit 1</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">chmod +x ~/bin/wake
+wake minipc1 &amp;&amp; ssh minipc1</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Umgekehrt fährt <code>ssh minipc1 sudo systemctl poweroff</code> den PC wieder herunter. Für Suspend statt Ausschalten <code>systemctl suspend</code>, das Aufwachen geht dann schneller.</p>
+  </div>
+
+  <div class="section-title">Referenz</div>
+
+  <!-- Step 9 -->
+  <div id="debug" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#a855f7,#6366f1)">◆</div>
+      <div class="step-title">Kommt das Paket an?</div>
+    </div>
+
+    <p>Bevor man am Ziel-PC sucht, prüfen, ob das Magic Packet überhaupt im Netz auftaucht. Dazu auf dem <strong>laufenden</strong> Ziel-PC mitschneiden und von einem anderen Rechner senden:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># UDP-Variante (wakeonlan) und Ethernet-Variante (etherwake, EtherType 0x0842)</span>
+sudo tcpdump -ni enp1s0 'udp port 9 or udp port 7 or ether proto 0x0842' -X</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (gekürzt)</div>
+      <pre class="code no-copy">IP 192.168.1.20.41277 > 192.168.1.255.9: UDP, length 102
+	0x0010:  c0a8 01ff a13d 0009 006e 1b2c <span class="out-after">ffff ffff</span>
+	0x0020:  <span class="out-after">ffff aabb ccdd eeff aabb ccdd eeff aabb</span>
+	...</pre>
+    </div>
+
+    <p>102 Byte Nutzlast sind das Magic Packet: 6 Bytes <code>FF</code> plus 16 × 6 Bytes MAC. Kommt es an, liegt ein verbleibendes Problem am Ziel-PC (BIOS, Treiber, Persistenz). Kommt es nicht an, am Netz oder am Sender.</p>
+  </div>
+
+  <!-- Troubleshooting -->
+  <div id="troubleshoot" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#f59e0b,#ef4444)">!</div>
+      <div class="step-title">Troubleshooting</div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Problem</th><th>Lösung</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Nach Neustart wieder Wake-on: d</td>
+          <td>Persistenz fehlt oder greift nicht, siehe Schritt 4. Bei NetworkManager prüfen, ob die geänderte Verbindung auch die aktive ist: <code>nmcli -f NAME,DEVICE connection show --active</code></td>
+        </tr>
+        <tr>
+          <td>Aufwachen aus Suspend funktioniert, aus dem ausgeschalteten Zustand nicht</td>
+          <td>BIOS: ErP, Deep Sleep oder herstellerspezifische Sparmodi für S5 abschalten (Schritt 1)</td>
+        </tr>
+        <tr>
+          <td>Netzwerk-LEDs im Aus-Zustand dunkel</td>
+          <td>Die Karte bekommt keinen Strom. Fast immer eine BIOS-Einstellung, selten fehlende Unterstützung des Mainboards</td>
+        </tr>
+        <tr>
+          <td>Weckt nur nach dem Herunterfahren, nicht nach einem Stromausfall</td>
+          <td>Viele Karten aktivieren WoL erst, wenn das Betriebssystem es beim Herunterfahren setzt. Nach einem Stromausfall fehlt das. Abhilfe: <em>Restore on AC Power Loss</em> auf <code>Power On</code></td>
+        </tr>
+        <tr>
+          <td>PC wacht ungewollt sofort wieder auf</td>
+          <td>Ein anderer Modus als <code>g</code> ist aktiv (z. B. <code>u</code> oder <code>b</code>). Mit <code>ethtool -s enp1s0 wol g</code> auf Magic Packet beschränken. Andere Weckquellen (USB) zeigt <code>cat /proc/acpi/wakeup</code></td>
+        </tr>
+        <tr>
+          <td>Dual-Boot mit Windows</td>
+          <td>Windows-Schnellstart abschalten (Energieoptionen → Auswahl der Netzschalterfunktion). Sonst fährt Windows nicht richtig herunter und hinterlässt die Karte im falschen Zustand</td>
+        </tr>
+        <tr>
+          <td>Paket kommt per VPN nicht an</td>
+          <td>Erwartet: Broadcasts gehen nicht durch den Tunnel. Von einem Gerät im Heimnetz senden (Schritt 7)</td>
+        </tr>
+        <tr>
+          <td>Realtek-Karte reagiert nicht</td>
+          <td>Manche Realtek-Chips verlieren WoL mit dem Treiber <code>r8169</code> beim Herunterfahren. Kernel aktualisieren, mit Variante D aus Schritt 4 testen und im BIOS <em>Power On by PCI-E</em> prüfen</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /doc-body -->
+
+<script>
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

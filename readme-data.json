@@ -576,6 +576,21 @@
     ]
   },
   {
+    "name": "haproxy-crds",
+    "description": "HAProxy to CRDs",
+    "url": "https://github.com/wlanboy/haproxy-crds",
+    "pushed_at": "2026-12-17T11:22:41Z",
+    "default_branch": "main",
+    "readmes": [
+      {
+        "path": "README.md",
+        "title": "haproxy-crds",
+        "description": "Übersetzt HAProxy-Konfigurationen in Istio-CRDs (networking.istio.io/v1), damit einzelne HAProxy-Instanzen durch das Istio-Ingress-Gateway ersetzt werden können. Das Tool schreibt nur YAML-Dateien und einen Bericht. Die Ressourcen wendet man selbst mit kubectl an, die DNS-Umstellung gehört nicht…",
+        "type": "readme"
+      }
+    ]
+  },
+  {
     "name": "haproxy-monitoring",
     "description": "HA Proxy Monitoring",
     "url": "https://github.com/wlanboy/haproxy-monitoring",
@@ -1158,6 +1173,21 @@
     ]
   },
   {
+    "name": "ldap-check",
+    "description": "Python based ldap check",
+    "url": "https://github.com/wlanboy/ldap-check",
+    "pushed_at": "2026-12-17T17:38:49Z",
+    "default_branch": "main",
+    "readmes": [
+      {
+        "path": "README.md",
+        "title": "ldap-check",
+        "description": "Prüft, ob ein LDAP-Server erreichbar ist, ohne sich anzumelden. Das Script geht Schicht für Schicht vor und sagt bei einem Fehler, wo es hängt und was die wahrscheinliche Ursache ist.",
+        "type": "readme"
+      }
+    ]
+  },
+  {
     "name": "lgtm",
     "description": "Docker compose for LGTM Stack (Loki, Grafana, Tempo, Mimir)",
     "url": "https://github.com/wlanboy/lgtm",
@@ -1524,7 +1554,7 @@
     "name": "prometheus_helper",
     "description": "Python based Prometheus health helper",
     "url": "https://github.com/wlanboy/prometheus_helper",
-    "pushed_at": "2026-12-14T07:49:21Z",
+    "pushed_at": "2026-12-16T20:19:26Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1746,19 +1776,19 @@
     "name": "ServiceConfig",
     "description": "Spring Framework based configuration service",
     "url": "https://github.com/wlanboy/ServiceConfig",
-    "pushed_at": "2026-11-28T08:15:45Z",
+    "pushed_at": "2026-12-17T08:03:32Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "Metrics.md",
         "title": "Metrics",
-        "description": "Dieser Config-Server exponiert Micrometer-Metriken über /actuator/prometheus (siehe management.endpoints.web.exposure.include in bootstrap.properties).",
+        "description": "Dieser Config-Server exponiert Micrometer-Metriken über /actuator/prometheus (siehe management.endpoints.web.exposure.include in src/main/resources/application.yml).",
         "type": "text"
       },
       {
         "path": "README.md",
         "title": "ServiceConfig",
-        "description": "Spring Framework based Service Configuration Server. It runs a Spring Cloud Config Server (Spring Boot 4.1, Spring Cloud 2025.1, Java 25) on port 8888 and serves the yml files from the Git repository cloudconfig to Spring clients.",
+        "description": "Spring Framework based Service Configuration Server. It runs a Spring Cloud Config Server (Spring Boot 4.2, Spring Cloud 2026.0, Java 25) on port 8888 and serves the yml files from the Git repository cloudconfig to Spring clients.",
         "type": "readme"
       }
     ]
@@ -1797,7 +1827,7 @@
     "name": "spring-ai-mcp",
     "description": "Spring Based Hello World MCP Server",
     "url": "https://github.com/wlanboy/spring-ai-mcp",
-    "pushed_at": "2026-12-10T16:43:21Z",
+    "pushed_at": "2026-12-17T08:50:53Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2001,7 +2031,7 @@
     "name": "WebShell",
     "description": "Spring Boot Web Shell",
     "url": "https://github.com/wlanboy/WebShell",
-    "pushed_at": "2026-11-28T08:16:05Z",
+    "pushed_at": "2026-12-17T08:35:32Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2022,7 +2052,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-15T09:40:00Z",
+    "pushed_at": "2026-12-17T10:45:06Z",
     "default_branch": "main",
     "readmes": [
       {

@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WireGuard VPN mit QR-Code-Clients</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style-neu.css">
+  <style>
+    .doc-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .step {
+      margin: 2.5rem 0;
+      position: relative;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .step p, .step ul, .step ol {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .step ul, .step ol { padding-left: 1.4rem; }
+    .step li { margin: 0.25rem 0; }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0;
+    }
+
+    .code-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--text-muted);
+    }
+
+    .code-label.bash { color: #4ade80; }
+    .code-label.file { color: #22d3ee; }
+    .code-label.out  { color: #a3a3a3; }
+
+    pre.code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    pre.code.no-copy {
+      padding-right: 1.1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--glass);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.3);
+    }
+
+    .callout {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin: 1rem 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .callout-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    .callout.warn {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24;
+    }
+
+    .callout.info {
+      background: rgba(59,130,246,0.07);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+
+    .callout.tip {
+      background: rgba(34,197,94,0.07);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+
+    .callout.danger {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 3rem 0 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .toc ol { margin: 0; padding-left: 1.3rem; }
+    .toc li { margin: 0.25rem 0; }
+    .toc a {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #22d3ee;
+    }
+
+    /* diff-style highlight for changed output lines */
+    .out-before { color: #f87171; }
+    .out-after  { color: #4ade80; }
+    .out-dim    { color: #4b5563; }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .comp-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+
+    .comp-table td:first-child {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    /* ── Light theme: dunklere Akzentfarben für ausreichenden Kontrast ── */
+    .light .callout.warn   { color: #92400e; }
+    .light .callout.info   { color: #1e40af; }
+    .light .callout.tip    { color: #166534; }
+    .light .callout.danger { color: #991b1b; }
+    .light code            { color: #0e7490; }
+    .light .code-label.bash { color: #15803d; }
+    .light .code-label.conf { color: #b45309; }
+    .light .code-label.file { color: #0e7490; }
+    .light .out-after      { color: #15803d; }
+    .light .out-before     { color: #b91c1c; }
+
+    @media (max-width: 600px) {
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+    }
+
+    .cmt { color: #6b7280; }
+    .light .cmt { color: #6b7280; }
+
+    kbd {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.78em;
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--surface-2);
+    }
+
+    .step a { color: #60a5fa; }
+    .light .step a { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">WireGuard VPN</div>
+  <div class="header-sub">VPN-Server auf Raspberry Pi oder Mini-PC, Clients per QR-Code einrichten</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="./index.html" id="terminalLink">← Projekte</a>
+</div>
+
+<div class="doc-body">
+
+  <!-- Intro -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">⬡</div>
+      <div class="step-title">Hintergrund: So arbeitet WireGuard</div>
+    </div>
+
+    <p>WireGuard ist seit Kernel 5.6 Teil von Linux. Es läuft über UDP, kennt keine Benutzer und Passwörter und keine Zertifikate. Jede Seite hat ein Schlüsselpaar, und jeder Peer ist durch seinen öffentlichen Schlüssel bestimmt. Welche Adressen zu welchem Peer gehören, legt <code>AllowedIPs</code> fest. WireGuard nennt das Cryptokey Routing.</p>
+
+    <p>Diese Anleitung richtet einen Server im Heimnetz ein, über den Smartphone und Laptop von unterwegs ins Heimnetz kommen. Ein Skript legt neue Clients an und zeigt deren Konfiguration als QR-Code, den die WireGuard-App scannt.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Begriff</th><th>Bedeutung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Interface</td><td>Die eigene Seite: privater Schlüssel, Tunnel-Adresse, beim Server der Port</td></tr>
+        <tr><td>Peer</td><td>Die Gegenseite: öffentlicher Schlüssel und die Adressen, die über sie laufen</td></tr>
+        <tr><td>AllowedIPs</td><td>Beim Server: welche Absenderadressen ein Client benutzen darf. Beim Client: welche Ziele durch den Tunnel gehen</td></tr>
+        <tr><td>PresharedKey</td><td>Optionaler zusätzlicher symmetrischer Schlüssel pro Peer, Schutz gegen spätere Angriffe mit Quantencomputern</td></tr>
+        <tr><td>Endpoint</td><td>Öffentliche Adresse und Port des Servers, wie der Client ihn von außen erreicht</td></tr>
+        <tr><td>Handshake</td><td>Schlüsselaustausch, alle zwei Minuten neu, solange Daten fließen. Ohne Handshake keine Verbindung</td></tr>
+      </tbody>
+    </table>
+
+    <p>Die Beispiele verwenden diese Werte. Wo sie im eigenen Netz anders sind, anpassen:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Wert</th><th>Beispiel</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Tunnel-Netz</td><td><code>10.8.0.0/24</code>, Server <code>10.8.0.1</code>, Clients ab <code>10.8.0.2</code></td></tr>
+        <tr><td>Heimnetz</td><td><code>192.168.1.0/24</code>, Router und DNS <code>192.168.1.1</code></td></tr>
+        <tr><td>Port</td><td><code>51820/udp</code></td></tr>
+        <tr><td>Öffentlicher Name</td><td><code>vpn.example.org</code> (DynDNS)</td></tr>
+        <tr><td>LAN-Interface</td><td><code>eth0</code> beim Pi, bei Mini-PCs oft <code>enp1s0</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Das Tunnel-Netz darf sich nicht mit dem Heimnetz und auch nicht mit üblichen fremden Netzen überschneiden. <code>192.168.0.0/24</code> und <code>192.168.1.0/24</code> sind in Hotels und bei Freunden so häufig, dass es dort zu Routing-Konflikten kommt, falls das eigene Heimnetz eines davon nutzt.</span>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#reachable">Ist der Server von außen erreichbar?</a></li>
+      <li><a href="#install">Pakete installieren</a></li>
+      <li><a href="#keys">Server-Schlüssel erzeugen</a></li>
+      <li><a href="#forward">IP-Forwarding einschalten</a></li>
+      <li><a href="#server-conf">Server-Konfiguration</a></li>
+      <li><a href="#start">Tunnel starten</a></li>
+      <li><a href="#router">Port-Weiterleitung am Router</a></li>
+      <li><a href="#add-client">Clients per Skript anlegen</a></li>
+      <li><a href="#qr">QR-Code am Smartphone scannen</a></li>
+      <li><a href="#linux-client">Linux-Client</a></li>
+      <li><a href="#verify">Verbindung prüfen</a></li>
+      <li><a href="#remove">Client entfernen</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+    </ol>
+  </div>
+
+  <div class="section-title">Vorbereitung</div>
+
+  <!-- Step 1 -->
+  <div id="reachable" class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Ist der Server von außen erreichbar?</div>
+    </div>
+
+    <p>Ein VPN-Server im Heimnetz braucht eine Adresse, die aus dem Internet erreichbar ist. Das klären, bevor irgendetwas installiert wird:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Anschluss</th><th>Was geht</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Öffentliche IPv4</td><td>Port-Weiterleitung am Router, dazu DynDNS, weil sich die Adresse ändert. Der Normalfall bei DSL</td></tr>
+        <tr><td>DS-Lite / CGNAT</td><td>Keine eigene IPv4, eingehende IPv4-Verbindungen kommen nicht an. Häufig bei Kabel und Glasfaser. Lösung: über IPv6 verbinden (Client braucht dann auch IPv6) oder beim Anbieter eine öffentliche IPv4 anfragen</td></tr>
+        <tr><td>Nur IPv6 von außen</td><td>Funktioniert, wenn der Router eingehende IPv6-Verbindungen zum Server freigibt. Mobilfunknetze in Deutschland bieten IPv6 meist an</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – öffentliche Adresse vergleichen</div>
+      <pre class="code"><span class="cmt"># Was das Internet sieht</span>
+curl -4 https://ifconfig.co
+curl -6 https://ifconfig.co</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Steht die per <code>curl -4</code> ermittelte Adresse auch als WAN-Adresse in der Router-Oberfläche, ist alles gut. Zeigt der Router eine Adresse aus <code>100.64.0.0/10</code> oder gar keine IPv4, liegt CGNAT vor.</p>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Eine FRITZ!Box ab FRITZ!OS 7.50 bringt WireGuard selbst mit (Internet → Freigaben → VPN (WireGuard)). Für ein reines „ins Heimnetz kommen“ reicht das oft. Ein eigener Server lohnt sich, wenn der Router das nicht kann, wenn mehr Kontrolle gewünscht ist oder wenn der Server noch andere Dienste anbietet.</span>
+    </div>
+  </div>
+
+  <!-- Step 2 -->
+  <div id="install" class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Pakete installieren</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo apt update
+sudo apt install -y wireguard-tools qrencode nftables</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><code>wireguard-tools</code> enthält <code>wg</code> und <code>wg-quick</code>, <code>qrencode</code> erzeugt die QR-Codes, <code>nftables</code> übernimmt das NAT. Das Kernelmodul steckt in jedem aktuellen Debian-, Ubuntu- und Raspberry-Pi-OS-Kernel.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – Kernelmodul prüfen</div>
+      <pre class="code">sudo modprobe wireguard && echo "WireGuard-Modul vorhanden"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div id="keys" class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Server-Schlüssel erzeugen</div>
+    </div>
+
+    <p>Die Schlüssel liegen in <code>/etc/wireguard</code>, lesbar nur für root. <code>umask 077</code> sorgt dafür, dass neue Dateien gleich mit Rechten <code>600</code> entstehen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo sh -c 'umask 077; mkdir -p /etc/wireguard/clients
+  wg genkey | tee /etc/wireguard/server.key | wg pubkey > /etc/wireguard/server.pub'
+
+sudo cat /etc/wireguard/server.pub</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel)</div>
+      <pre class="code no-copy">h3Kq0yXo7rP1mZ9cL2vN8wT4sB6dF5gJ0aE1uY7iR3Q=</pre>
+    </div>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Der private Schlüssel (<code>server.key</code>) verlässt den Server nie. Weitergegeben wird nur der öffentliche Schlüssel, und der steht in jeder Client-Konfiguration.</span>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div id="forward" class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">IP-Forwarding einschalten</div>
+    </div>
+
+    <p>Damit der Server Pakete vom Tunnel ins Heimnetz weiterreicht, muss er routen dürfen:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/sysctl.d/99-wireguard.conf</div>
+      <pre class="code">net.ipv4.ip_forward = 1
+net.ipv6.conf.all.forwarding = 1</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo sysctl --system
+sysctl net.ipv4.ip_forward</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Wer kein IPv6 im Tunnel braucht, lässt die zweite Zeile weg. Mit <code>forwarding = 1</code> ignoriert Linux Router Advertisements, und ein Server, der seine IPv6-Adresse per SLAAC bezieht, verliert sie. Abhilfe ist <code>net.ipv6.conf.eth0.accept_ra = 2</code>.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Server</div>
+
+  <!-- Step 5 -->
+  <div id="server-conf" class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Server-Konfiguration</div>
+    </div>
+
+    <p>Zuerst das Interface ermitteln, über das der Server im Heimnetz hängt:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">ip route show default</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel)</div>
+      <pre class="code no-copy">default via 192.168.1.1 dev <span class="out-after">eth0</span> proto dhcp src 192.168.1.20 metric 100</pre>
+    </div>
+
+    <p>Die Geräte im Heimnetz kennen das Tunnel-Netz <code>10.8.0.0/24</code> nicht und wüssten nicht, wohin sie antworten sollen. Deshalb setzt der Server die Absenderadresse der Tunnel-Clients auf seine eigene LAN-Adresse (Masquerading). Die NAT-Regel steht in einer eigenen nftables-Tabelle, die mit dem Tunnel kommt und geht:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/wireguard/nat.nft</div>
+      <pre class="code">table ip wg-nat {
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+        ip saddr 10.8.0.0/24 oifname "eth0" masquerade
+    }
+}</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Die Server-Konfiguration. Der Platzhalter wird durch den Inhalt von <code>server.key</code> ersetzt, entweder von Hand oder mit dem <code>sed</code>-Befehl darunter:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/wireguard/wg0.conf</div>
+      <pre class="code">[Interface]
+Address = 10.8.0.1/24
+ListenPort = 51820
+PrivateKey = &lt;Inhalt von /etc/wireguard/server.key&gt;
+PostUp = nft -f /etc/wireguard/nat.nft
+PostDown = nft delete table ip wg-nat
+
+<span class="cmt"># Peers hängt das Skript aus Schritt 8 hier an</span></pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – Schlüssel direkt einsetzen und Rechte setzen</div>
+      <pre class="code">sudo sed -i "s|^PrivateKey = .*|PrivateKey = $(sudo cat /etc/wireguard/server.key)|" /etc/wireguard/wg0.conf
+sudo chmod 600 /etc/wireguard/wg0.conf /etc/wireguard/nat.nft</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>Ohne NAT geht es auch: Im Router eine statische Route <code>10.8.0.0/24 → 192.168.1.20</code> (Server) eintragen. Dann sehen die Geräte im Heimnetz die echten Tunnel-Adressen der Clients, was für Logs und Firewall-Regeln nützlich ist. <code>PostUp</code> und <code>PostDown</code> entfallen in dem Fall.</span>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Läuft auf dem Server <code>ufw</code>, blockiert es weitergeleitete Pakete. Freigeben mit <code>sudo ufw allow 51820/udp</code> und <code>sudo ufw route allow in on wg0 out on eth0</code>.</span>
+    </div>
+  </div>
+
+  <!-- Step 6 -->
+  <div id="start" class="step">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">Tunnel starten</div>
+    </div>
+
+    <p><code>wg-quick</code> bringt eine systemd-Template-Unit mit: <code>wg-quick@wg0</code> liest <code>/etc/wireguard/wg0.conf</code>.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo systemctl enable --now wg-quick@wg0
+sudo wg show
+sudo nft list table ip wg-nat</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe von wg show</div>
+      <pre class="code no-copy">interface: wg0
+  public key: h3Kq0yXo7rP1mZ9cL2vN8wT4sB6dF5gJ0aE1uY7iR3Q=
+  private key: (hidden)
+  <span class="out-after">listening port: 51820</span></pre>
+    </div>
+  </div>
+
+  <!-- Step 7 -->
+  <div id="router" class="step">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">Port-Weiterleitung am Router</div>
+    </div>
+
+    <p>Am Router eine Freigabe für <strong>UDP</strong>-Port <code>51820</code> auf die LAN-Adresse des Servers anlegen. Der Server braucht dafür eine feste Adresse, am einfachsten per DHCP-Reservierung im Router.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Router</th><th>Menü</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>FRITZ!Box</td><td>Internet → Freigaben → Portfreigaben → Gerät für Freigaben hinzufügen → Neue Freigabe → Portfreigabe, Protokoll UDP. Dort auch „IPv6 freigeben“ anhaken, wenn per IPv6 verbunden wird</td></tr>
+        <tr><td>Speedport</td><td>Internet → Portfreigaben → Port-Umleitungen und Port-Weiterleitungen</td></tr>
+        <tr><td>OpenWrt</td><td>Network → Firewall → Port Forwards</td></tr>
+      </tbody>
+    </table>
+
+    <p>Für einen festen Namen trotz wechselnder IP einen DynDNS-Dienst einrichten. Die meisten Router aktualisieren ihn selbst (FRITZ!Box: MyFRITZ! oder Internet → Freigaben → DynDNS). Danach prüfen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">dig +short vpn.example.org A
+dig +short vpn.example.org AAAA</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>WireGuard antwortet nicht auf unbekannte Pakete. Ein Portscanner sieht den Port deshalb als geschlossen oder gefiltert, auch wenn alles stimmt. Testen lässt sich die Erreichbarkeit nur mit einem echten Client, siehe Schritt 11.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Clients</div>
+
+  <!-- Step 8 -->
+  <div id="add-client" class="step">
+    <div class="step-header">
+      <div class="step-num">8</div>
+      <div class="step-title">Clients per Skript anlegen</div>
+    </div>
+
+    <p>Für jeden Client braucht es ein Schlüsselpaar, einen Preshared Key, eine freie Tunnel-Adresse, einen Peer-Eintrag beim Server und eine Konfigurationsdatei für den Client. Das Skript erledigt alles in einem Schritt und lädt die Server-Konfiguration ohne Verbindungsabbruch neu:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/usr/local/sbin/wg-add-client</div>
+      <pre class="code">#!/usr/bin/env bash
+<span class="cmt"># Aufruf: sudo wg-add-client &lt;name&gt; [voll]</span>
+<span class="cmt">#   voll = gesamten Verkehr durch den Tunnel leiten (Full Tunnel)</span>
+set -euo pipefail
+
+<span class="cmt"># ── Anpassen ─────────────────────────────────────</span>
+WG_IF=wg0
+WG_DIR=/etc/wireguard
+ENDPOINT="vpn.example.org:51820"
+TUNNEL_PREFIX="10.8.0"
+LAN_NET="192.168.1.0/24"
+DNS="192.168.1.1"
+<span class="cmt"># ─────────────────────────────────────────────────</span>
+
+NAME="${1:?Name fehlt, z. B. handy-anna}"
+MODE="${2:-split}"
+[[ "$NAME" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Name nur aus Buchstaben, Ziffern, - und _" >&2; exit 1; }
+
+CONF="$WG_DIR/$WG_IF.conf"
+CDIR="$WG_DIR/clients"
+[[ -e "$CDIR/$NAME.conf" ]] &amp;&amp; { echo "Client $NAME gibt es schon" >&2; exit 1; }
+
+<span class="cmt"># Erste freie Adresse ab .2 suchen</span>
+for i in $(seq 2 254); do
+  grep -q "AllowedIPs = ${TUNNEL_PREFIX}.${i}/32" "$CONF" || { CLIENT_IP="${TUNNEL_PREFIX}.${i}"; break; }
+done
+[[ -n "${CLIENT_IP:-}" ]] || { echo "Keine freie Adresse mehr" >&2; exit 1; }
+
+if [[ "$MODE" == "voll" ]]; then
+  CLIENT_ALLOWED="0.0.0.0/0, ::/0"
+else
+  CLIENT_ALLOWED="${TUNNEL_PREFIX}.0/24, ${LAN_NET}"
+fi
+
+umask 077
+mkdir -p "$CDIR"
+PRIV=$(wg genkey)
+PUB=$(wg pubkey &lt;&lt;&lt; "$PRIV")
+PSK=$(wg genpsk)
+SERVER_PUB=$(cat "$WG_DIR/server.pub")
+
+cat > "$CDIR/$NAME.conf" &lt;&lt;EOF
+[Interface]
+PrivateKey = ${PRIV}
+Address = ${CLIENT_IP}/32
+DNS = ${DNS}
+
+[Peer]
+PublicKey = ${SERVER_PUB}
+PresharedKey = ${PSK}
+Endpoint = ${ENDPOINT}
+AllowedIPs = ${CLIENT_ALLOWED}
+PersistentKeepalive = 25
+EOF
+
+cat >> "$CONF" &lt;&lt;EOF
+
+[Peer]
+# ${NAME}
+PublicKey = ${PUB}
+PresharedKey = ${PSK}
+AllowedIPs = ${CLIENT_IP}/32
+EOF
+
+<span class="cmt"># Laufende Konfiguration aktualisieren, bestehende Verbindungen bleiben</span>
+wg syncconf "$WG_IF" &lt;(wg-quick strip "$WG_IF")
+
+echo "Client $NAME angelegt: $CLIENT_IP ($MODE)"
+echo "Konfiguration: $CDIR/$NAME.conf"
+qrencode -t ansiutf8 &lt; "$CDIR/$NAME.conf"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo chmod 700 /usr/local/sbin/wg-add-client
+
+<span class="cmt"># Smartphone, nur Heimnetz durch den Tunnel</span>
+sudo wg-add-client handy-anna
+
+<span class="cmt"># Laptop, gesamter Verkehr durch den Tunnel (z. B. im Hotel-WLAN)</span>
+sudo wg-add-client laptop voll</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Modus</th><th>AllowedIPs beim Client und Wirkung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Split Tunnel</td><td><code>10.8.0.0/24, 192.168.1.0/24</code>: Nur Verkehr ins Heimnetz läuft durch den Tunnel, Surfen geht direkt. Schont den Upload des Heimanschlusses</td></tr>
+        <tr><td>Full Tunnel</td><td><code>0.0.0.0/0, ::/0</code>: Alles läuft über das Heimnetz. Sinnvoll in fremden WLANs. Für IPv6 im Full Tunnel braucht der Server eine IPv6-Tunneladresse und IPv6-NAT, sonst geht IPv6 verloren</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span><code>PersistentKeepalive = 25</code> schickt alle 25 Sekunden ein Paket, damit NAT-Router im Mobilfunk die Verbindung nicht vergessen. Es kostet etwas Akku. Wer den Server nur vom Client aus anspricht, kann die Zeile weglassen.</span>
+    </div>
+  </div>
+
+  <!-- Step 9 -->
+  <div id="qr" class="step">
+    <div class="step-header">
+      <div class="step-num">9</div>
+      <div class="step-title">QR-Code am Smartphone scannen</div>
+    </div>
+
+    <ol>
+      <li>WireGuard-App aus dem Play Store, F-Droid oder App Store installieren</li>
+      <li>In der App auf <strong>+</strong> tippen und <strong>QR-Code scannen</strong> wählen</li>
+      <li>Den QR-Code im Terminal scannen, Tunnel benennen und einschalten</li>
+    </ol>
+
+    <p>Den QR-Code später noch einmal anzeigen oder als Bild speichern:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># Im Terminal</span>
+sudo qrencode -t ansiutf8 &lt; /etc/wireguard/clients/handy-anna.conf
+
+<span class="cmt"># Als PNG (danach löschen)</span>
+sudo qrencode -o /tmp/handy-anna.png -r /etc/wireguard/clients/handy-anna.conf</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Der QR-Code enthält den privaten Schlüssel des Clients. Nicht per Messenger verschicken, nicht abfotografieren lassen, Terminal danach mit <code>clear</code> leeren. Wurde er geteilt, den Client entfernen (Schritt 12) und neu anlegen.</span>
+    </div>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>Die Android-App kann den Tunnel automatisch einschalten, sobald das Handy ein fremdes WLAN oder Mobilfunk nutzt. Unter iOS heißt das „On-Demand“ in den Tunnel-Einstellungen.</span>
+    </div>
+  </div>
+
+  <!-- Step 10 -->
+  <div id="linux-client" class="step">
+    <div class="step-header">
+      <div class="step-num">10</div>
+      <div class="step-title">Linux-Client</div>
+    </div>
+
+    <p>Die erzeugte Datei sicher auf den Laptop kopieren, zum Beispiel per <code>scp</code>. Dann gibt es zwei Wege:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – mit NetworkManager (Desktop)</div>
+      <pre class="code">sudo nmcli connection import type wireguard file laptop.conf
+nmcli connection up laptop
+nmcli connection modify laptop connection.autoconnect no</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – mit wg-quick (Server, Pi, ohne NetworkManager)</div>
+      <pre class="code">sudo apt install -y wireguard-tools
+sudo install -m 600 laptop.conf /etc/wireguard/wg-home.conf
+sudo wg-quick up wg-home
+sudo wg-quick down wg-home</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Die Zeile <code>DNS =</code> setzt <code>wg-quick</code> über <code>resolvconf</code>. Fehlt es, bricht <code>wg-quick up</code> mit <code>resolvconf: command not found</code> ab. Mit systemd-resolved hilft <code>sudo apt install systemd-resolved</code>, sonst <code>sudo apt install openresolv</code>.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Betrieb</div>
+
+  <!-- Step 11 -->
+  <div id="verify" class="step">
+    <div class="step-header">
+      <div class="step-num">11</div>
+      <div class="step-title">Verbindung prüfen</div>
+    </div>
+
+    <p>Zum Testen das Smartphone vom WLAN trennen und über Mobilfunk verbinden, sonst prüft man nur das Heimnetz. Dann auf dem Server:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo wg show</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe mit verbundenem Client</div>
+      <pre class="code no-copy">peer: Zt9mWq3...=
+  preshared key: (hidden)
+  endpoint: 80.187.xx.xx:41622
+  allowed ips: 10.8.0.2/32
+  <span class="out-after">latest handshake: 12 seconds ago</span>
+  <span class="out-after">transfer: 48.21 KiB received, 112.90 KiB sent</span></pre>
+    </div>
+
+    <p>Erscheint <code>latest handshake</code>, steht der Tunnel. Danach vom Client aus erst den Server (<code>10.8.0.1</code>), dann ein Gerät im Heimnetz anpingen, etwa den Router <code>192.168.1.1</code>.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – Live-Mitschnitt auf dem Server</div>
+      <pre class="code"><span class="cmt"># Kommen Pakete am Port an?</span>
+sudo tcpdump -ni eth0 udp port 51820
+
+<span class="cmt"># Werden sie ins LAN weitergeleitet?</span>
+sudo tcpdump -ni wg0 icmp</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Step 12 -->
+  <div id="remove" class="step">
+    <div class="step-header">
+      <div class="step-num">12</div>
+      <div class="step-title">Client entfernen</div>
+    </div>
+
+    <p>Geht ein Gerät verloren, den Peer sofort sperren. Der öffentliche Schlüssel steht in der Server-Konfiguration unter dem Kommentar mit dem Namen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">NAME=handy-anna
+PUB=$(sudo grep -A1 "^# ${NAME}$" /etc/wireguard/wg0.conf | awk '/PublicKey/ {print $3}')
+
+<span class="cmt"># Sofort aus dem laufenden Interface entfernen</span>
+sudo wg set wg0 peer "$PUB" remove
+
+<span class="cmt"># Dauerhaft: [Peer]-Block (5 Zeilen) aus wg0.conf löschen</span>
+sudo sed -i "/^\[Peer\]$/{N;/# ${NAME}$/{N;N;N;d}}" /etc/wireguard/wg0.conf
+sudo rm /etc/wireguard/clients/${NAME}.conf</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Den <code>sed</code>-Befehl nur auf Blöcke anwenden, die das Skript aus Schritt 8 angelegt hat (feste Reihenfolge der Zeilen). Vorher eine Sicherung anlegen: <code>sudo cp /etc/wireguard/wg0.conf /etc/wireguard/wg0.conf.bak</code>. Danach mit <code>sudo wg-quick strip wg0</code> prüfen, dass die Datei noch gültig ist.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Referenz</div>
+
+  <!-- Troubleshooting -->
+  <div id="troubleshoot" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#f59e0b,#ef4444)">!</div>
+      <div class="step-title">Troubleshooting</div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Problem</th><th>Lösung</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Kein Handshake</td>
+          <td>Pakete kommen nicht an: <code>tcpdump -ni eth0 udp port 51820</code> auf dem Server. Bleibt es still, liegt es an Port-Weiterleitung, DynDNS oder CGNAT (Schritt 1). Kommen Pakete an, aber kein Handshake: Schlüssel vertauscht, Client-Konfiguration erneut erzeugen</td>
+        </tr>
+        <tr>
+          <td>Handshake ja, Heimnetz nein</td>
+          <td><code>sysctl net.ipv4.ip_forward</code> muss 1 sein, <code>nft list table ip wg-nat</code> muss die Regel zeigen, und der Interface-Name in <code>nat.nft</code> muss stimmen. Außerdem ufw prüfen (Schritt 5)</td>
+        </tr>
+        <tr>
+          <td>Server erreichbar, Namen lösen nicht auf</td>
+          <td>Der DNS-Server im Heimnetz beantwortet keine Anfragen von <code>10.8.0.0/24</code>. Pi-hole: Einstellungen → DNS → „Permit all origins“. Mit NAT (Schritt 5) tritt das nicht auf</td>
+        </tr>
+        <tr>
+          <td>Webseiten hängen, Ping geht</td>
+          <td>MTU zu groß, typisch bei DS-Lite und PPPoE. In der Client-Konfiguration unter <code>[Interface]</code> <code>MTU = 1280</code> setzen und dann schrittweise erhöhen</td>
+        </tr>
+        <tr>
+          <td>wg-quick: RTNETLINK answers: Address already in use</td>
+          <td>Interface läuft schon, oder der Port ist belegt. <code>sudo wg-quick down wg0</code>, dann <code>sudo ss -ulpn | grep 51820</code></td>
+        </tr>
+        <tr>
+          <td>Nach Server-Neustart geht nichts</td>
+          <td><code>systemctl status wg-quick@wg0</code> und <code>journalctl -u wg-quick@wg0</code>. Häufig ist <code>nat.nft</code> fehlerhaft und <code>PostUp</code> scheitert, was den ganzen Start abbricht</td>
+        </tr>
+        <tr>
+          <td>Client im selben Heimnetz verbindet nicht</td>
+          <td>Viele Router können kein NAT-Loopback (Hairpin): Von innen ist die eigene öffentliche Adresse nicht erreichbar. Im Heimnetz den Tunnel einfach ausschalten</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /doc-body -->
+
+<script>
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

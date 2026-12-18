@@ -1176,7 +1176,7 @@
     "name": "ldap-check",
     "description": "Python based ldap check",
     "url": "https://github.com/wlanboy/ldap-check",
-    "pushed_at": "2026-12-17T17:38:49Z",
+    "pushed_at": "2026-12-17T17:50:54Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1407,7 +1407,7 @@
     "name": "MirrorService",
     "description": "Spring Framework based service mirroring requests with parameterized wait time and http response codes",
     "url": "https://github.com/wlanboy/MirrorService",
-    "pushed_at": "2026-12-10T17:03:17Z",
+    "pushed_at": "2026-12-18T07:18:01Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1512,13 +1512,25 @@
     "name": "pi-container",
     "description": "Pi container",
     "url": "https://github.com/wlanboy/pi-container",
-    "pushed_at": "2026-12-13T15:57:40Z",
+    "pushed_at": "2026-12-18T17:25:06Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "local/AGENTS.md",
         "title": "Arbeitsumgebung",
         "description": "Du läufst in einem Container. Das Projekt, um das es geht, liegt in /workspace. Das ist auch dein Arbeitsverzeichnis.",
+        "type": "text"
+      },
+      {
+        "path": "prompts/review-qualitaet.md",
+        "title": "Änderungen bestimmen",
+        "description": "Führe diese Befehle mit dem bash-Tool aus: Du prüfst alle Commits seit $base und dazu die gestagten und nicht gestagten Änderungen; Dateien mit ?? in git status sind neu und nicht versioniert. Lies sie mit read; Ist der Diff leer und keine Basis angegeben, prüfe den letzten Commit mit git show…",
+        "type": "text"
+      },
+      {
+        "path": "prompts/review-sicherheit.md",
+        "title": "Änderungen bestimmen",
+        "description": "Führe diese Befehle mit dem bash-Tool aus: Du prüfst alle Commits seit $base und dazu die gestagten und nicht gestagten Änderungen; Dateien mit ?? in git status sind neu und nicht versioniert. Lies sie mit read; Ist der Diff leer und keine Basis angegeben, prüfe den letzten Commit mit git show…",
         "type": "text"
       },
       {
@@ -2052,7 +2064,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-17T10:45:06Z",
+    "pushed_at": "2026-12-17T17:45:58Z",
     "default_branch": "main",
     "readmes": [
       {

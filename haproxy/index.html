@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HAProxy: Load Balancer und Reverse Proxy verstehen und einsetzen</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">HAProxy</span>
+  <a href="#basics">Grundlagen</a>
+  <a href="#konfig">Konfiguration</a>
+  <a href="#routing">ACLs</a>
+  <a href="#balance">Balancing</a>
+  <a href="#checks">Health Checks</a>
+  <a href="#sticktables">Stick Tables</a>
+  <a href="#tls">TLS &amp; HTTP/3</a>
+  <a href="#betrieb">Betrieb</a>
+  <a href="#szenarien">Szenarien</a>
+  <a href="#vergleich">Vergleich</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">Load Balancer · Reverse Proxy · Stand: Dezember 2026</div>
+  <h1>HAProxy: Load Balancer und Reverse Proxy für TCP und HTTP</h1>
+  <p>Was HAProxy ist, wie eine Konfiguration aufgebaut ist und was ACLs, Health Checks, Stick Tables und die
+     Runtime API leisten. Dazu Beispiele für Reverse Proxy, Datenbank-Balancing, Blue/Green und Kubernetes.</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. GRUNDLAGEN ═══════════════════ -->
+<section id="basics">
+  <h2><span class="num">1</span> Was ist HAProxy?</h2>
+
+  <div class="grid-3">
+    <div class="card proxy">
+      <h3>Load Balancer und Reverse Proxy</h3>
+      <p>HAProxy nimmt Verbindungen an und verteilt sie auf mehrere Server. Es arbeitet auf TCP-Ebene (Layer 4) oder
+         versteht HTTP (Layer 7) und kann dann nach Host, Pfad, Header oder Cookie entscheiden.</p>
+    </div>
+    <div class="card backend">
+      <h3>Ein Prozess, viele Verbindungen</h3>
+      <p>Ein ereignisgesteuerter Prozess mit mehreren Threads hält Zehntausende gleichzeitige Verbindungen. HAProxy
+         liefert keine Dateien aus und führt keinen Anwendungscode aus. Es leitet nur weiter.</p>
+    </div>
+    <div class="card ext">
+      <h3>Open Source seit 2001</h3>
+      <p>Willy Tarreau hat HAProxy geschrieben, die Community-Version steht unter GPLv2. HAProxy Technologies
+         verkauft daneben HAProxy Enterprise mit WAF, Bot-Abwehr und einer zentralen Verwaltung (HAProxy Fusion).</p>
+    </div>
+  </div>
+
+  <h3>Versionen</h3>
+  <p>Zweimal im Jahr erscheint ein neuer Zweig. Im Frühjahr kommt eine LTS-Version mit fünf Jahren Pflege, im Herbst eine
+     stabile Version mit etwa einem Jahr Pflege. Für Server, die lange laufen sollen, passt die LTS.</p>
+
+  <table>
+    <thead><tr><th>Zweig</th><th>Erschienen</th><th>Status</th><th>Neu in diesem Zweig (Auswahl)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>3.5</strong></td><td>Dezember 2026</td><td><span class="badge b-proxy">stable bis 2028</span></td><td>OpenTracing entfernt, Nachfolger ist OpenTelemetry</td></tr>
+      <tr><td><strong>3.4</strong></td><td>Juni 2026</td><td><span class="badge b-backend">LTS bis 2031</span></td><td>Backends zur Laufzeit anlegen und löschen, OpenTelemetry, JWE-Entschlüsselung, experimentell HTTP/3 über TCP (QMux)</td></tr>
+      <tr><td><strong>3.2</strong></td><td>Mai 2025</td><td><span class="badge b-backend">LTS bis 2030</span></td><td>ACME-Client für Let's Encrypt (experimentell), QUIC mit der API von OpenSSL 3.5</td></tr>
+      <tr><td><strong>3.0</strong></td><td>Mai 2024</td><td><span class="badge b-backend">LTS bis 2029</span></td><td>steckt in vielen Distributionen, etwa im Paket <code>haproxy</code> von Debian 13</td></tr>
+      <tr><td><strong>2.8</strong></td><td>Mai 2023</td><td><span class="badge b-risk">nur kritische Fixes</span></td><td>QUIC und HTTP/3 gelten als produktionsreif</td></tr>
+    </tbody>
+  </table>
+  <p class="callout">Welche Version auf einem System läuft, zeigt <code>haproxy -vv</code>. Die Ausgabe nennt auch die
+     TLS-Bibliothek und ob QUIC, Lua und der Prometheus-Exporter einkompiliert sind.</p>
+</section>
+
+<!-- ═══════════════════ 2. KONFIGURATION ═══════════════════ -->
+<section id="konfig">
+  <h2><span class="num">2</span> Aufbau der Konfiguration</h2>
+
+  <p>Die Datei <code>/etc/haproxy/haproxy.cfg</code> besteht aus Sektionen. Jede Sektion beginnt mit ihrem Namen,
+     die eingerückten Zeilen darunter gehören dazu.</p>
+
+  <table>
+    <thead><tr><th>Sektion</th><th>Wofür</th></tr></thead>
+    <tbody>
+      <tr><td><code>global</code></td><td>Prozessweite Einstellungen: Logging, Benutzer, Threads, <code>maxconn</code>, Runtime-API-Socket, TLS-Defaults</td></tr>
+      <tr><td><code>defaults</code></td><td>Vorgaben für alle folgenden Sektionen: Modus, Timeouts, Log-Format. Seit 2.4 auch benannt und per <code>from</code> gezielt erbbar</td></tr>
+      <tr><td><code>frontend</code></td><td>Wo Verbindungen ankommen (<code>bind</code>) und nach welchen Regeln sie welches Backend bekommen</td></tr>
+      <tr><td><code>backend</code></td><td>Eine Gruppe von Servern mit Balancing-Algorithmus und Health Checks</td></tr>
+      <tr><td><code>listen</code></td><td>Frontend und Backend in einem, praktisch für einfache TCP-Dienste und die Stats-Seite</td></tr>
+    </tbody>
+  </table>
+
+  <div class="diagram" id="diag-flow"></div>
+  <p class="diagram-caption">Das Frontend nimmt die Verbindung an, ACLs wählen das Backend, das Backend wählt einen gesunden Server.</p>
+
+  <h3>Minimaler Reverse Proxy</h3>
+<pre><code><span class="kw">global</span>
+    <span class="key">log</span> stdout format raw local0
+    <span class="key">maxconn</span> <span class="val">20000</span>
+    <span class="key">stats socket</span> /run/haproxy/admin.sock mode 660 level admin
+
+<span class="kw">defaults</span>
+    <span class="key">mode</span> http
+    <span class="key">log</span> global
+    <span class="key">option</span> httplog
+    <span class="key">timeout connect</span> <span class="val">5s</span>
+    <span class="key">timeout client</span>  <span class="val">30s</span>
+    <span class="key">timeout server</span>  <span class="val">30s</span>
+
+<span class="kw">frontend</span> <span class="str">http_in</span>
+    <span class="key">bind</span> :80
+    <span class="key">default_backend</span> <span class="str">be_web</span>
+
+<span class="kw">backend</span> <span class="str">be_web</span>
+    <span class="key">balance</span> roundrobin
+    <span class="key">server</span> web1 10.0.0.11:8080 check
+    <span class="key">server</span> web2 10.0.0.12:8080 check</code></pre>
+
+  <div class="grid-2">
+    <div class="card policy">
+      <h3>Prüfen und neu laden</h3>
+      <ul>
+        <li><code>haproxy -c -f /etc/haproxy/haproxy.cfg</code> prüft die Syntax, ohne etwas zu starten.</li>
+        <li><code>systemctl reload haproxy</code> startet neue Worker mit der neuen Konfiguration. Die alten Worker
+            beenden ihre offenen Verbindungen und gehen dann.</li>
+        <li>Die Konfiguration darf auf mehrere Dateien verteilt sein. <code>-f /etc/haproxy/conf.d/</code> liest alle <code>.cfg</code> eines Ordners in alphabetischer Reihenfolge.</li>
+      </ul>
+    </div>
+    <div class="card risk">
+      <h3>Timeouts nicht vergessen</h3>
+      <p>Ohne <code>timeout client</code> und <code>timeout server</code> warnt HAProxy beim Start, und hängende
+         Verbindungen bleiben unbegrenzt offen. <code>timeout server</code> misst die Zeit ohne Daten, nicht die
+         Gesamtdauer. Ein langer Download bricht also nicht ab, solange Bytes fließen.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 3. ROUTING ═══════════════════ -->
+<section id="routing">
+  <h2><span class="num">3</span> Layer 4, Layer 7 und ACLs</h2>
+
+  <div class="grid-2">
+    <div class="card proxy">
+      <h3><code>mode tcp</code> (Layer 4)</h3>
+      <p>HAProxy reicht Bytes durch und sieht nur Adressen und Ports. Bei TLS kann es den SNI-Namen aus dem
+         Client Hello lesen, ohne zu entschlüsseln (<code>req.ssl_sni</code>). Passt für Datenbanken, MQTT, SMTP oder
+         TLS-Passthrough.</p>
+    </div>
+    <div class="card proxy">
+      <h3><code>mode http</code> (Layer 7)</h3>
+      <p>HAProxy parst jede Anfrage. Es kann nach Host, Pfad und Header routen, Header setzen, umleiten, komprimieren,
+         Anfragen wiederholen und pro Anfrage loggen. HTTP/1.1, HTTP/2 und HTTP/3 laufen intern über dasselbe Modell.</p>
+    </div>
+  </div>
+
+  <h3>ACLs: benannte Bedingungen</h3>
+  <p>Eine ACL verbindet einen Wert aus der Anfrage (<em>Fetch</em>, etwa <code>path</code> oder <code>hdr(host)</code>)
+     mit einem Vergleich. Regeln wie <code>use_backend</code>, <code>http-request deny</code> oder
+     <code>redirect</code> verwenden sie mit <code>if</code> oder <code>unless</code>. Mehrere ACLs hintereinander
+     bedeuten UND, <code>||</code> bedeutet ODER, <code>!</code> verneint.</p>
+
+<pre><code><span class="kw">frontend</span> <span class="str">http_in</span>
+    <span class="key">bind</span> :80
+    <span class="key">bind</span> :443 ssl crt /etc/haproxy/certs/ alpn h2,http/1.1
+    <span class="key">http-request redirect</span> scheme https unless { ssl_fc }
+
+    <span class="key">acl</span> host_api    hdr(host) -i api.example.org
+    <span class="key">acl</span> is_static   path_beg /static/ /assets/
+    <span class="key">acl</span> is_admin    path_beg /admin
+    <span class="key">acl</span> from_office src 192.0.2.0/24
+
+    <span class="key">http-request deny</span> if is_admin !from_office
+    <span class="key">use_backend</span> <span class="str">be_api</span>    if host_api
+    <span class="key">use_backend</span> <span class="str">be_static</span> if is_static
+    <span class="key">default_backend</span> <span class="str">be_web</span></code></pre>
+
+  <p class="callout">Die <code>use_backend</code>-Regeln gelten in der Reihenfolge, in der sie stehen. Die erste passende
+     Regel gewinnt. Bei vielen Hosts ist eine Map-Datei übersichtlicher:
+     <code>use_backend %[req.hdr(host),lower,map(/etc/haproxy/hosts.map,be_web)]</code>.</p>
+</section>
+
+<!-- ═══════════════════ 4. BALANCING ═══════════════════ -->
+<section id="balance">
+  <h2><span class="num">4</span> Balancing-Algorithmen</h2>
+
+  <table>
+    <thead><tr><th>Algorithmus</th><th>Verhalten</th><th>Passt für</th></tr></thead>
+    <tbody>
+      <tr><td><code>roundrobin</code></td><td>der Reihe nach, mit Gewichten. Default</td><td>kurze HTTP-Anfragen, gleich starke Server</td></tr>
+      <tr><td><code>leastconn</code></td><td>Server mit den wenigsten offenen Verbindungen</td><td>lange Verbindungen: Datenbanken, WebSockets, langsame APIs</td></tr>
+      <tr><td><code>source</code></td><td>Hash über die Client-IP</td><td>einfache Session-Bindung ohne Cookie, auch im TCP-Modus</td></tr>
+      <tr><td><code>uri</code>, <code>url_param</code>, <code>hdr(name)</code></td><td>Hash über Pfad, Parameter oder Header</td><td>vorgeschaltete Caches, weil dieselbe URL immer beim selben Server landet</td></tr>
+      <tr><td><code>random</code></td><td>Zufall, standardmäßig „power of two“: zwei Server ziehen, den weniger belasteten nehmen</td><td>große Farmen, mehrere HAProxy-Instanzen vor denselben Servern</td></tr>
+      <tr><td><code>first</code></td><td>füllt den ersten Server bis <code>maxconn</code>, dann den nächsten</td><td>Server sparen, wenn Last selten ist</td></tr>
+    </tbody>
+  </table>
+
+  <p>Für Sticky Sessions setzt HAProxy selbst ein Cookie, das den Server bezeichnet:</p>
+<pre><code><span class="kw">backend</span> <span class="str">be_web</span>
+    <span class="key">balance</span> roundrobin
+    <span class="key">cookie</span> SRV insert indirect nocache
+    <span class="key">server</span> web1 10.0.0.11:8080 check cookie w1
+    <span class="key">server</span> web2 10.0.0.12:8080 check cookie w2</code></pre>
+  <p class="callout">Fällt <code>web1</code> aus, landen seine Clients auf <code>web2</code>. Sessions, die nur im
+     Speicher von <code>web1</code> lagen, sind dann weg. Für Sessions, die einen Serverausfall überstehen sollen, braucht es
+     einen gemeinsamen Session-Speicher.</p>
+</section>
+
+<!-- ═══════════════════ 5. HEALTH CHECKS ═══════════════════ -->
+<section id="checks">
+  <h2><span class="num">5</span> Health Checks</h2>
+
+  <p>Ein Server mit <code>check</code> wird regelmäßig geprüft. Ohne weitere Angaben ist das ein TCP-Connect. Mit
+     <code>option httpchk</code> schickt HAProxy eine HTTP-Anfrage und wertet den Status aus.</p>
+
+<pre><code><span class="kw">backend</span> <span class="str">be_api</span>
+    <span class="key">balance</span> leastconn
+    <span class="key">option</span> httpchk
+    <span class="key">http-check send</span> meth GET uri /actuator/health/readiness hdr Host api.example.org
+    <span class="key">http-check expect</span> status 200
+    <span class="key">default-server</span> inter <span class="val">3s</span> fall <span class="val">3</span> rise <span class="val">2</span> slowstart <span class="val">30s</span>
+    <span class="key">server</span> api1 10.0.0.21:8080 check
+    <span class="key">server</span> api2 10.0.0.22:8080 check
+    <span class="key">server</span> api3 10.0.0.23:8080 check backup</code></pre>
+
+  <table>
+    <thead><tr><th>Parameter</th><th>Bedeutung</th></tr></thead>
+    <tbody>
+      <tr><td><code>inter 3s</code></td><td>Abstand zwischen zwei Checks</td></tr>
+      <tr><td><code>fall 3</code> / <code>rise 2</code></td><td>nach 3 Fehlschlägen DOWN, nach 2 Erfolgen wieder UP</td></tr>
+      <tr><td><code>slowstart 30s</code></td><td>ein zurückgekehrter Server bekommt sein Gewicht schrittweise über 30 Sekunden</td></tr>
+      <tr><td><code>backup</code></td><td>bekommt nur Traffic, wenn alle normalen Server DOWN sind</td></tr>
+      <tr><td><code>observe layer7</code> + <code>error-limit</code></td><td>wertet zusätzlich echte Antworten aus und markiert einen Server bei vielen 5xx als DOWN</td></tr>
+      <tr><td><code>agent-check</code></td><td>der Server meldet über einen eigenen Port selbst Gewicht oder Zustand (<code>drain</code>, <code>maint</code>)</td></tr>
+    </tbody>
+  </table>
+
+  <p class="callout">Aktive Checks laufen auch ohne Traffic. Ein ausgefallener Server fällt also auf, bevor ein
+     Nutzer ihn trifft. Viele Mesh- und Cloud-Load-Balancer kennen nur passive Erkennung über Fehler echter Anfragen.</p>
+</section>
+
+<!-- ═══════════════════ 6. STICK TABLES ═══════════════════ -->
+<section id="sticktables">
+  <h2><span class="num">6</span> Stick Tables und Rate Limiting</h2>
+
+  <p>Eine Stick Table ist ein Schlüssel-Wert-Speicher im Arbeitsspeicher von HAProxy. Der Schlüssel ist etwa die
+     Client-IP, ein Header oder ein Cookie. Dazu speichert HAProxy Zähler wie Anfragerate, offene Verbindungen,
+     Fehlerrate oder übertragene Bytes. Einträge verfallen nach <code>expire</code>.</p>
+
+  <div class="diagram" id="diag-ratelimit"></div>
+  <p class="diagram-caption">Jede Anfrage erhöht den Zähler der Client-IP. Wer über der Grenze liegt, bekommt 429, ohne dass das Backend die Anfrage sieht.</p>
+
+<pre><code><span class="kw">frontend</span> <span class="str">http_in</span>
+    <span class="key">bind</span> :443 ssl crt /etc/haproxy/certs/
+    <span class="cm"># Anfragerate pro Client-IP über ein gleitendes Fenster von 10 Sekunden</span>
+    <span class="key">stick-table</span> type ip size 100k expire 30s store http_req_rate(10s),http_err_rate(10s)
+    <span class="key">http-request track-sc0</span> src
+    <span class="key">http-request deny</span> deny_status 429 if { sc_http_req_rate(0) gt 100 }
+    <span class="cm"># viele 4xx in kurzer Zeit: Scanner oder Brute Force</span>
+    <span class="key">http-request deny</span> deny_status 403 if { sc_http_err_rate(0) gt 50 }
+    <span class="key">default_backend</span> <span class="str">be_web</span></code></pre>
+
+  <div class="grid-2">
+    <div class="card policy">
+      <h3>Weitere Einsätze</h3>
+      <ul>
+        <li>Für Session-Bindung ohne Cookie merkt sich <code>stick on src</code> im Backend, welcher Server eine IP bedient hat.</li>
+        <li>Mit <code>conn_cur</code> in der Tabelle lehnt HAProxy weitere Verbindungen ab, sobald eine IP zu viele offen hat.</li>
+        <li>Gegen das Durchprobieren von Passwörtern zählt eine eigene Tabelle nur Anfragen auf <code>POST /login</code>.</li>
+      </ul>
+    </div>
+    <div class="card ext">
+      <h3>Über mehrere Instanzen</h3>
+      <p>Jede HAProxy-Instanz hat ihre eigene Tabelle. Über eine <code>peers</code>-Sektion gleichen mehrere Instanzen
+         ihre Tabellen ab. Nach einem Reload übernimmt der neue Prozess die Einträge des alten über denselben
+         Mechanismus.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 7. TLS ═══════════════════ -->
+<section id="tls">
+  <h2><span class="num">7</span> TLS-Terminierung, HTTP/2 und HTTP/3</h2>
+
+  <p>HAProxy entschlüsselt TLS am <code>bind</code> und spricht zum Backend wahlweise Klartext oder wieder TLS. Zeigt
+     <code>crt</code> auf einen Ordner, lädt HAProxy alle PEM-Dateien darin und wählt das Zertifikat per SNI.
+     Eine PEM-Datei enthält Zertifikat, Zwischenzertifikate und Schlüssel.</p>
+
+<pre><code><span class="kw">global</span>
+    <span class="key">ssl-default-bind-options</span> ssl-min-ver TLSv1.2 no-tls-tickets
+    <span class="key">ssl-default-bind-ciphersuites</span> TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256
+
+<span class="kw">frontend</span> <span class="str">https_in</span>
+    <span class="key">bind</span> :443 ssl crt /etc/haproxy/certs/ alpn h2,http/1.1
+    <span class="cm"># HTTP/3: dasselbe Zertifikat über QUIC auf UDP 443</span>
+    <span class="key">bind</span> quic4@:443 ssl crt /etc/haproxy/certs/ alpn h3
+    <span class="key">http-response set-header</span> alt-svc <span class="str">"h3=\":443\"; ma=3600"</span>
+    <span class="key">http-response set-header</span> Strict-Transport-Security <span class="str">"max-age=31536000"</span>
+    <span class="key">default_backend</span> <span class="str">be_web</span>
+
+<span class="kw">backend</span> <span class="str">be_web</span>
+    <span class="cm"># TLS auch zum Backend, mit Prüfung gegen die eigene CA</span>
+    <span class="key">server</span> web1 10.0.0.11:8443 check ssl verify required ca-file /etc/haproxy/ca.pem sni str(web.intern)</code></pre>
+
+  <div class="grid-3">
+    <div class="card proxy">
+      <h3>HTTP/2</h3>
+      <p>Über ALPN <code>h2</code> am TLS-Bind. Zum Backend geht HTTP/2 mit <code>proto h2</code> am
+         <code>server</code>, etwa für gRPC.</p>
+    </div>
+    <div class="card proxy">
+      <h3>HTTP/3 / QUIC</h3>
+      <p>Volle Unterstützung braucht eine TLS-Bibliothek mit QUIC-API, also OpenSSL ab 3.5, AWS-LC oder quictls.
+         Mit älterem OpenSSL läuft QUIC nur eingeschränkt im Kompatibilitätsmodus. <code>haproxy -vv</code> zeigt es. Die Firewall muss UDP 443 durchlassen.</p>
+    </div>
+    <div class="card backend">
+      <h3>ACME</h3>
+      <p>Seit 3.2 holt HAProxy Zertifikate selbst per ACME, etwa von Let's Encrypt. Auch in 3.4 gilt das noch als
+         experimentell und braucht <code>expose-experimental-directives</code>. Die Zertifikate liegen nur im Speicher
+         und müssen über die Runtime API gesichert werden. Für den Betrieb bleiben certbot oder acme.sh der sichere Weg.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 8. BETRIEB ═══════════════════ -->
+<section id="betrieb">
+  <h2><span class="num">8</span> Betrieb: Runtime API, Stats und Prometheus</h2>
+
+  <h3>Runtime API</h3>
+  <p>Über den Socket aus <code>global</code> lässt sich der laufende Prozess abfragen und ändern, ohne Reload. Änderungen
+     über den Socket landen nicht in der Konfigurationsdatei und sind nach einem Neustart weg.</p>
+
+<pre><code><span class="cm"># Server für Wartung leeren: keine neuen Verbindungen, laufende dürfen fertig werden</span>
+echo <span class="str">"set server be_web/web1 state drain"</span> | socat stdio /run/haproxy/admin.sock
+<span class="cm"># Zustand aller Server</span>
+echo <span class="str">"show servers state be_web"</span> | socat stdio /run/haproxy/admin.sock
+<span class="cm"># Gewicht ändern (Canary)</span>
+echo <span class="str">"set weight be_web/web2 10"</span> | socat stdio /run/haproxy/admin.sock
+<span class="cm"># Inhalt einer Stick Table, z.B. um eine IP zu finden</span>
+echo <span class="str">"show table http_in"</span> | socat stdio /run/haproxy/admin.sock
+<span class="cm"># Server wieder in Betrieb nehmen</span>
+echo <span class="str">"set server be_web/web1 state ready"</span> | socat stdio /run/haproxy/admin.sock</code></pre>
+
+  <h3>Stats-Seite und Prometheus-Exporter</h3>
+  <p>Die Stats-Seite zeigt jeden Frontend, Backend und Server mit Status, Sessions, Fehlern und Antwortzeiten. Den
+     Prometheus-Exporter bringt HAProxy seit 2.0 mit, ein externer Exporter ist nicht nötig.</p>
+
+<pre><code><span class="kw">frontend</span> <span class="str">stats</span>
+    <span class="key">bind</span> :8404
+    <span class="key">mode</span> http
+    <span class="key">no log</span>
+    <span class="key">stats enable</span>
+    <span class="key">stats uri</span> /stats
+    <span class="key">stats refresh</span> <span class="val">10s</span>
+    <span class="key">http-request use-service</span> prometheus-exporter if { path /metrics }</code></pre>
+
+  <div class="grid-2">
+    <div class="card ext">
+      <h3>Repo: haproxy-monitoring</h3>
+      <p>Ein kompletter Stack mit Prometheus, Alertmanager, Grafana und Blackbox Exporter vor 23 HAProxy-Backends,
+         von denen vier absichtlich langsam antworten oder ausfallen. Dazu vier Dashboards mit den PromQL-Abfragen
+         und zwei Skripte, die den CSV-Export der Stats-Seite lesen.</p>
+      <p><a href="https://github.com/wlanboy/haproxy-monitoring">github.com/wlanboy/haproxy-monitoring</a></p>
+    </div>
+    <div class="card policy">
+      <h3>Wichtige Metriken</h3>
+      <ul>
+        <li><code>haproxy_server_status</code>: UP, DOWN, MAINT, DRAIN pro Server</li>
+        <li><code>haproxy_backend_http_responses_total{code="5xx"}</code>: Fehlerrate pro Backend</li>
+        <li><code>haproxy_backend_response_time_average_seconds</code>: mittlere Antwortzeit</li>
+        <li><code>haproxy_frontend_current_sessions</code> gegen <code>..._limit_sessions</code>: wie nah an <code>maxconn</code></li>
+        <li><code>haproxy_backend_current_queue</code>: wartende Anfragen, weil alle Server voll sind</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Erweitern mit Lua und SPOE</h3>
+  <div class="grid-2">
+    <div class="card proxy">
+      <h3>Lua</h3>
+      <p>Mit <code>lua-load</code> geladene Skripte laufen im HAProxy-Prozess. Sie können eigene Fetches, Converter,
+         Aktionen (<code>http-request lua.&lt;name&gt;</code>) oder kleine Dienste (<code>use-service lua.&lt;name&gt;</code>)
+         bereitstellen. Ein langsames Skript bremst den Thread, auf dem es läuft.</p>
+    </div>
+    <div class="card proxy">
+      <h3>SPOE</h3>
+      <p>Die Stream Processing Offload Engine schickt ausgewählte Daten einer Anfrage an einen externen Agenten und
+         wertet die Antwort aus. So hängen etwa eine WAF (Coraza SPOA) oder eine eigene Bot-Prüfung an HAProxy, ohne
+         Code im Proxy selbst.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 9. SZENARIEN ═══════════════════ -->
+<section id="szenarien">
+  <h2><span class="num">9</span> Typische Szenarien</h2>
+
+  <h3>Reverse Proxy für mehrere Dienste</h3>
+  <p>Ein HAProxy auf Port 443 terminiert TLS für alle Domains und verteilt per Host-ACL oder Map-Datei auf die
+     Backends. Die Dienste dahinter brauchen kein eigenes Zertifikat und sind von außen nicht direkt erreichbar.
+     Das ist der Aufbau aus den Abschnitten 3 und 7.</p>
+
+  <h3>Datenbank: immer zum Primary</h3>
+  <p>Bei PostgreSQL mit Patroni beantwortet die REST-API von Patroni auf Port 8008 den Pfad <code>/primary</code> nur
+     auf dem aktuellen Primary mit 200. HAProxy prüft per HTTP, leitet aber TCP weiter. Nach einem Failover zeigt
+     der Port 5000 nach wenigen Sekunden auf den neuen Primary.</p>
+<pre><code><span class="kw">listen</span> <span class="str">pg_primary</span>
+    <span class="key">bind</span> :5000
+    <span class="key">mode</span> tcp
+    <span class="key">balance</span> first
+    <span class="key">option</span> httpchk
+    <span class="key">http-check send</span> meth GET uri /primary
+    <span class="key">http-check expect</span> status 200
+    <span class="key">timeout client</span> <span class="val">30m</span>
+    <span class="key">timeout server</span> <span class="val">30m</span>
+    <span class="key">default-server</span> inter <span class="val">2s</span> fall <span class="val">2</span> rise <span class="val">2</span> on-marked-down shutdown-sessions
+    <span class="key">server</span> pg1 10.0.0.31:5432 check port 8008
+    <span class="key">server</span> pg2 10.0.0.32:5432 check port 8008
+    <span class="key">server</span> pg3 10.0.0.33:5432 check port 8008
+
+<span class="kw">listen</span> <span class="str">pg_replicas</span>
+    <span class="key">bind</span> :5001
+    <span class="key">mode</span> tcp
+    <span class="key">balance</span> leastconn
+    <span class="key">option</span> httpchk
+    <span class="key">http-check send</span> meth GET uri /replica
+    <span class="key">http-check expect</span> status 200
+    <span class="key">server</span> pg1 10.0.0.31:5432 check port 8008
+    <span class="key">server</span> pg2 10.0.0.32:5432 check port 8008
+    <span class="key">server</span> pg3 10.0.0.33:5432 check port 8008</code></pre>
+  <p class="callout"><code>on-marked-down shutdown-sessions</code> trennt offene Verbindungen zum alten Primary. Ohne
+     diese Option schreiben Anwendungen weiter auf einen Server, der gerade zur Replica wird. Die langen Timeouts
+     verhindern, dass ruhige Connection-Pool-Verbindungen nach 30 Sekunden abreißen.</p>
+
+  <h3>Blue/Green und Canary</h3>
+  <div class="diagram" id="diag-bluegreen"></div>
+  <p class="diagram-caption">Beide Versionen stehen im selben Backend. Die Runtime API verschiebt die Gewichte, ein Reload ist nicht nötig.</p>
+<pre><code><span class="kw">backend</span> <span class="str">be_shop</span>
+    <span class="key">balance</span> roundrobin
+    <span class="key">option</span> httpchk GET /health
+    <span class="key">server</span> blue  10.0.0.41:8080 check weight <span class="val">100</span>
+    <span class="key">server</span> green 10.0.0.51:8080 check weight <span class="val">0</span>   <span class="cm"># neu, noch ohne Traffic</span></code></pre>
+<pre><code><span class="cm"># 10 % auf die neue Version</span>
+echo <span class="str">"set weight be_shop/blue 90; set weight be_shop/green 10"</span> | socat stdio /run/haproxy/admin.sock
+<span class="cm"># alles auf green, blue bleibt für den Rückweg stehen</span>
+echo <span class="str">"set weight be_shop/blue 0; set weight be_shop/green 100"</span> | socat stdio /run/haproxy/admin.sock</code></pre>
+  <p class="callout">Die Gewichte gelten bis zum nächsten Neustart. Danach gelten wieder die Werte aus der Datei, es sei
+     denn, <code>server-state-file</code> ist eingerichtet und der Zustand wird vor dem Reload gesichert. Am Ende
+     gehört der neue Stand also auch in die Konfiguration.</p>
+
+  <h3>Kubernetes</h3>
+  <div class="grid-3">
+    <div class="card backend">
+      <h3>HAProxy Kubernetes Ingress Controller</h3>
+      <p>Setzt Ingress-Ressourcen in HAProxy-Konfiguration um. Eigene Einstellungen kommen über Annotations und CRDs
+         wie <code>Backend</code> oder <code>Defaults</code>. Die Version 3.4 baut auf HAProxy 3.4.</p>
+    </div>
+    <div class="card backend">
+      <h3>HAProxy Unified Gateway</h3>
+      <p>Neuer Controller für die Gateway API (HTTPRoute, TLSRoute, TCPRoute). Version 1.0 erschien im März 2026,
+         ab 1.1 versteht derselbe Controller zusätzlich Ingress-Ressourcen. Damit lässt sich schrittweise von Ingress
+         zur Gateway API wechseln.</p>
+    </div>
+    <div class="card ext">
+      <h3>Repo: haproxy-crds</h3>
+      <p>Der umgekehrte Weg: ein Tool, das vorhandene <code>haproxy.cfg</code> in Istio-CRDs übersetzt (Gateway,
+         VirtualService, DestinationRule, ServiceEntry). Ein Bericht listet, was sich nicht übertragen lässt, etwa
+         aktive Health Checks, negierte ACLs oder TCP-Frontends.</p>
+      <p><a href="https://github.com/wlanboy/haproxy-crds">github.com/wlanboy/haproxy-crds</a></p>
+    </div>
+  </div>
+  <p class="callout">Häufig steht HAProxy vor dem Cluster. Zwei VMs mit Keepalived und einer
+     virtuellen IP verteilen auf die Ingress-Knoten oder auf die API-Server mehrerer Control-Plane-Knoten
+     (<code>mode tcp</code> auf Port 6443).</p>
+</section>
+
+<!-- ═══════════════════ 10. VERGLEICH ═══════════════════ -->
+<section id="vergleich">
+  <h2><span class="num">10</span> Abgrenzung zu nginx, Envoy und Traefik</h2>
+
+  <table>
+    <thead><tr><th></th><th>HAProxy</th><th>nginx</th><th>Envoy</th><th>Traefik</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Schwerpunkt</strong></td><td>Load Balancing und Proxy</td><td>Webserver, der auch Proxy kann</td><td>Datenebene für Service Mesh und Gateways</td><td>Edge-Router mit automatischer Erkennung</td></tr>
+      <tr><td><strong>Konfiguration</strong></td><td>eine Textdatei, Runtime API für Änderungen im Betrieb</td><td>Textdatei, Reload für Änderungen</td><td>meist per xDS-API von einer Control Plane (Istio), selten von Hand</td><td>Labels und Annotations aus Docker oder Kubernetes, dazu Dateien</td></tr>
+      <tr><td><strong>Statische Dateien</strong></td><td>nein (nur kleine Antworten per <code>http-request return</code>)</td><td>ja, eine Stärke</td><td>nein</td><td>nein</td></tr>
+      <tr><td><strong>Aktive Health Checks</strong></td><td>ja, HTTP, TCP, Agent, sehr fein einstellbar</td><td>in der Open-Source-Version nur passiv</td><td>ja</td><td>ja, einfach gehalten</td></tr>
+      <tr><td><strong>Rate Limiting</strong></td><td>Stick Tables, frei kombinierbar</td><td><code>limit_req</code>, <code>limit_conn</code></td><td>lokal oder über einen externen Dienst</td><td>Middleware</td></tr>
+      <tr><td><strong>Metriken</strong></td><td>Stats-Seite und Prometheus eingebaut, sehr detailliert</td><td>Open Source nur <code>stub_status</code>, mehr mit Modul oder Exporter</td><td>sehr detailliert</td><td>Prometheus eingebaut</td></tr>
+      <tr><td><strong>Zertifikate automatisch</strong></td><td>ACME seit 3.2, noch experimentell</td><td>ACME-Modul seit 2025, sonst certbot</td><td>über Control Plane, etwa cert-manager</td><td>ACME eingebaut, lange Stärke von Traefik</td></tr>
+      <tr><td><strong>Passt gut</strong></td><td>vor Datenbanken, vor Clustern, große Lasten, feines Routing</td><td>Webserver mit Proxy, PHP-Anwendungen, Caching</td><td>Istio, Envoy Gateway, dynamische Umgebungen</td><td>Docker-Hosts und kleine Cluster mit wenig Pflegeaufwand</td></tr>
+    </tbody>
+  </table>
+
+  <p class="callout">Alle vier können HTTP/2, TLS-Terminierung und Routing nach Host und Pfad.
+     Die Wahl hängt meist am Umfeld. In einem Istio-Mesh ist Envoy schon da, auf einem Docker-Host spart Traefik
+     Arbeit, und vor einer Datenbank oder einem Rechenzentrum steht oft HAProxy.</p>
+</section>
+
+</main>
+<script src="../shared/diagram-kit.js"></script>
+<script src="diagrams.js"></script>
+</body>
+</html>

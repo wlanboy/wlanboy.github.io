@@ -277,6 +277,30 @@
 
     .step a { color: #60a5fa; }
     .light .step a { color: #1d4ed8; }
+
+    /* ── Checkliste für Familienmitglieder ── */
+    .print-card {
+      border: 2px dashed var(--border-hover, var(--border));
+      border-radius: var(--radius);
+      padding: 1.2rem 1.4rem;
+      margin: 1rem 0;
+      background: var(--surface);
+    }
+    .print-card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.8rem; }
+    .step ul.checklist { list-style: none; padding-left: 0; }
+    .checklist li { padding-left: 1.6rem; position: relative; }
+    .checklist li::before { content: "☐"; position: absolute; left: 0; }
+    .print-card-foot { font-size: 0.85rem; color: var(--text-muted); margin-top: 1rem; }
+
+    @media print {
+      body.print-checklist > *:not(.doc-body),
+      body.print-checklist .doc-body > *:not(#checkliste),
+      body.print-checklist #checkliste > *:not(.print-card) { display: none !important; }
+      body.print-checklist, body.print-checklist .print-card { background: #fff; color: #000; }
+      body.print-checklist .checklist li,
+      body.print-checklist .print-card-foot { color: #000; }
+      body.print-checklist .print-card { border-color: #000; }
+    }
   </style>
 </head>
 <body>
@@ -302,7 +326,7 @@
 
     <p>WireGuard ist seit Kernel 5.6 Teil von Linux. Es läuft über UDP, kennt keine Benutzer und Passwörter und keine Zertifikate. Jede Seite hat ein Schlüsselpaar, und jeder Peer ist durch seinen öffentlichen Schlüssel bestimmt. Welche Adressen zu welchem Peer gehören, legt <code>AllowedIPs</code> fest. WireGuard nennt das Cryptokey Routing.</p>
 
-    <p>Diese Anleitung richtet einen Server im Heimnetz ein, über den Smartphone und Laptop von unterwegs ins Heimnetz kommen. Ein Skript legt neue Clients an und zeigt deren Konfiguration als QR-Code, den die WireGuard-App scannt.</p>
+    <p>Diese Anleitung richtet einen Server im Heimnetz ein, über den Smartphone und Laptop von unterwegs ins Heimnetz kommen. Ein Skript legt neue Clients an und zeigt deren Konfiguration als QR-Code, den die WireGuard-App scannt. Ab Schritt 13 geht es darum, das VPN für die ganze Familie einzurichten, mit einer Checkliste zum Ausdrucken für alle, die es nur nutzen.</p>
 
     <table class="comp-table">
       <thead>
@@ -355,6 +379,13 @@
       <li><a href="#linux-client">Linux-Client</a></li>
       <li><a href="#verify">Verbindung prüfen</a></li>
       <li><a href="#remove">Client entfernen</a></li>
+      <li><a href="#family-plan">Familie: Geräte und Adressen planen</a></li>
+      <li><a href="#family-tunnel">Familie: Split oder Full Tunnel, DNS und Filter</a></li>
+      <li><a href="#family-apps">Familie: App einrichten und QR-Code übergeben</a></li>
+      <li><a href="#family-auto">Familie: Automatisch verbinden</a></li>
+      <li><a href="#family-battery">Familie: Akku und Keepalive</a></li>
+      <li><a href="#family-lost">Familie: Gerät verloren</a></li>
+      <li><a href="#checkliste">Checkliste zum Ausdrucken</a></li>
       <li><a href="#troubleshoot">Troubleshooting</a></li>
     </ol>
   </div>
@@ -621,8 +652,9 @@ dig +short vpn.example.org AAAA</pre>
     <div class="code-block">
       <div class="code-label file">/usr/local/sbin/wg-add-client</div>
       <pre class="code">#!/usr/bin/env bash
-<span class="cmt"># Aufruf: sudo wg-add-client &lt;name&gt; [voll]</span>
-<span class="cmt">#   voll = gesamten Verkehr durch den Tunnel leiten (Full Tunnel)</span>
+<span class="cmt"># Aufruf: sudo wg-add-client &lt;name&gt; [split|voll] [start]</span>
+<span class="cmt">#   voll  = gesamten Verkehr durch den Tunnel leiten (Full Tunnel)</span>
+<span class="cmt">#   start = erste Adresse, ab der gesucht wird (Standard 2)</span>
 set -euo pipefail
 
 <span class="cmt"># ── Anpassen ─────────────────────────────────────</span>
@@ -636,14 +668,16 @@ DNS="192.168.1.1"
 
 NAME="${1:?Name fehlt, z. B. handy-anna}"
 MODE="${2:-split}"
+START="${3:-2}"
 [[ "$NAME" =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Name nur aus Buchstaben, Ziffern, - und _" >&2; exit 1; }
+[[ "$START" =~ ^[0-9]+$ ]] &amp;&amp; (( START >= 2 &amp;&amp; START &lt;= 254 )) || { echo "start muss zwischen 2 und 254 liegen" >&2; exit 1; }
 
 CONF="$WG_DIR/$WG_IF.conf"
 CDIR="$WG_DIR/clients"
 [[ -e "$CDIR/$NAME.conf" ]] &amp;&amp; { echo "Client $NAME gibt es schon" >&2; exit 1; }
 
-<span class="cmt"># Erste freie Adresse ab .2 suchen</span>
-for i in $(seq 2 254); do
+<span class="cmt"># Erste freie Adresse ab .START suchen</span>
+for i in $(seq "$START" 254); do
   grep -q "AllowedIPs = ${TUNNEL_PREFIX}.${i}/32" "$CONF" || { CLIENT_IP="${TUNNEL_PREFIX}.${i}"; break; }
 done
 [[ -n "${CLIENT_IP:-}" ]] || { echo "Keine freie Adresse mehr" >&2; exit 1; }
@@ -753,7 +787,7 @@ sudo qrencode -o /tmp/handy-anna.png -r /etc/wireguard/clients/handy-anna.conf</
 
     <div class="callout tip">
       <span class="callout-icon">✓</span>
-      <span>Die Android-App kann den Tunnel automatisch einschalten, sobald das Handy ein fremdes WLAN oder Mobilfunk nutzt. Unter iOS heißt das „On-Demand“ in den Tunnel-Einstellungen.</span>
+      <span>Die iOS-App schaltet den Tunnel auf Wunsch automatisch ein, sobald das Handy ein fremdes WLAN oder Mobilfunk nutzt („On-Demand“). Die offizielle Android-App kann das nicht, dort hilft die Android-Einstellung „Durchgehend aktives VPN“. Details in Schritt 16.</span>
     </div>
   </div>
 
@@ -858,6 +892,228 @@ sudo rm /etc/wireguard/clients/${NAME}.conf</pre>
     </div>
   </div>
 
+  <div class="section-title">VPN für die Familie</div>
+
+  <!-- Step 13 -->
+  <div id="family-plan" class="step">
+    <div class="step-header">
+      <div class="step-num">13</div>
+      <div class="step-title">Geräte und Adressen planen</div>
+    </div>
+
+    <p>Der Server aus den Schritten 1 bis 7 reicht für die ganze Familie. Pro Person kommen nur Peers dazu. Ein paar Regeln halten das auch nach Jahren übersichtlich:</p>
+
+    <ul>
+      <li><strong>Ein Peer pro Gerät</strong>, nie eine Konfiguration auf zwei Geräten. WireGuard erlaubt pro Schlüssel nur einen aktiven Endpunkt. Zwei Geräte mit derselben Konfiguration werfen sich gegenseitig aus dem Tunnel, und ein verlorenes Gerät ließe sich nicht einzeln sperren.</li>
+      <li><strong>Namen aus Gerät und Person</strong>, etwa <code>handy-anna</code>, <code>tablet-ben</code>, <code>laptop-oma</code>. Der Name steht als Kommentar in <code>wg0.conf</code> und wird beim Entfernen gebraucht (Schritt 12).</li>
+      <li><strong>Adressbereiche pro Person</strong>, wenn später Firewall-Regeln pro Person gewünscht sind. Das Skript aus Schritt 8 nimmt dafür als dritten Wert die erste Adresse, ab der es sucht.</li>
+    </ul>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Bereich</th><th>Person</th><th>Beispiel</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>10.8.0.2–19</td><td>Eltern</td><td><code>sudo wg-add-client handy-anna split 2</code></td></tr>
+        <tr><td>10.8.0.20–39</td><td>Kinder</td><td><code>sudo wg-add-client tablet-ben split 20</code></td></tr>
+        <tr><td>10.8.0.40–59</td><td>Großeltern</td><td><code>sudo wg-add-client handy-oma voll 40</code></td></tr>
+      </tbody>
+    </table>
+
+    <p>Welcher Name welche Adresse hat, zeigt die Server-Konfiguration:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – Übersicht Name → Adresse</div>
+      <pre class="code">sudo awk '/^# /{n=$2} /^AllowedIPs/{print n, $3}' /etc/wireguard/wg0.conf</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel)</div>
+      <pre class="code no-copy">handy-anna 10.8.0.2/32
+laptop 10.8.0.3/32
+tablet-ben 10.8.0.20/32
+handy-oma 10.8.0.40/32</pre>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Die Bereiche sind nur eine Konvention. Das Skript prüft nicht, ob eine Person ihren Bereich überläuft, es nimmt die erste freie Adresse ab dem Startwert.</span>
+    </div>
+  </div>
+
+  <!-- Step 14 -->
+  <div id="family-tunnel" class="step">
+    <div class="step-header">
+      <div class="step-num">14</div>
+      <div class="step-title">Split oder Full Tunnel, DNS und Filter</div>
+    </div>
+
+    <p>Die Technik dahinter steht in Schritt 8. Für die Familie zählt vor allem, wofür das Gerät den Tunnel braucht:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Modus</th><th>Passt für</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>split</td><td>Fotos aufs NAS, Smart Home, Drucker, Pi-hole zu Hause. Surfen geht direkt, der Upload des Heimanschlusses bleibt frei. Guter Standard für Handys, die meist im Mobilfunk sind</td></tr>
+        <tr><td>voll</td><td>Hotel-, Café- und Bahn-WLAN, Urlaub im Ausland, Laptops. Der ganze Verkehr läuft über den Heimanschluss, die Geschwindigkeit hängt dann an dessen Upload</td></tr>
+      </tbody>
+    </table>
+
+    <p><strong>Werbefilter für unterwegs.</strong> Steht im Skript <code>DNS=</code> auf der Adresse des Pi-hole (oder eines anderen DNS-Filters im Heimnetz), filtert er auch unterwegs. Das gilt in beiden Modi, weil die DNS-Adresse im Heimnetz liegt und damit immer durch den Tunnel geht. Beim Split Tunnel hat das eine Kehrseite. Ist der Heimanschluss gestört, löst das Handy gar keine Namen mehr auf, obwohl das Internet direkt erreichbar wäre. In dem Fall den Tunnel ausschalten.</p>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Mit dem NAT aus Schritt 5 sieht der Pi-hole alle VPN-Anfragen von der LAN-Adresse des WireGuard-Servers. Wer im Pi-hole-Log sehen will, welches Gerät gefragt hat, nimmt statt NAT die statische Route (Tipp in Schritt 5). Dann muss im Pi-hole „Permit all origins“ an sein, siehe Troubleshooting.</span>
+    </div>
+
+    <p>Die Android-App kann den Tunnel zusätzlich auf einzelne Apps beschränken oder Apps ausnehmen: Tunnel bearbeiten → <strong>Alle Anwendungen</strong> (englisch „All applications“) → Ausschließen oder Einschließen. Banking-Apps, die VPN-Verbindungen ablehnen, lassen sich so am Tunnel vorbei schicken. Die Apps für iOS, macOS und Windows kennen das nicht.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Ein DNS-Filter ist kein Kinderschutz. Wer den Tunnel ausschaltet, im Browser „Sicheres DNS“ (DNS over HTTPS) nutzt oder unter Android „Privates DNS“ einstellt, umgeht den Pi-hole. Für echte Jugendschutz-Regeln braucht es die Werkzeuge der Plattform (Google Family Link, Bildschirmzeit unter iOS) oder einen Filter, der nicht am DNS hängt.</span>
+    </div>
+  </div>
+
+  <!-- Step 15 -->
+  <div id="family-apps" class="step">
+    <div class="step-header">
+      <div class="step-num">15</div>
+      <div class="step-title">App einrichten und QR-Code übergeben</div>
+    </div>
+
+    <p>Die offizielle App heißt überall „WireGuard“ und kommt vom WireGuard-Projekt, Links unter <a href="https://www.wireguard.com/install/" target="_blank" rel="noopener">wireguard.com/install</a>. Andere Apps mit ähnlichem Namen sind meist Angebote von VPN-Anbietern.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Gerät</th><th>Bezugsquelle</th><th>Import</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>iPhone, iPad</td><td>App Store</td><td><strong>+</strong> → „Create from QR code“</td></tr>
+        <tr><td>Android</td><td>Play Store oder F-Droid</td><td><strong>+</strong> → „Scan from QR code“</td></tr>
+        <tr><td>macOS</td><td>Mac App Store</td><td>„Import tunnel(s) from file“, <code>.conf</code>-Datei</td></tr>
+        <tr><td>Windows</td><td>wireguard.com/install</td><td>„Import tunnel(s) from file“, <code>.conf</code>-Datei</td></tr>
+        <tr><td>Linux</td><td>Paketquelle</td><td>Schritt 10</td></tr>
+      </tbody>
+    </table>
+
+    <p>Am Rechner gibt es nichts zu scannen. Dort wird die Datei aus <code>/etc/wireguard/clients/</code> übertragen, am besten per USB-Stick, und nach dem Import vom Stick gelöscht.</p>
+
+    <p><strong>Den QR-Code sicher übergeben.</strong> Er enthält den privaten Schlüssel des Geräts (Schritt 9). Die sichere Reihenfolge:</p>
+
+    <ol>
+      <li>Das Gerät liegt neben dem Server-Terminal oder neben dem Laptop, auf dem der Code angezeigt wird.</li>
+      <li>Code scannen, Tunnel benennen (z. B. „Zuhause“), einschalten.</li>
+      <li>Im Mobilfunk testen: WLAN aus, eine Seite im Heimnetz öffnen, etwa die des NAS.</li>
+      <li>Terminal mit <code>clear</code> leeren, ein erzeugtes PNG löschen: <code>sudo rm /tmp/handy-anna.png</code>.</li>
+    </ol>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Den QR-Code nicht als Bild per Messenger oder Mail schicken, auch nicht an die Großeltern. Das Bild bleibt in Chat-Verläufen, Cloud-Backups und der Galerie liegen. Wohnt jemand weit weg, das Gerät beim nächsten Besuch einrichten oder die Datei im verschlüsselten Archiv übergeben und das Passwort am Telefon durchsagen. Wurde ein Code doch verschickt, Peer entfernen (Schritt 12) und neu anlegen.</span>
+    </div>
+  </div>
+
+  <!-- Step 16 -->
+  <div id="family-auto" class="step">
+    <div class="step-header">
+      <div class="step-num">16</div>
+      <div class="step-title">Automatisch verbinden</div>
+    </div>
+
+    <p>Wer den Tunnel jedes Mal von Hand einschalten muss, vergisst es. Die Plattformen lösen das unterschiedlich:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Gerät</th><th>Einstellung und Wirkung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>iOS, macOS</td><td>In der WireGuard-App Tunnel bearbeiten → Abschnitt <strong>On-Demand Activation</strong>: „Cellular“ und „Wi-Fi“ einschalten, bei Wi-Fi „Except these SSIDs“ wählen und das Heim-WLAN eintragen. Dann läuft der Tunnel überall außer zu Hause</td></tr>
+        <tr><td>Android</td><td>Die offizielle App hat keine Regeln pro WLAN. Android selbst bietet unter Einstellungen → Netzwerk &amp; Internet → VPN → Zahnrad bei WireGuard „Durchgehend aktives VPN“. Optional „Verbindungen ohne VPN blockieren“: Dann gibt es ohne Tunnel gar kein Internet, auch nicht im Heim-WLAN</td></tr>
+        <tr><td>Windows</td><td>Kein automatisches Einschalten nach Netz. Bei Full Tunnel bietet der Editor „Block untunneled traffic (kill-switch)“, das sperrt allerdings auch Drucker und NAS im lokalen Netz</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>Wer unter Android Regeln wie unter iOS möchte („im Heim-WLAN aus, sonst an“), findet sie in der quelloffenen App <a href="https://wgtunnel.com/" target="_blank" rel="noopener">WG Tunnel</a> (F-Droid, Play Store). Sie liest dieselben Konfigurationen und QR-Codes, ist aber kein Teil des WireGuard-Projekts. Für Regeln nach WLAN-Name braucht sie die Standortberechtigung.</span>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>„Durchgehend aktives VPN“ läuft auch im Heim-WLAN. Viele Router können kein NAT-Loopback, dann kommt der Tunnel zu Hause nicht zustande (Troubleshooting, letzte Zeile). Mit „Verbindungen ohne VPN blockieren“ hat das Handy zu Hause dann gar kein Internet. Deshalb vorher im Heim-WLAN den Tunnel einschalten und eine Webseite öffnen. Lädt sie nicht, auf Android WG Tunnel nehmen oder den Tunnel von Hand schalten.</span>
+    </div>
+  </div>
+
+  <!-- Step 17 -->
+  <div id="family-battery" class="step">
+    <div class="step-header">
+      <div class="step-num">17</div>
+      <div class="step-title">Akku und Keepalive</div>
+    </div>
+
+    <p>WireGuard schickt nur dann Pakete, wenn das Gerät etwas senden will. Ein eingeschalteter Tunnel ohne Verkehr kostet praktisch keinen Akku. Was Akku kostet, ist <code>PersistentKeepalive = 25</code>, das das Skript in jede Client-Konfiguration schreibt. Damit schickt das Handy alle 25 Sekunden ein Paket, auch wenn es schläft.</p>
+
+    <p>Gebraucht wird das nur, wenn das Heimnetz von sich aus ein Gerät unterwegs erreichen soll. Für das übliche „Handy greift auf NAS zu“ geht es auch ohne, weil der Client die Verbindung immer selbst aufbaut. Die WireGuard-Projektseite rät, das Keepalive nur einzuschalten, wenn man es braucht.</p>
+
+    <ul>
+      <li>Für Familienhandys im Skript die Zeile <code>PersistentKeepalive = 25</code> aus der Client-Vorlage löschen, bevor die Peers angelegt werden.</li>
+      <li>Bei schon eingerichteten Geräten in der App den Tunnel bearbeiten und das Feld „Persistent Keepalive“ leeren.</li>
+      <li>Hängt ein Tunnel nach längerer Pause und erholt sich erst beim nächsten Aufruf, das Keepalive für dieses Gerät wieder setzen.</li>
+    </ul>
+  </div>
+
+  <!-- Step 18 -->
+  <div id="family-lost" class="step">
+    <div class="step-header">
+      <div class="step-num">18</div>
+      <div class="step-title">Gerät verloren oder ersetzt</div>
+    </div>
+
+    <p>Ein verlorenes oder verkauftes Handy hat einen gültigen Schlüssel zum Heimnetz. Deshalb gleich den Peer entfernen, wie in Schritt 12 beschrieben, und für das neue Gerät einen neuen Peer anlegen. Eine alte Konfiguration auf ein neues Handy zu übertragen, spart keine Zeit, denn neu anlegen und scannen dauert eine Minute.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – Ersatzgerät für Anna</div>
+      <pre class="code"><span class="cmt"># Altes Gerät sperren (Befehle aus Schritt 12 mit NAME=handy-anna)</span>
+<span class="cmt"># Neues Gerät anlegen, eigener Name, damit die Peers unterscheidbar bleiben</span>
+sudo wg-add-client handy-anna2 split 2</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>Einmal im Jahr <code>sudo wg show</code> durchsehen. Peers, deren <code>latest handshake</code> Monate zurückliegt oder ganz fehlt, gehören meist zu Geräten, die niemand mehr nutzt. Die kommen weg.</span>
+    </div>
+  </div>
+
+  <!-- Checkliste -->
+  <div id="checkliste" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#22c55e,#06b6d4)">✓</div>
+      <div class="step-title">Checkliste zum Ausdrucken</div>
+    </div>
+
+    <p>Für Familienmitglieder, die das VPN nutzen, aber nicht verwalten. Der Knopf druckt nur diesen Kasten.</p>
+
+    <div class="print-card">
+      <div class="print-card-title">VPN nach Hause, kurz erklärt</div>
+      <ul class="checklist">
+        <li>Die App heißt <strong>WireGuard</strong>. Andere VPN-Apps nicht installieren.</li>
+        <li>Der Tunnel heißt <strong>„Zuhause“</strong>. Schalter an = verbunden.</li>
+        <li>Im fremden WLAN (Hotel, Café, Zug) den Tunnel <strong>immer</strong> einschalten.</li>
+        <li>Zu Hause im WLAN darf er aus sein.</li>
+        <li>Lädt keine Seite mehr, den Tunnel aus- und wieder einschalten. Hilft das nicht, den Tunnel ausschalten und Bescheid geben.</li>
+        <li>Den QR-Code oder die Datei <strong>nie</strong> weitergeben, fotografieren oder verschicken.</li>
+        <li>Ist das Handy verloren, verkauft oder getauscht, <strong>sofort Bescheid geben</strong>. Dann wird der Zugang gesperrt.</li>
+        <li>Neues Handy: nicht selbst übertragen, neu einrichten lassen.</li>
+      </ul>
+      <div class="print-card-foot">Ansprechpartner: ______________________ &nbsp; Telefon: ______________________</div>
+    </div>
+
+    <button class="ctrl-btn" id="printChecklist" type="button">Checkliste drucken</button>
+  </div>
+
   <div class="section-title">Referenz</div>
 
   <!-- Troubleshooting -->
@@ -913,6 +1169,12 @@ sudo rm /etc/wireguard/clients/${NAME}.conf</pre>
     document.body.classList.toggle('light');
     localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
   });
+
+  document.getElementById('printChecklist').addEventListener('click', () => {
+    document.body.classList.add('print-checklist');
+    window.print();
+  });
+  window.addEventListener('afterprint', () => document.body.classList.remove('print-checklist'));
 
   document.querySelectorAll('.copy-btn').forEach(btn => {
     btn.addEventListener('click', () => {

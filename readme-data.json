@@ -408,19 +408,19 @@
     "name": "dotnet-container",
     "description": "Best practices dotnet core container",
     "url": "https://github.com/wlanboy/dotnet-container",
-    "pushed_at": "2026-11-29T18:34:49Z",
+    "pushed_at": "2026-12-19T10:28:21Z",
     "default_branch": "main",
     "readmes": [
+      {
+        "path": "dotnetrest-chart/dotnetrest-chart.md",
+        "title": "Helm-Chart: dotnetrest",
+        "description": "Helm-Chart für das Deployment von dotnetrest in Kubernetes. Ingress wahlweise über Istio (Standard), Traefik oder gar nicht, gesteuert über ingress.controller.",
+        "type": "text"
+      },
       {
         "path": "dotnetrest/dotnetrest.md",
         "title": "Das Projekt dotnetrest",
         "description": "Diese Seite beschreibt die Todo-REST-API in dotnetrest/, also den Aufbau von Program.cs mit Minimal APIs, die AOT-Schalter in dotnetrest.csproj, die Endpunkte, die Konfiguration sowie Logging und Health-Checks. Am Ende steht, was das Testprojekt dotnetrest.Tests/ prüft.",
-        "type": "text"
-      },
-      {
-        "path": "k8s/kubernetes-deployment.md",
-        "title": "Kubernetes-Deployment für dotnetrest (Istio-ready)",
-        "description": "Schritt-für-Schritt-Anleitung, um dotnetrest in einem Namespace mit Istio-Sidecar-Injection und STRICT-mTLS auszurollen.",
         "type": "text"
       },
       {
@@ -930,7 +930,7 @@
     "name": "Java-within-kubernetes",
     "description": "Optimiertes Deployment einer JVM in Kubernetes",
     "url": "https://github.com/wlanboy/Java-within-kubernetes",
-    "pushed_at": "2026-11-29T18:43:57Z",
+    "pushed_at": "2026-12-19T10:43:43Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1333,22 +1333,22 @@
   },
   {
     "name": "md",
-    "description": null,
+    "description": "GitHub-Pages-Testseite für A- und CAA-Record mit zwei 3D-Neon-Spielen",
     "url": "https://github.com/wlanboy/md",
-    "pushed_at": "2026-11-28T08:15:39Z",
+    "pushed_at": "2026-12-19T09:32:09Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
         "title": "md",
-        "description": "github page for using A record and CAA record. The repository is a minimal GitHub Pages site for trying out this DNS setup. The page itself is only a placeholder, index.html contains a single dot.",
+        "description": "GitHub-Pages-Seite zum Testen eines A-Records und eines CAA-Records. Die Seite enthält zwei kleine 3D-Spiele im Neon-Grid-Stil.",
         "type": "readme"
       }
     ]
   },
   {
     "name": "me",
-    "description": null,
+    "description": "GitHub-Pages-Kontaktseite für einen CNAME-Record (Bulma)",
     "url": "https://github.com/wlanboy/me",
     "pushed_at": "2026-11-28T08:15:41Z",
     "default_branch": "main",
@@ -1380,7 +1380,7 @@
     "name": "mirrorapi",
     "description": "python based microservice to forward the requst as response. ",
     "url": "https://github.com/wlanboy/mirrorapi",
-    "pushed_at": "2026-11-29T18:23:52Z",
+    "pushed_at": "2026-12-19T09:55:07Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1869,7 +1869,7 @@
     "name": "spring-metric-bomb",
     "description": "Spring based matric generator",
     "url": "https://github.com/wlanboy/spring-metric-bomb",
-    "pushed_at": "2026-12-01T17:22:18Z",
+    "pushed_at": "2026-12-19T12:07:20Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1944,7 +1944,7 @@
     "name": "uhren",
     "description": "Statische Website meiner Uhrensammlung",
     "url": "https://github.com/wlanboy/uhren",
-    "pushed_at": "2026-11-27T08:21:51Z",
+    "pushed_at": "2026-12-19T11:52:17Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1959,7 +1959,7 @@
     "name": "valkey-compose",
     "description": "Valkey Compose",
     "url": "https://github.com/wlanboy/valkey-compose",
-    "pushed_at": "2026-12-15T19:15:40Z",
+    "pushed_at": "2026-12-18T18:02:59Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2022,7 +2022,7 @@
     "name": "vram-model-calculator",
     "description": "Python based calculator for total vram usage of you gguf models",
     "url": "https://github.com/wlanboy/vram-model-calculator",
-    "pushed_at": "2026-12-13T16:33:31Z",
+    "pushed_at": "2026-12-19T14:13:51Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2064,7 +2064,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-17T17:45:58Z",
+    "pushed_at": "2026-12-19T09:15:45Z",
     "default_branch": "main",
     "readmes": [
       {

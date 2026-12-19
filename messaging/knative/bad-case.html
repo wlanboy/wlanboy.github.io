@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Knative Bad Cases: typische Fehlerbilder in Serving und Eventing</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="bad-case.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">Knative</span>
+  <a href="index.html">← Konzepte</a>
+  <a href="#skalierung">Skalierung</a>
+  <a href="#rollout">Rollout und Timeouts</a>
+  <a href="#netzwerk">Netzwerk</a>
+  <a href="#eventing">Eventing</a>
+  <a href="#uebersicht">Übersicht</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">Knative · Fehlerbilder · Stand: Dezember 2026</div>
+  <h1>Knative Bad Cases</h1>
+  <p>Diese Seite sammelt Fehler, die in der Knative-Dokumentation oder in GitHub-Issues von Knative beschrieben
+     sind. Jede Karte nennt Symptom, Ursache, wie man den Fall erkennt, eine Lösung und die Quelle. Die
+     Default-Werte stammen aus den ConfigMaps im Repository <code>knative/serving</code> und aus knative.dev.</p>
+</div>
+
+<main>
+
+<div class="filter-bar" role="toolbar" aria-label="Kategorie filtern">
+  <button class="active" data-filter="alle">Alle</button>
+  <button data-filter="skalierung">Skalierung</button>
+  <button data-filter="rollout">Rollout und Timeouts</button>
+  <button data-filter="netzwerk">Netzwerk</button>
+  <button data-filter="eventing">Eventing</button>
+</div>
+
+<!-- ═══════════════════ 1. SKALIERUNG ═══════════════════ -->
+<section id="skalierung" data-cat="skalierung">
+  <h2><span class="num">1</span> Skalierung</h2>
+
+  <div class="card ap-card" id="bc-coldstart">
+    <div class="ap-head"><h3>Cold Start dauert länger als der Client wartet</h3><span class="badge b-risk">Serving</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Nach einer ruhigen Phase scheitert die erste Welle von Anfragen mit 504 oder einem Verbindungsabbruch. Spätere Anfragen laufen normal.</dd>
+      <dt class="why">Ursache</dt><dd>Mit dem KPA steht <code>enable-scale-to-zero</code> auf <code>true</code>, und <code>min-scale</code> ist <code>0</code>. Kommt eine Anfrage bei null Pods an, hält der Activator sie fest, bis ein Pod bereit ist. In dieser Zeit muss Kubernetes den Pod einplanen, das Image ziehen und die Anwendung starten. Läuft der Client- oder Load-Balancer-Timeout vorher ab, bricht die Anfrage ab. Laut Maintainer in Issue #15352 zählt der Kaltstart in <code>responseStartTimeoutSeconds</code> hinein. Der Activator bricht also selbst ab, wenn Start und erste Antwort zusammen zu lange dauern.</dd>
+      <dt class="see">Erkennen</dt><dd>Die Fehler treten nur nach Leerlauf auf. <code>kubectl get pods</code> zeigt in dem Moment einen frisch startenden Pod, die Activator-Logs zeigen die gepufferten Anfragen.</dd>
+      <dt class="fix">Lösung</dt><dd>Für Dienste mit Nutzern <code>autoscaling.knative.dev/min-scale: "1"</code> setzen. Wer Scale-to-Zero behalten will, hält mit <code>scale-to-zero-pod-retention-period</code> oder <code>autoscaling.knative.dev/scale-down-delay</code> den letzten Pod länger am Leben. <code>initial-scale</code> hilft dabei nicht, es gilt nur beim Anlegen einer Revision. Kleinere Images und eine kurze Startzeit verkürzen den Kaltstart selbst.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/autoscaling/scale-to-zero/">knative.dev: Scale to zero</a>, <a href="https://knative.dev/docs/serving/autoscaling/scale-bounds/">knative.dev: Scale bounds</a>, <a href="https://github.com/knative/serving/issues/15352">knative/serving#15352</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-activator">
+    <div class="ap-head"><h3>Activator wird zum Engpass</h3><span class="badge b-risk">Serving</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Die Pods der Anwendung sind hochskaliert und bereit, trotzdem steigt die Latenz oder Anfragen bleiben hängen. Bei Latenz zwischen den Nodes scheitert der Start aus null ganz.</dd>
+      <dt class="why">Ursache</dt><dd><code>target-burst-capacity</code> steht per Default auf <code>211</code>. Solange die freie Kapazität aller bereiten Pods unter diesem Wert liegt, bleibt der Activator im Pfad und leitet jede Anfrage weiter. Bei kleinen Diensten ist das fast immer der Fall. Ein Activator-Pod ist auf <code>activator-capacity</code> = 100 gleichzeitige Anfragen ausgelegt, und sein Speicherbedarf wächst mit Payload-Größe und Latenz zum Backend. In Issue #14202 blieben Anfragen ab 70 ms Latenz zwischen den Nodes im Activator stecken, obwohl der Pod lief. In Issue #15010 wechselte der Service nie vom Proxy- in den Serve-Modus.</dd>
+      <dt class="see">Erkennen</dt><dd>Die ServerlessService-Ressource (<code>kubectl get sks</code>) steht dauerhaft auf <code>Proxy</code>. CPU und Speicher der Activator-Pods steigen mit dem Traffic.</dd>
+      <dt class="fix">Lösung</dt><dd>Mit <code>autoscaling.knative.dev/target-burst-capacity: "0"</code> ist der Activator nur beim Start aus null im Pfad. Dann fehlt allerdings sein Puffer bei Lastspitzen. Bleibt der Activator im Pfad, braucht er genug Replikas. Das Activator-HPA skaliert nur nach CPU, Issue #13843 schlägt deshalb vor, auch nach Speicher zu skalieren.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/load-balancing/">knative.dev: Load balancing</a>, <a href="https://github.com/knative/serving/issues/14202">#14202</a>, <a href="https://github.com/knative/serving/issues/15010">#15010</a>, <a href="https://github.com/knative/serving/issues/13843">#13843</a>, <a href="https://github.com/knative/serving/issues/16678">#16678</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-concurrency">
+    <div class="ap-head"><h3>containerConcurrency passt nicht zur Anwendung</h3><span class="badge b-risk">Serving</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Variante A: Eine Anwendung, die nur eine Anfrage gleichzeitig bearbeiten kann, hat lange Antwortzeiten, obwohl Knative kaum skaliert. Variante B: Ein Dienst mit kleinem harten Limit startet ständig neue Pods und hat viele Kaltstarts.</dd>
+      <dt class="why">Ursache</dt><dd>Das weiche Ziel <code>autoscaling.knative.dev/target</code> ist per Default 100 gleichzeitige Anfragen pro Pod, davon 70 % (<code>target-utilization-percentage</code>). Das harte Limit <code>containerConcurrency</code> ist per Default <code>0</code>, also unbegrenzt. Bei A schickt Knative bis zu 70 Anfragen an einen Pod, der sie nacheinander abarbeitet. Bei B gilt, was die Doku ausdrücklich warnt. Ein niedriges hartes Limit kann Durchsatz und Latenz verschlechtern und zusätzliche Kaltstarts auslösen.</dd>
+      <dt class="see">Erkennen</dt><dd>Bei A ist die Latenz hoch, die CPU-Last pro Pod aber niedrig und die Pod-Zahl klein. Bei B schwankt die Pod-Zahl stark, und queue-proxy puffert Anfragen.</dd>
+      <dt class="fix">Lösung</dt><dd>Das Ziel an die echte Parallelität der Anwendung anpassen, etwa per Lasttest. Ein hartes Limit nur setzen, wenn die Anwendung es wirklich braucht, zum Beispiel <code>containerConcurrency: 1</code> für einen Prozess ohne Threads. Mit <code>containerConcurrency: 10</code> und 70 % legt Knative ab durchschnittlich 7 gleichzeitigen Anfragen einen neuen Pod an.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/autoscaling/concurrency/">knative.dev: Configuring concurrency</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-panic">
+    <div class="ap-head"><h3>Pod-Zahl schwankt durch den Panic-Modus</h3><span class="badge b-risk">Serving</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Bei Lastspitzen springt die Pod-Zahl hoch und kurz danach fast auf null zurück. Pods gehen in großer Zahl in <code>Terminating</code>, die Latenz steigt in Wellen.</dd>
+      <dt class="why">Ursache</dt><dd>Das stabile Fenster ist 60 s lang, das Panic-Fenster 10 % davon, also 6 s. Übersteigt der Bedarf im Panic-Fenster 200 % der vorhandenen Kapazität, skaliert der Autoscaler im Panic-Modus nach oben. Endet der Panic-Modus, rechnet er wieder mit dem 60-s-Mittel und kann stark abbauen. In Issue #9121 ging ein Test von 204 Pods in 17 Sekunden auf einen Pod zurück. <code>max-scale-down-rate</code> ist 2, die Zahl kann sich also pro Schritt halbieren.</dd>
+      <dt class="see">Erkennen</dt><dd>In den Autoscaler-Logs wechseln Einträge zum Eintritt in den Panic-Modus und zum Verlassen schnell ab. Die Pod-Zahl hat im Dashboard die Form eines Sägezahns.</dd>
+      <dt class="fix">Lösung</dt><dd><code>autoscaling.knative.dev/scale-down-delay</code> hält Kapazität nach einer Spitze für eine feste Zeit. <code>min-scale</code> setzt eine Untergrenze. <code>panic-threshold-percentage</code> und <code>panic-window-percentage</code> lassen sich pro Revision ändern, Werte dafür nennt die Doku nicht, sie müssen aus Lasttests kommen.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/autoscaling/kpa-specific/">knative.dev: KPA-specific settings</a>, <a href="https://github.com/knative/serving/issues/9121">#9121</a>, <a href="https://github.com/knative/serving/issues/3153">#3153</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-queueproxy">
+    <div class="ap-head"><h3>queue-proxy hat zu wenig Ressourcen</h3><span class="badge b-risk">Serving</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Die Tail-Latenz (p95, p99) ist hoch, obwohl die Anwendung schnell antwortet. Pods starten sehr langsam, wenn zusätzlich ein Envoy-Sidecar läuft. In Namespaces mit ResourceQuota lässt sich der Service gar nicht ausrollen.</dd>
+      <dt class="why">Ursache</dt><dd>Jeder Pod bekommt den Sidecar <code>queue-proxy</code>. Sein CPU-Request ist per Default 25m. Limits für CPU (1000m) und Speicher (400Mi Request, 800Mi Limit) setzt Knative nur, wenn <code>queueproxy.resource-defaults</code> auf <code>Enabled</code> steht. In Issue #10959 brauchte queue-proxy mit Envoy 80 s zum Start, erst ein CPU-Limit von einem Kern half. In KServe #844 drosselte das CPU-Limit den queue-proxy und verschlechterte die Tail-Latenz.</dd>
+      <dt class="see">Erkennen</dt><dd>Die Container-Metriken zeigen CPU-Throttling für <code>queue-proxy</code>, nicht für den Anwendungscontainer.</dd>
+      <dt class="fix">Lösung</dt><dd>Requests und Limits global in <code>config-deployment</code> setzen (<code>queue-sidecar-cpu-request</code> und folgende) oder pro Service mit den Annotationen <code>queue.sidecar.serving.knative.dev/cpu-resource-request</code> usw. Bei großen Payloads reichen größere Limits für queue-proxy allein nicht, laut Discussion #14473 brauchen dann auch Activator und Ingress-Gateway mehr Ressourcen.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://github.com/knative/serving/blob/main/config/core/configmaps/deployment.yaml">config-deployment</a>, <a href="https://github.com/knative/serving/issues/10959">#10959</a>, <a href="https://github.com/knative/serving/issues/4134">#4134</a>, <a href="https://github.com/kserve/kserve/issues/844">kserve#844</a>, <a href="https://github.com/knative/serving/discussions/14473">Discussion #14473</a></dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ═══════════════════ 2. ROLLOUT UND TIMEOUTS ═══════════════════ -->
+<section id="rollout" data-cat="rollout">
+  <h2><span class="num">2</span> Rollout und Timeouts</h2>
+
+  <div class="card ap-card" id="bc-notready">
+    <div class="ap-head"><h3>Neue Revision wird nie Ready</h3><span class="badge b-risk">Serving</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd><code>kubectl apply</code> meldet Erfolg, die Fehlerraten sind normal, aber die Änderung kommt nie bei den Nutzern an.</dd>
+      <dt class="why">Ursache</dt><dd>Die Route schickt Traffic mit <code>latestRevision: true</code> an <code>latestReadyRevisionName</code>, also an die neueste Revision mit <code>Ready=True</code>. Scheitern Readiness- oder Startup-Probe der neuen Revision, bleibt der Traffic auf der alten. Knative wartet <code>progress-deadline</code> (Default 600 s) und markiert die Revision dann als fehlgeschlagen.</dd>
+      <dt class="see">Erkennen</dt><dd><code>kubectl get ksvc</code> zeigt <code>LATESTCREATED</code> und <code>LATESTREADY</code> mit verschiedenen Namen. <code>kubectl get revision</code> zeigt die neue Revision mit <code>READY False</code> und dem Grund.</dd>
+      <dt class="fix">Lösung</dt><dd>Im Deployment-Prozess auf <code>Ready</code> der neuen Revision warten, etwa mit <code>kn service update --wait</code> oder <code>kubectl wait</code>, und den Abgleich der beiden Namen überwachen. Für langsam startende Anwendungen eine Startup-Probe und eine passende <code>progress-deadline</code> setzen.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/reference/serving-api/">knative.dev: Serving API (ConfigurationStatusFields)</a>, <a href="https://github.com/knative/serving/blob/main/config/core/configmaps/deployment.yaml">config-deployment</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-revisions">
+    <div class="ap-head"><h3>Alte Revisionen stapeln sich</h3><span class="badge b-risk">Serving</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd><code>kubectl get revisions</code> listet Hunderte Einträge pro Service. etcd und der Controller haben mehr zu tun, Deployments und ReplicaSets bleiben liegen.</dd>
+      <dt class="why">Ursache</dt><dd>Jede Änderung am Template des Service legt eine neue Revision an, auch eine neue Umgebungsvariable oder ein neues Label im Template. <code>config-gc</code> hält per Default mindestens 20 inaktive Revisionen und höchstens 1000. Eine Revision ist erst 48 h nach dem Anlegen und 15 h nach der letzten Nutzung ein Kandidat zum Löschen. In Issue #12422 löschte der GC gar nichts, weil <code>max-non-active-revisions</code> nicht gesetzt war.</dd>
+      <dt class="see">Erkennen</dt><dd><code>kubectl get revisions -A | wc -l</code> im Vergleich zur Zahl der Services.</dd>
+      <dt class="fix">Lösung</dt><dd>In <code>config-gc</code> (beim Operator unter <code>spec.config.gc</code>) <code>max-non-active-revisions</code> ausdrücklich setzen, zum Beispiel auf 10. Revisionen, die bleiben sollen, bekommen das Label <code>serving.knative.dev/no-gc: "true"</code>. Der GC räumt nicht sofort auf.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/revisions/revision-admin-config-options/">knative.dev: Revision garbage collection</a>, <a href="https://github.com/knative/serving/blob/main/config/core/configmaps/gc.yaml">config-gc</a>, <a href="https://github.com/knative/serving/issues/12422">#12422</a>, <a href="https://github.com/knative/serving/issues/13036">#13036</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-timeouts">
+    <div class="ap-head"><h3>Lange Anfragen brechen trotz hohem timeoutSeconds ab</h3><span class="badge b-risk">Serving</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Lang laufende Anfragen enden mit <code>context canceled</code> oder <code>activator request timeout</code>, obwohl <code>timeoutSeconds</code> hoch gesetzt ist. Pods hängen danach in <code>Terminating</code>.</dd>
+      <dt class="why">Ursache</dt><dd>Knative kennt mehrere Timeouts. <code>revision-timeout-seconds</code> (Default 300) gilt für die ganze Anfrage, <code>max-revision-timeout-seconds</code> (Default 600) ist die Obergrenze dafür. <code>revision-response-start-timeout-seconds</code> (Default 300) begrenzt die Zeit bis zum ersten Byte der Antwort, <code>revision-idle-timeout-seconds</code> (Default 0, also unbegrenzt) die Zeit ohne übertragene Bytes. Wer nur <code>timeoutSeconds</code> erhöht, scheitert am Response-Start-Timeout. Wird <code>max-revision-timeout-seconds</code> erhöht, muss auch <code>terminationGracePeriodSeconds</code> des Activators steigen, sonst beendet ein Neustart des Activators laufende Anfragen. Dazu kommen die Timeouts von Ingress-Gateway, Load Balancer und Client und bei Eventing <code>delivery.timeout</code>.</dd>
+      <dt class="see">Erkennen</dt><dd>Der Abbruch passiert immer nach derselben Zeit. Diese Zeit mit den Werten aus <code>config-defaults</code> und dem Ingress vergleichen.</dd>
+      <dt class="fix">Lösung</dt><dd><code>timeoutSeconds</code> und <code>responseStartTimeoutSeconds</code> im Service ausdrücklich setzen und die Kette vom Client bis zum Pod durchgehen. Die Anwendung sollte früh etwas senden, etwa die Header. Für Arbeit, die Minuten oder Stunden dauert, passt ein Job oder ein asynchrones Muster mit Event und Statusabfrage besser als ein offener HTTP-Request.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/configuration/config-defaults/">knative.dev: config-defaults</a>, <a href="https://github.com/knative/serving/issues/15352">#15352</a></dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ═══════════════════ 3. NETZWERK ═══════════════════ -->
+<section id="netzwerk" data-cat="netzwerk">
+  <h2><span class="num">3</span> Netzwerk</h2>
+
+  <div class="card ap-card" id="bc-istio">
+    <div class="ap-head"><h3>Istio mit STRICT mTLS oder AuthorizationPolicy sperrt den Activator aus</h3><span class="badge b-risk">Istio</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Der Service antwortet, solange Pods laufen. Nach Scale-to-Zero oder bei Lastspitzen kommen 403 oder Verbindungsfehler. Probes des Activators laufen in <code>context deadline exceeded</code>.</dd>
+      <dt class="why">Ursache</dt><dd>Anfragen laufen oft über den Activator im Namespace <code>knative-serving</code>. Hat der Activator keinen Sidecar, lehnt der Ziel-Pod mit <code>STRICT</code> die Anfragen ab, mit <code>PERMISSIVE</code> fehlt der Header <code>X-Forwarded-Client-Cert</code>. Eine AuthorizationPolicy sieht als Quelle den Namespace <code>knative-serving</code>, nicht den eigentlichen Aufrufer. In Issue #16249 (Knative 1.20) liefen Probes des Activators im Mesh in den fest eingebauten Timeout von 300 ms.</dd>
+      <dt class="see">Erkennen</dt><dd>Die Fehler treten nur auf, wenn der Activator im Pfad ist. Die Envoy-Logs am Ziel-Pod zeigen <code>RBAC: access denied</code> oder abgelehnte TLS-Verbindungen.</dd>
+      <dt class="fix">Lösung</dt><dd>Sidecar-Injection für <code>knative-serving</code> einschalten und dort PeerAuthentication <code>PERMISSIVE</code> setzen, wie in der Installationsanleitung beschrieben. AuthorizationPolicies müssen Anfragen aus <code>knative-serving</code> erlauben, auch für Probes und Metriken. Mit <code>target-burst-capacity: "0"</code> ist der Activator nur beim Start aus null im Pfad.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/istio-authorization/">knative.dev: Istio authorization</a>, <a href="https://knative.dev/docs/install/installing-istio/">knative.dev: Installing Istio</a>, <a href="https://github.com/knative/serving/issues/8364">#8364</a>, <a href="https://github.com/knative/serving/issues/16249">#16249</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-domain">
+    <div class="ap-head"><h3>Keine Domain konfiguriert</h3><span class="badge b-risk">Ingress</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Der Service ist <code>Ready</code>, die URL lautet aber <code>http://name.namespace.svc.cluster.local</code>, und von außen kommt keine Anfrage an.</dd>
+      <dt class="why">Ursache</dt><dd>Ohne Eintrag in <code>config-domain</code> bekommen Routes die Cluster-Domain <code>svc.cluster.local</code>. Routes mit dieser Endung stellt Knative nicht über den Ingress bereit. Dieselbe Wirkung hat das Label <code>networking.knative.dev/visibility: cluster-local</code>, das manchmal aus einer Vorlage übernommen wird.</dd>
+      <dt class="see">Erkennen</dt><dd><code>kubectl get ksvc</code> zeigt in der Spalte URL die Cluster-Domain.</dd>
+      <dt class="fix">Lösung</dt><dd>In <code>config-domain</code> die eigene Domain eintragen und DNS (Wildcard-Eintrag) auf die Adresse des Ingress zeigen lassen. Knative aktualisiert danach die Hostnamen aller Services. Für einen einzelnen Service mit eigener Domain gibt es <code>DomainMapping</code>.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/using-a-custom-domain/">knative.dev: Custom domain</a>, <a href="https://github.com/knative/serving/blob/main/config/core/configmaps/domain.yaml">config-domain</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-tls">
+    <div class="ap-head"><h3>Automatisches TLS mit der falschen Challenge</h3><span class="badge b-risk">Ingress</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Zertifikate werden nicht ausgestellt, die Certificate-Ressource bleibt auf <code>Ready False</code>, oder HTTP-Anfragen werden nicht auf HTTPS umgeleitet.</dd>
+      <dt class="why">Ursache</dt><dd>Wildcard-Zertifikate pro Namespace (<code>namespace-wildcard-cert-selector</code>) funktionieren nur mit der DNS-01-Challenge. Mit HTTP-01 muss der Hostname jedes Service per DNS auf die IP des Ingress zeigen. Pro-Service-Zertifikate und Wildcard-Zertifikate pro Namespace lassen sich nicht gleichzeitig nutzen. <code>http-protocol</code> steht per Default auf <code>Enabled</code>, Knative liefert also auch über HTTP aus und leitet nicht um.</dd>
+      <dt class="see">Erkennen</dt><dd><code>kubectl describe certificate</code> und die Challenge-Ressourcen von cert-manager zeigen, woran die Ausstellung scheitert.</dd>
+      <dt class="fix">Lösung</dt><dd>Für Wildcard-Zertifikate einen Issuer mit DNS-01 verwenden. Nach Änderungen am Selector den Serving-Controller neu starten. Für die Umleitung <code>http-protocol: Redirected</code> in <code>config-network</code> setzen. Let's-Encrypt-Zertifikate gelten 90 Tage, cert-manager muss sie also verlängern können.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/encryption/external-domain-tls/">knative.dev: External domain TLS</a></dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ═══════════════════ 4. EVENTING ═══════════════════ -->
+<section id="eventing" data-cat="eventing">
+  <h2><span class="num">4</span> Eventing</h2>
+
+  <div class="card ap-card" id="bc-imc">
+    <div class="ap-head"><h3>InMemoryChannel in Produktion</h3><span class="badge b-risk">Eventing</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Producer bekommen HTTP 202, einzelne Events kommen aber nie beim Trigger an. Es gibt keine Fehlermeldung und keinen Eintrag in einer Dead Letter Sink.</dd>
+      <dt class="why">Ursache</dt><dd>Der Default-Broker <code>MTChannelBasedBroker</code> nutzt ohne weitere Konfiguration den InMemoryChannel. Die Doku sagt dazu, er sei „best effort“ und solle nicht in Produktion laufen. Der <code>imc-dispatcher</code> hält Events nur im Speicher. Startet er neu, etwa durch OOMKill, Eviction oder ein Update, sind wartende Events weg. Issue #2666 beschreibt zusätzlich Verluste unter CPU-Last ohne Neustart.</dd>
+      <dt class="see">Erkennen</dt><dd>In <code>config-br-defaults</code> und <code>default-ch-webhook</code> im Namespace <code>knative-eventing</code> steht, welcher Channel und welche Broker-Klasse gelten. Neustarts von <code>imc-dispatcher</code> fallen mit Lücken in den Daten zusammen.</dd>
+      <dt class="fix">Lösung</dt><dd>In Produktion den Kafka-Broker oder einen <code>MTChannelBasedBroker</code> mit KafkaChannel verwenden und die Defaults in <code>config-br-defaults</code> umstellen. Die Defaults wirken nur auf Broker, die danach angelegt werden.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/eventing/channels/channels-crds/">knative.dev: Available channels</a>, <a href="https://github.com/knative/eventing/issues/2597">knative/eventing#2597</a>, <a href="https://github.com/knative/eventing/issues/2666">#2666</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-dls">
+    <div class="ap-head"><h3>Keine Dead Letter Sink</h3><span class="badge b-risk">Eventing</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Ein Subscriber war eine Zeit lang kaputt. Danach fehlen die Events aus diesem Zeitraum, und niemand kann sie nachliefern.</dd>
+      <dt class="why">Ursache</dt><dd>Nach <code>retry + 1</code> gescheiterten Versuchen geht ein Event an die <code>deadLetterSink</code>. Ist keine konfiguriert, gibt es kein Ziel mehr. Laut Doku wird ein Event auch dann verworfen und nur geloggt, wenn die Zustellung an die Dead Letter Sink scheitert. Die Default-ConfigMap <code>config-br-defaults</code> enthält keinen <code>delivery</code>-Block.</dd>
+      <dt class="see">Erkennen</dt><dd><code>kubectl get trigger -o yaml</code> und <code>kubectl get broker -o yaml</code> auf <code>spec.delivery</code> prüfen.</dd>
+      <dt class="fix">Lösung</dt><dd>Auf Broker- oder Trigger-Ebene <code>delivery</code> mit <code>retry</code>, <code>backoffPolicy</code>, <code>backoffDelay</code> und <code>deadLetterSink</code> setzen. Die Dead Letter Sink muss selbst zuverlässig sein, etwa ein Service, der in eine Datenbank oder ein Kafka-Topic schreibt.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/eventing/event-delivery/">knative.dev: Event delivery</a>, <a href="https://knative.dev/docs/eventing/configuration/broker-configuration/">knative.dev: Broker configuration</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-duplicates">
+    <div class="ap-head"><h3>Subscriber verarbeitet Duplikate doppelt</h3><span class="badge b-risk">Eventing</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Ein Kunde bekommt dieselbe Mail zweimal, eine Buchung steht doppelt in der Datenbank.</dd>
+      <dt class="why">Ursache</dt><dd>Der Dispatcher wiederholt die Zustellung bei Netzwerkfehlern, fehlender Antwort und den Statuscodes 5xx, 404, 408, 409 und 429. Hat der Subscriber das Event schon verarbeitet, aber die Antwort geht verloren oder kommt nach <code>delivery.timeout</code>, schickt der Dispatcher es erneut. Mit dem Kafka-Broker liefern Trigger nach einem Neustart unter Umständen ältere Events erneut aus (Issue #3767).</dd>
+      <dt class="see">Erkennen</dt><dd>In den Logs des Subscribers taucht dieselbe Kombination aus <code>ce-source</code> und <code>ce-id</code> mehrfach auf.</dd>
+      <dt class="fix">Lösung</dt><dd>Jeden Subscriber idempotent bauen. Die CloudEvents-Spezifikation verlangt, dass <code>id</code> innerhalb einer <code>source</code> eindeutig ist. Das Paar aus beiden dient als Schlüssel, zum Beispiel in einer Tabelle mit Unique-Constraint, die in derselben Transaktion wie die eigentliche Änderung geschrieben wird. Ein erkanntes Duplikat beantwortet der Subscriber mit 2xx.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://pkg.go.dev/knative.dev/eventing/pkg/kncloudevents">kncloudevents.SelectiveRetry</a>, <a href="https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md">CloudEvents Spec</a>, <a href="https://github.com/knative-extensions/eventing-kafka-broker/issues/3767">eventing-kafka-broker#3767</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-filter">
+    <div class="ap-head"><h3>Trigger-Filter und Reply-Schleifen</h3><span class="badge b-risk">Eventing</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Variante A: Ein Trigger bekommt keine Events, obwohl der Producer sendet. Variante B: Die Event-Rate steigt ohne Grund an, ein Service ruft sich über den Broker immer wieder selbst auf.</dd>
+      <dt class="why">Ursache</dt><dd>Der Filter <code>attributes</code> vergleicht exakt und achtet auf Groß- und Kleinschreibung. Mehrere Bedingungen werden mit UND verknüpft. Auf das Feld <code>data</code> lässt sich nicht filtern. Gibt der Subscriber eines Triggers ein CloudEvent als Antwort zurück, stellt Knative es wieder in den Broker. Passt dieses Event auf denselben Trigger, entsteht eine Schleife. In KServe #1923 übernahm die Antwort alle Attribute des Eingangs-Events und lief deshalb endlos im Kreis.</dd>
+      <dt class="see">Erkennen</dt><dd>Bei A den Typ und die Source des gesendeten Events mit dem Filter vergleichen. Bei B steigen die Zähler von Broker und Trigger, ohne dass Producer mehr senden.</dd>
+      <dt class="fix">Lösung</dt><dd>Filter auf genaue Typen setzen und für abweichende Muster die Dialekte <code>prefix</code>, <code>suffix</code> oder <code>cesql</code> nutzen (Kafka-Broker und <code>MTChannelBasedBroker</code>). Antwort-Events bekommen einen eigenen Typ, auf den der auslösende Trigger nicht filtert. Ein Subscriber, der nichts zurückgeben soll, antwortet ohne CloudEvent-Header.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/eventing/triggers/">knative.dev: Triggers</a>, <a href="https://knative.dev/docs/eventing/transforms/">knative.dev: Event transforms</a>, <a href="https://github.com/knative/eventing/issues/900">knative/eventing#900</a>, <a href="https://github.com/kserve/kserve/issues/1923">kserve#1923</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-retrystorm">
+    <div class="ap-head"><h3>Retries verstärken die Überlast</h3><span class="badge b-risk">Eventing</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Ein überlasteter Subscriber antwortet mit 429 oder 503, und die Last steigt danach weiter, statt zu sinken. Er erholt sich erst, wenn die Producer pausieren.</dd>
+      <dt class="why">Ursache</dt><dd>Der Dispatcher wiederholt 429 und 5xx nach der eigenen Backoff-Regel. Den Header <code>Retry-After</code> beachtet er nur, wenn das Alpha-Feature <code>delivery-retryafter</code> in <code>config-features</code> eingeschaltet ist und <code>retryAfterMax</code> gesetzt ist. Die Doku weist darauf hin, dass nicht jede Channel- oder Source-Implementierung das Feld unterstützt. Ein kurzer oder linearer Backoff schickt die Wiederholungen also mitten in die Überlast.</dd>
+      <dt class="see">Erkennen</dt><dd>Die Zahl eingehender Anfragen am Subscriber liegt deutlich über der Zahl der Events, die Producer senden.</dd>
+      <dt class="fix">Lösung</dt><dd><code>backoffPolicy: exponential</code> mit einem <code>backoffDelay</code> im Sekundenbereich setzen und <code>retry</code> begrenzen. Mit dem Kafka-Broker und <code>delivery.order: ordered</code> (siehe nächste Karte) wartet der Dispatcher pro Partition auf eine Antwort, die Zahl der Partitionen begrenzt dann die Parallelität.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/eventing/features/delivery-retryafter/">knative.dev: DeliverySpec.RetryAfterMax</a>, <a href="https://github.com/knative/eventing/issues/5811">knative/eventing#5811</a>, <a href="https://pkg.go.dev/knative.dev/eventing/pkg/kncloudevents">kncloudevents.SelectiveRetry</a>, <a href="https://github.com/knative/serving/issues/15792">knative/serving#15792</a></dd>
+    </dl>
+  </div>
+
+  <div class="card ap-card" id="bc-kafka">
+    <div class="ap-head"><h3>Kafka-Broker: blockierte Partitionen und hängende Consumer Groups</h3><span class="badge b-risk">Eventing</span></div>
+    <dl class="ap-rows">
+      <dt class="sym">Symptom</dt><dd>Der Lag einzelner Partitionen wächst, während andere leer sind. Nach dem Löschen eines Triggers bleibt seine Consumer Group aktiv. Eine Consumer Group hängt dauerhaft im Rebalancing.</dd>
+      <dt class="why">Ursache</dt><dd>Mit <code>kafka.eventing.knative.dev/delivery.order: ordered</code> wartet der Consumer pro Partition auf eine erfolgreiche Antwort, bevor er das nächste Event zustellt. Ein langsamer Subscriber hält die ganze Partition auf, bis er antwortet oder <code>delivery.timeout</code> greift. Default ist <code>unordered</code>. Die Zahl der Partitionen (<code>default.topic.partitions</code>) legt fest, wie viele Events bei <code>ordered</code> parallel laufen. Der Replikationsfaktor darf nicht größer sein als die Zahl der Kafka-Broker. Issue #4798 beschreibt Consumer Groups, die nach dem Löschen eines Triggers bis zu 600 s weiterlaufen und Offsets halten, Issue #4179 Gruppen, die im Rebalancing festhängen.</dd>
+      <dt class="see">Erkennen</dt><dd><code>kafka-consumer-groups.sh --describe</code> zeigt Lag und aktive Consumer pro Gruppe. Gruppen ohne zugehörigen Trigger sind Reste.</dd>
+      <dt class="fix">Lösung</dt><dd><code>ordered</code> nur nutzen, wenn die Reihenfolge wirklich zählt, und dann <code>delivery.timeout</code> setzen. Partitionen nach der benötigten Parallelität planen. Retention (<code>default.topic.config.retention.ms</code>) so wählen, dass Events einen Ausfall des Subscribers überstehen. Die Eventing-Version aktuell halten, der Fix für #4798 kam mit PR #4799.</dd>
+      <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/eventing/brokers/broker-types/kafka-broker/">knative.dev: Kafka Broker</a>, <a href="https://github.com/knative-extensions/eventing-kafka-broker/issues/4798">eventing-kafka-broker#4798</a>, <a href="https://github.com/knative-extensions/eventing-kafka-broker/pull/4799">PR #4799</a>, <a href="https://github.com/knative-extensions/eventing-kafka-broker/issues/4179">#4179</a></dd>
+    </dl>
+  </div>
+</section>
+
+<!-- ═══════════════════ 5. ÜBERSICHT ═══════════════════ -->
+<section id="uebersicht">
+  <h2><span class="num">5</span> Übersicht</h2>
+
+  <table>
+    <thead><tr><th>Fehlerbild</th><th>Stellschraube</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#bc-coldstart">Cold Start länger als Client-Timeout</a></td><td><code>min-scale</code>, <code>scale-down-delay</code>, kleinere Images</td></tr>
+      <tr><td><a href="#bc-activator">Activator als Engpass</a></td><td><code>target-burst-capacity</code>, Activator-Replikas</td></tr>
+      <tr><td><a href="#bc-concurrency">containerConcurrency passt nicht</a></td><td><code>target</code> per Lasttest, hartes Limit nur bei Bedarf</td></tr>
+      <tr><td><a href="#bc-panic">Panic-Modus schwankt</a></td><td><code>scale-down-delay</code>, <code>min-scale</code>, Panic-Schwellen</td></tr>
+      <tr><td><a href="#bc-queueproxy">queue-proxy zu knapp</a></td><td><code>config-deployment</code>, Sidecar-Annotationen</td></tr>
+      <tr><td><a href="#bc-notready">Revision wird nie Ready</a></td><td>auf <code>Ready</code> warten, Startup-Probe, <code>progress-deadline</code></td></tr>
+      <tr><td><a href="#bc-revisions">Revisionen stapeln sich</a></td><td><code>max-non-active-revisions</code> in <code>config-gc</code></td></tr>
+      <tr><td><a href="#bc-timeouts">Lange Anfragen brechen ab</a></td><td><code>responseStartTimeoutSeconds</code>, Activator-Grace-Period, Ingress</td></tr>
+      <tr><td><a href="#bc-istio">Istio sperrt den Activator aus</a></td><td>Sidecar in <code>knative-serving</code>, <code>PERMISSIVE</code>, AuthorizationPolicy</td></tr>
+      <tr><td><a href="#bc-domain">Keine Domain</a></td><td><code>config-domain</code>, Wildcard-DNS</td></tr>
+      <tr><td><a href="#bc-tls">TLS mit falscher Challenge</a></td><td>DNS-01 für Wildcards, <code>http-protocol: Redirected</code></td></tr>
+      <tr><td><a href="#bc-imc">InMemoryChannel in Produktion</a></td><td>Kafka-Broker oder KafkaChannel</td></tr>
+      <tr><td><a href="#bc-dls">Keine Dead Letter Sink</a></td><td><code>spec.delivery.deadLetterSink</code></td></tr>
+      <tr><td><a href="#bc-duplicates">Duplikate</a></td><td>idempotente Subscriber, Schlüssel aus <code>source</code> und <code>id</code></td></tr>
+      <tr><td><a href="#bc-filter">Filter und Reply-Schleifen</a></td><td>exakte Typen, eigener Typ für Antworten</td></tr>
+      <tr><td><a href="#bc-retrystorm">Retries verstärken Überlast</a></td><td>exponentieller Backoff, begrenzte Retries</td></tr>
+      <tr><td><a href="#bc-kafka">Kafka-Broker blockiert</a></td><td><code>delivery.order</code>, <code>delivery.timeout</code>, Partitionen</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+<script>
+  // Kategorie-Filter: blendet ganze Abschnitte aus, die Übersicht bleibt immer sichtbar
+  (function () {
+    const buttons = document.querySelectorAll('.filter-bar button');
+    const sections = document.querySelectorAll('section[data-cat]');
+    buttons.forEach(b => b.addEventListener('click', () => {
+      const f = b.dataset.filter;
+      buttons.forEach(o => o.classList.toggle('active', o === b));
+      sections.forEach(s => { s.hidden = f !== 'alle' && s.dataset.cat !== f; });
+    }));
+  })();
+</script>
+</body>
+</html>

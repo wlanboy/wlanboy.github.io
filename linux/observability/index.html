@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Observability: Grafana Alloy, LGTM-Stack, Vector und Co.</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">Observability</span>
+  <a href="#stack">LGTM-Stack</a>
+  <a href="#ablösung">Agent &amp; Promtail</a>
+  <a href="#komponenten">Alloy-Komponenten</a>
+  <a href="#engines">Zwei Engines</a>
+  <a href="#beispiele">Konfig-Beispiele</a>
+  <a href="#vergleich">Vector &amp; Co.</a>
+  <a href="#auswahl">Wann was?</a>
+  <a href="#migration">Migration</a>
+  <a href="#betrieb">Betrieb</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">Metriken · Logs · Traces · Profile</div>
+  <h1>Grafana Alloy und der LGTM-Stack<br> im Vergleich mit Vector, Fluent Bit und OTel Collector</h1>
+  <p>Alloy hat Grafana Agent und Promtail abgelöst. Die Seite zeigt, wie Alloy-Pipelines aufgebaut sind,
+     was die neue OTel-Engine ändert und wann Vector, Fluent Bit oder der OpenTelemetry Collector
+     die bessere Wahl sind.</p>
+  <p>Stand: Dezember 2026, Alloy 1.23</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. STACK ═══════════════════ -->
+<section id="stack">
+  <h2><span class="num">1</span> Der LGTM-Stack: wer speichert was?</h2>
+
+  <p>
+    LGTM steht für <strong>Loki, Grafana, Tempo, Mimir</strong>. Jedes Backend speichert genau ein Signal.
+    Grafana fragt alle vier ab und verknüpft sie, zum Beispiel springt man aus einer Log-Zeile mit
+    <code>trace_id</code> direkt in den Trace. Pyroscope ergänzt als fünftes Backend die Profile.
+    Davor sitzt ein Collector, der die Daten einsammelt, umbaut und verschickt. Bei Grafana ist das Alloy.
+  </p>
+
+  <div class="diagram" id="diag-1"></div>
+
+  <div class="grid-3">
+    <div class="card policy">
+      <h3>Mimir (Metriken)</h3>
+      <p>Mimir ist ein horizontal skalierbarer Speicher für Prometheus-Metriken mit Objektspeicher dahinter.
+      Seit Mimir 3.0 ist die <strong>Ingest-Storage-Architektur</strong> stabil und empfohlen. Distributoren
+      schreiben in Kafka (oder ein Kafka-kompatibles System), Ingester lesen daraus. Lese- und Schreibpfad
+      skalieren damit getrennt. Für ein Homelab reicht ein einzelner Prometheus, der Remote Write annimmt.</p>
+    </div>
+    <div class="card data">
+      <h3>Loki (Logs)</h3>
+      <p>Loki indiziert nur Labels, nicht den Log-Text. Das hält den Index klein, verlangt aber wenige,
+      grobe Labels wie <code>namespace</code>, <code>app</code> oder <code>level</code>. Hohe Kardinalität
+      (User-ID, Request-ID als Label) macht Loki langsam. Seit Loki 3 nimmt Loki OTLP direkt unter
+      <code>/otlp</code> an. Aktuell ist die Version 3.7.</p>
+    </div>
+    <div class="card security">
+      <h3>Tempo (Traces)</h3>
+      <p>Tempo speichert Traces im Parquet-Format im Objektspeicher und fragt sie mit TraceQL ab.
+      Tempo 3.0 (Mai 2026) bringt eine Kafka-basierte Architektur und kommt ohne Replikationsfaktor 3 aus.
+      Tempo 3.1 macht vParquet5 zum Standard-Blockformat. Der <code>metrics_generator</code> erzeugt aus
+      Spans RED-Metriken und schreibt sie per Remote Write nach Prometheus oder Mimir.</p>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <span class="callout-icon">ℹ</span>
+    <span>Das Repo <a href="https://github.com/wlanboy/lgtm">wlanboy/lgtm</a> enthält diesen Stack als
+    Docker Compose mit Alloy, Loki, Tempo, Prometheus (statt Mimir), Alertmanager und Grafana. Dazu kommen
+    Kubernetes-Manifeste und ein Helm-Chart, die Alloy als DaemonSet in einen Cluster bringen.
+    Die Konfigurationsbeispiele auf dieser Seite stammen teilweise von dort.</span>
+  </div>
+</section>
+
+<!-- ═══════════════════ 2. ABLÖSUNG ═══════════════════ -->
+<section id="ablösung">
+  <h2><span class="num">2</span> Was Alloy abgelöst hat</h2>
+
+  <p>
+    Grafana hatte über Jahre mehrere eigene Agenten. Alloy fasst sie zusammen und ist gleichzeitig
+    Grafanas Distribution des OpenTelemetry Collectors. Die Konfigurationssprache hieß zur Zeit von
+    Grafana Agent Flow „River“ und heißt heute schlicht Alloy-Syntax.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th>Werkzeug</th><th>Status</th><th>Nachfolger</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="badge b-routing">Grafana Agent</span><br>Static, Flow, Operator</td><td>Seit 1. November 2025 End of Life, keine Security- und Bugfixes mehr</td><td>Alloy (<code>alloy convert --source-format=static</code>)</td></tr>
+      <tr><td><span class="badge b-data">Promtail</span></td><td>Ab 13. Februar 2025 deprecated, seit 2. März 2026 End of Life. Läuft weiter, bekommt aber keine Updates. <code>lambda-promtail</code> ist davon ausgenommen</td><td>Alloy (<code>--source-format=promtail</code>)</td></tr>
+      <tr><td><span class="badge b-security">Beyla</span></td><td>2025 an OpenTelemetry gespendet, dort als <strong>OpenTelemetry eBPF Instrumentation (OBI)</strong> weiterentwickelt. Beyla bleibt als Grafanas Distribution von OBI bestehen</td><td>In Alloy als Komponente <code>beyla.ebpf</code></td></tr>
+      <tr><td><span class="badge b-ingress">Alloy</span></td><td>1.0 erschien im April 2024. Aktuell ist 1.23.0 vom 14. Dezember 2026 mit OpenTelemetry Collector 0.166</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <span class="callout-icon">!</span>
+    <span>Das Helm-Chart für Loki ist umgezogen. Seit dem 16. März 2026 pflegt die Community es im
+    Repo <code>grafana-community/helm-charts</code>. Wer Promtail noch über das alte Grafana-Chart installiert,
+    nutzt damit zwei Teile, die Grafana nicht mehr pflegt.</span>
+  </div>
+</section>
+
+<!-- ═══════════════════ 3. KOMPONENTEN ═══════════════════ -->
+<section id="komponenten">
+  <h2><span class="num">3</span> Alloy-Komponenten: wie eine Pipeline entsteht</h2>
+
+  <div class="card routing">
+    <h3>Blöcke, Argumente und Exporte</h3>
+    <p>
+      Eine Alloy-Konfiguration besteht aus Komponenten der Form <code>typ.name "label" { ... }</code>.
+      Im Block stehen die <strong>Argumente</strong>. Jede Komponente stellt <strong>Exporte</strong> bereit,
+      etwa <code>targets</code> oder <code>receiver</code>. Ein Argument, das auf den Export einer anderen
+      Komponente verweist, verbindet beide. Aus diesen Verweisen baut Alloy einen gerichteten Graphen.
+      Die Reihenfolge in der Datei spielt keine Rolle, und ändert sich ein Export (zum Beispiel weil ein
+      neuer Container startet), wertet Alloy nur die abhängigen Komponenten neu aus.
+    </p>
+  </div>
+
+  <div class="grid-3">
+    <div class="card ingress">
+      <h3>Entdecken</h3>
+      <p><code>discovery.kubernetes</code>, <code>discovery.docker</code>, <code>discovery.file</code>
+      liefern Ziele. <code>discovery.relabel</code> filtert sie und setzt Labels, mit denselben
+      Regeln wie <code>relabel_configs</code> in Prometheus.</p>
+    </div>
+    <div class="card routing">
+      <h3>Einsammeln und umbauen</h3>
+      <p><code>prometheus.scrape</code>, <code>loki.source.*</code>, <code>otelcol.receiver.*</code>
+      holen Daten ab. <code>loki.process</code>, <code>prometheus.relabel</code> und
+      <code>otelcol.processor.*</code> parsen, filtern und ergänzen sie.</p>
+    </div>
+    <div class="card data">
+      <h3>Verschicken</h3>
+      <p><code>prometheus.remote_write</code>, <code>loki.write</code>, <code>otelcol.exporter.*</code> und
+      <code>pyroscope.write</code> schreiben in die Backends. Sie exportieren einen
+      <code>receiver</code> bzw. <code>input</code>, auf den andere per <code>forward_to</code> zeigen.</p>
+    </div>
+  </div>
+
+  <h3>Graph der Compose-Konfiguration aus wlanboy/lgtm</h3>
+  <div class="diagram" id="diag-2"></div>
+
+  <p class="code-label">shared/config.alloy (gekürzt)</p>
+  <pre><code><span class="cm">// Traces: OTLP annehmen, an Tempo weiterreichen</span>
+<span class="kw">otelcol.receiver.otlp</span> <span class="str">"otlp_receiver"</span> {
+  <span class="key">grpc</span> { <span class="key">endpoint</span> = <span class="str">"0.0.0.0:4317"</span> }
+  <span class="key">http</span> { <span class="key">endpoint</span> = <span class="str">"0.0.0.0:4318"</span> }
+  <span class="key">output</span> {
+    <span class="key">traces</span> = [<span class="val">otelcol.exporter.otlp.tempo.input</span>]
+  }
+}
+
+<span class="kw">otelcol.exporter.otlp</span> <span class="str">"tempo"</span> {
+  <span class="key">client</span> {
+    <span class="key">endpoint</span> = <span class="str">"tempo:4317"</span>
+    <span class="key">tls</span> { <span class="key">insecure</span> = <span class="val">true</span> }
+  }
+}
+
+<span class="cm">// Host-Metriken: eingebauter node_exporter, liest die Host-Mounts</span>
+<span class="kw">prometheus.exporter.unix</span> <span class="str">"host"</span> {
+  <span class="key">procfs_path</span> = <span class="str">"/host/proc"</span>
+  <span class="key">sysfs_path</span>  = <span class="str">"/host/sys"</span>
+  <span class="key">rootfs_path</span> = <span class="str">"/host/root"</span>
+}
+
+<span class="kw">prometheus.scrape</span> <span class="str">"host_metrics"</span> {
+  <span class="key">targets</span>    = <span class="val">prometheus.exporter.unix.host.targets</span>
+  <span class="key">forward_to</span> = [<span class="val">prometheus.remote_write.prometheus.receiver</span>]
+}
+
+<span class="kw">prometheus.remote_write</span> <span class="str">"prometheus"</span> {
+  <span class="key">endpoint</span> { <span class="key">url</span> = <span class="str">"http://prometheus:9090/api/v1/write"</span> }
+}
+
+<span class="cm">// Container-Logs über den Docker-Socket an Loki</span>
+<span class="kw">discovery.docker</span> <span class="str">"containers"</span> {
+  <span class="key">host</span> = <span class="str">"unix:///var/run/docker.sock"</span>
+}
+
+<span class="kw">discovery.relabel</span> <span class="str">"docker_logs"</span> {
+  <span class="key">targets</span> = <span class="val">discovery.docker.containers.targets</span>
+  <span class="key">rule</span> {
+    <span class="key">source_labels</span> = [<span class="str">"__meta_docker_container_name"</span>]
+    <span class="key">regex</span>         = <span class="str">"/(.*)"</span>
+    <span class="key">target_label</span>  = <span class="str">"container"</span>
+  }
+}
+
+<span class="kw">loki.source.docker</span> <span class="str">"docker_logs"</span> {
+  <span class="key">host</span>          = <span class="str">"unix:///var/run/docker.sock"</span>
+  <span class="key">targets</span>       = <span class="val">discovery.relabel.docker_logs.output</span>
+  <span class="key">relabel_rules</span> = <span class="val">discovery.relabel.docker_logs.rules</span>
+  <span class="key">forward_to</span>    = [<span class="val">loki.write.loki.receiver</span>]
+}
+
+<span class="kw">loki.write</span> <span class="str">"loki"</span> {
+  <span class="key">endpoint</span> { <span class="key">url</span> = <span class="str">"http://loki:3100/loki/api/v1/push"</span> }
+}</code></pre>
+
+  <div class="grid-2">
+    <div class="card policy">
+      <h3>Module: eigene Komponenten bauen</h3>
+      <p>Mit <code>declare "name" { ... }</code> fasst man mehrere Komponenten zu einer neuen zusammen,
+      mit <code>argument</code>- und <code>export</code>-Blöcken als Schnittstelle. <code>import.file</code>,
+      <code>import.git</code> und <code>import.http</code> laden solche Module aus Dateien, Git-Repos oder
+      per HTTP. So teilen sich viele Hosts eine Pipeline-Definition, und jeder Host setzt nur seine Werte.</p>
+    </div>
+    <div class="card external">
+      <h3>Signale wechseln</h3>
+      <p>Die Familien lassen sich verbinden. <code>otelcol.exporter.prometheus</code> macht aus
+      OTLP-Metriken Prometheus-Samples, <code>otelcol.receiver.prometheus</code> den umgekehrten Weg.
+      Für Logs gibt es <code>otelcol.exporter.loki</code> und <code>otelcol.receiver.loki</code>.
+      Da Loki OTLP inzwischen selbst annimmt, schickt man OTLP-Logs meist direkt per
+      <code>otelcol.exporter.otlphttp</code> an <code>/otlp</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 4. ENGINES ═══════════════════ -->
+<section id="engines">
+  <h2><span class="num">4</span> Neu: zwei Engines in einem Binary</h2>
+
+  <p>
+    Das Alloy-Binary enthält seit Version 1.14 eine zweite Engine. Die <strong>OTel-Engine</strong> ist eine
+    vollständige Distribution des OpenTelemetry Collectors und liest dessen YAML-Konfiguration ohne
+    Übersetzung. Seit Alloy 1.21 (Oktober 2026) ist sie Public Preview. Die bisherige Engine mit
+    Alloy-Syntax heißt jetzt <strong>Default Engine</strong> und bleibt der Normalfall.
+  </p>
+
+  <div class="diagram" id="diag-3"></div>
+
+  <div class="grid-2">
+    <div>
+      <p class="code-label">Aufruf</p>
+      <pre><code><span class="cm"># Default Engine mit Alloy-Syntax</span>
+alloy run config.alloy
+
+<span class="cm"># OTel Engine: wie otelcol --config=config.yaml</span>
+alloy otel --config=config.yaml
+alloy otel validate --config=config.yaml
+
+<span class="cm"># Als Systemdienst ohne Container:</span>
+<span class="cm"># ALLOY_OTEL_MODE=1 startet die OTel Engine mit config.yaml</span></code></pre>
+    </div>
+    <div>
+      <p class="code-label">config.yaml mit Extension alloyengine (experimentell)</p>
+      <pre><code><span class="key">extensions</span>:
+  <span class="key">alloyengine</span>:
+    <span class="key">config</span>:
+      <span class="key">inline</span>:
+        <span class="key">content</span>: |
+          <span class="str">prometheus.exporter.unix "host" { }</span>
+          <span class="str">...</span>
+<span class="key">receivers</span>:
+  <span class="key">otlp</span>:
+    <span class="key">protocols</span>:
+      <span class="key">grpc</span>: {}
+      <span class="key">http</span>: {}
+<span class="key">service</span>:
+  <span class="key">extensions</span>: [<span class="val">alloyengine</span>]</code></pre>
+    </div>
+  </div>
+
+  <div class="card routing">
+    <h3>Wann welche Engine?</h3>
+    <p>Wer schon OTel-Collector-YAML hat, kann es mit <code>alloy otel</code> unverändert weiterbetreiben und
+    bekommt Grafanas Support dazu. Fleet Management steuert die OTel-Engine seit Alloy 1.19 über das experimentelle Subcommand <code>otel-supervisor</code>. Wer
+    Prometheus-Scraping, Loki-Quellen, Kubernetes-Discovery oder Clustering braucht, bleibt bei der
+    Default Engine. Die Extension <code>alloyengine</code> startet Alloy-Komponenten im selben Prozess, die
+    beiden Engines tauschen Daten aber nur über das Netz aus, in der Regel per OTLP. Grafana führt die
+    Extension als experimentell und rechnet nicht damit, dass sich das ändert.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 5. BEISPIELE ═══════════════════ -->
+<section id="beispiele">
+  <h2><span class="num">5</span> Typische Konfigurationen</h2>
+
+  <h3>Kubernetes: Pod-Logs mit Clustering</h3>
+  <p>
+    <code>loki.source.kubernetes</code> liest Pod-Logs über die Kubernetes-API statt aus Dateien auf dem Node.
+    Mit dem Block <code>clustering</code> verteilen mehrere Alloy-Instanzen die Pods per Hash-Ring unter sich,
+    damit keine Zeile doppelt in Loki landet. <code>loki.process</code> zieht <code>level</code> aus
+    JSON-Logs und macht daraus ein Label.
+  </p>
+  <pre><code><span class="kw">discovery.kubernetes</span> <span class="str">"pods"</span> {
+  <span class="key">role</span> = <span class="str">"pod"</span>
+}
+
+<span class="kw">discovery.relabel</span> <span class="str">"pods"</span> {
+  <span class="key">targets</span> = <span class="val">discovery.kubernetes.pods.targets</span>
+  <span class="key">rule</span> {
+    <span class="key">source_labels</span> = [<span class="str">"__meta_kubernetes_namespace"</span>]
+    <span class="key">target_label</span>  = <span class="str">"namespace"</span>
+  }
+  <span class="key">rule</span> {
+    <span class="key">source_labels</span> = [<span class="str">"__meta_kubernetes_pod_label_app_kubernetes_io_name"</span>]
+    <span class="key">target_label</span>  = <span class="str">"app"</span>
+  }
+}
+
+<span class="kw">loki.source.kubernetes</span> <span class="str">"pods"</span> {
+  <span class="key">targets</span>    = <span class="val">discovery.relabel.pods.output</span>
+  <span class="key">forward_to</span> = [<span class="val">loki.process.json.receiver</span>]
+  <span class="key">clustering</span> { <span class="key">enabled</span> = <span class="val">true</span> }
+}
+
+<span class="kw">loki.process</span> <span class="str">"json"</span> {
+  <span class="key">stage.json</span> {
+    <span class="key">expressions</span> = { <span class="key">level</span> = <span class="str">"level"</span> }
+  }
+  <span class="key">stage.labels</span> {
+    <span class="key">values</span> = { <span class="key">level</span> = <span class="str">""</span> }
+  }
+  <span class="key">forward_to</span> = [<span class="val">loki.write.lgtm.receiver</span>]
+}
+
+<span class="kw">loki.write</span> <span class="str">"lgtm"</span> {
+  <span class="key">endpoint</span> { <span class="key">url</span> = <span class="val">sys.env</span>(<span class="str">"LOKI_URL"</span>) }
+}</code></pre>
+
+  <h3>OTLP-Gateway für alle Signale</h3>
+  <p>
+    Ein zentrales Alloy nimmt OTLP von Anwendungen und anderen Collectoren an. <code>memory_limiter</code>
+    lehnt Daten ab, bevor der Prozess in den OOM-Kill läuft, <code>batch</code> bündelt sie für weniger
+    Requests. Danach trennt der Batch-Prozessor die Signale nach Backend.
+  </p>
+  <pre><code><span class="kw">otelcol.receiver.otlp</span> <span class="str">"in"</span> {
+  <span class="key">grpc</span> { }
+  <span class="key">http</span> { }
+  <span class="key">output</span> {
+    <span class="key">metrics</span> = [<span class="val">otelcol.processor.memory_limiter.default.input</span>]
+    <span class="key">logs</span>    = [<span class="val">otelcol.processor.memory_limiter.default.input</span>]
+    <span class="key">traces</span>  = [<span class="val">otelcol.processor.memory_limiter.default.input</span>]
+  }
+}
+
+<span class="kw">otelcol.processor.memory_limiter</span> <span class="str">"default"</span> {
+  <span class="key">check_interval</span>   = <span class="str">"1s"</span>
+  <span class="key">limit_percentage</span> = <span class="val">80</span>
+  <span class="key">output</span> {
+    <span class="key">metrics</span> = [<span class="val">otelcol.processor.batch.default.input</span>]
+    <span class="key">logs</span>    = [<span class="val">otelcol.processor.batch.default.input</span>]
+    <span class="key">traces</span>  = [<span class="val">otelcol.processor.batch.default.input</span>]
+  }
+}
+
+<span class="kw">otelcol.processor.batch</span> <span class="str">"default"</span> {
+  <span class="key">output</span> {
+    <span class="key">metrics</span> = [<span class="val">otelcol.exporter.prometheus.mimir.input</span>]
+    <span class="key">logs</span>    = [<span class="val">otelcol.exporter.otlphttp.loki.input</span>]
+    <span class="key">traces</span>  = [<span class="val">otelcol.exporter.otlp.tempo.input</span>]
+  }
+}
+
+<span class="kw">otelcol.exporter.prometheus</span> <span class="str">"mimir"</span> {
+  <span class="key">forward_to</span> = [<span class="val">prometheus.remote_write.mimir.receiver</span>]
+}
+
+<span class="kw">otelcol.exporter.otlphttp</span> <span class="str">"loki"</span> {
+  <span class="key">client</span> { <span class="key">endpoint</span> = <span class="str">"http://loki:3100/otlp"</span> }
+}
+
+<span class="cm">// otelcol.exporter.otlp "tempo" und prometheus.remote_write "mimir" wie oben</span></code></pre>
+
+  <h3>Blackbox-Probes ohne eigenen Exporter</h3>
+  <p>
+    Das Repo <a href="https://github.com/wlanboy/blackbox">wlanboy/blackbox</a> betreibt Blackbox Exporter,
+    Prometheus und Grafana als getrennte Container. Alloy bringt den Blackbox Exporter als Komponente mit,
+    der Container entfällt dann.
+  </p>
+  <pre><code><span class="kw">prometheus.exporter.blackbox</span> <span class="str">"web"</span> {
+  <span class="key">config</span> = <span class="str">"{ modules: { http_2xx: { prober: http, timeout: 5s } } }"</span>
+
+  <span class="key">target</span> {
+    <span class="key">name</span>    = <span class="str">"homepage"</span>
+    <span class="key">address</span> = <span class="str">"https://wlanboy.github.io"</span>
+    <span class="key">module</span>  = <span class="str">"http_2xx"</span>
+  }
+}
+
+<span class="kw">prometheus.scrape</span> <span class="str">"blackbox"</span> {
+  <span class="key">targets</span>    = <span class="val">prometheus.exporter.blackbox.web.targets</span>
+  <span class="key">forward_to</span> = [<span class="val">prometheus.remote_write.prometheus.receiver</span>]
+}</code></pre>
+</section>
+
+<!-- ═══════════════════ 6. VERGLEICH ═══════════════════ -->
+<section id="vergleich">
+  <h2><span class="num">6</span> Vector, Fluent Bit, OTel Collector und Alloy im Vergleich</h2>
+
+  <p>
+    Alle vier sind Collectoren mit dem Muster Quelle, Verarbeitung, Ziel. Sie unterscheiden sich darin,
+    welche Signale sie gut können, wie man sie konfiguriert und wer sie pflegt.
+  </p>
+
+  <table>
+    <thead>
+      <tr><th></th><th>Grafana Alloy</th><th>Vector</th><th>Fluent Bit</th><th>OTel Collector</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Pflege</strong></td><td>Grafana Labs</td><td>Datadog, kein CNCF-Projekt</td><td>CNCF (Fluent-Projekt, graduated)</td><td>CNCF (OpenTelemetry)</td></tr>
+      <tr><td><strong>Sprache</strong></td><td>Go</td><td>Rust</td><td>C</td><td>Go</td></tr>
+      <tr><td><strong>Konfiguration</strong></td><td>Alloy-Syntax, OTel-YAML in der OTel-Engine</td><td>YAML/TOML, Transformation in VRL</td><td>YAML (früher INI-artig), Lua für Sonderfälle</td><td>YAML</td></tr>
+      <tr><td><strong>Stärke</strong></td><td>Prometheus-Scraping, Kubernetes-Discovery, Loki, Clustering, Profile</td><td>Log-Transformation und Routing mit hohem Durchsatz</td><td>Kleiner Footprint, Log-Sammlung auf vielen Knoten</td><td>Herstellerneutraler OTLP-Standard, größte Auswahl an Receivern</td></tr>
+      <tr><td><strong>Traces</strong></td><td>ja (otelcol.*)</td><td>nur per OTLP-Source und -Sink (Source ist Beta)</td><td>OTLP rein und raus</td><td>ja</td></tr>
+      <tr><td><strong>Ziel LGTM</strong></td><td>nativ</td><td>Sink <code>loki</code>, <code>prometheus_remote_write</code>, <code>opentelemetry</code></td><td>Output <code>loki</code>, <code>prometheus_remote_write</code>, <code>opentelemetry</code></td><td>OTLP, <code>prometheusremotewrite</code></td></tr>
+      <tr><td><strong>Stand Dez. 2026</strong></td><td>1.23.0</td><td>0.64.0</td><td>5.2.2</td><td>0.166 (in Alloy 1.23)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card routing">
+      <h3>Vector</h3>
+      <p>Vector hat ein Modell aus <code>sources</code>, <code>transforms</code> und <code>sinks</code>.
+      Die Stärke ist VRL (Vector Remap Language), eine kleine, typgeprüfte Sprache, die Log-Events parst und
+      umbaut. Fehlerfälle muss man in VRL explizit behandeln, sonst startet Vector nicht. Vector ist bei
+      Version 0.x und ändert gelegentlich Verhalten, zuletzt in 0.63 den Zugriff auf Metrik-Werte in VRL.</p>
+    </div>
+    <div class="card routing">
+      <h3>Fluent Bit</h3>
+      <p>Fluent Bit braucht wenig RAM und CPU und läuft auf kleinen Geräten genauso wie als DaemonSet.
+      Version 5.0 erschien im März 2026. Fluent Bit schickt Logs per Forward-Protokoll an Fluentd oder
+      Logstash, per OTLP an jeden OTel-fähigen Collector oder direkt an Loki. Im lgtm-Repo nimmt Logstash
+      auf Port 24224 Forward-Daten von Fluentd und Fluent Bit an.</p>
+    </div>
+  </div>
+
+  <p class="code-label">vector.yaml: JSON-Logs parsen und nach Loki schreiben</p>
+  <pre><code><span class="key">sources</span>:
+  <span class="key">app_logs</span>:
+    <span class="key">type</span>: <span class="str">file</span>
+    <span class="key">include</span>: [<span class="str">"/var/log/app/*.log"</span>]
+
+<span class="key">transforms</span>:
+  <span class="key">parse</span>:
+    <span class="key">type</span>: <span class="str">remap</span>
+    <span class="key">inputs</span>: [<span class="str">app_logs</span>]
+    <span class="key">source</span>: |
+      <span class="cm"># Kein JSON? Dann bleibt das Event unverändert</span>
+      <span class="str">parsed = object(parse_json(.message) ?? {}) ?? {}</span>
+      <span class="str">. = merge(., parsed)</span>
+      <span class="str">.level = downcase(string(.level) ?? "info")</span>
+
+<span class="key">sinks</span>:
+  <span class="key">loki</span>:
+    <span class="key">type</span>: <span class="str">loki</span>
+    <span class="key">inputs</span>: [<span class="str">parse</span>]
+    <span class="key">endpoint</span>: <span class="str">http://loki:3100</span>
+    <span class="key">encoding</span>:
+      <span class="key">codec</span>: <span class="str">json</span>
+    <span class="key">labels</span>:
+      <span class="key">app</span>: <span class="str">myapp</span>
+      <span class="key">level</span>: <span class="str">"{{ level }}"</span></code></pre>
+
+  <h3>Collectoren in Schichten kombinieren</h3>
+  <p>
+    Die Collectoren sprechen alle OTLP. Damit lassen sie sich in Schichten stapeln. Fluent Bit oder Vector
+    sammeln Logs am Rand, ein Alloy-Gateway nimmt alles per OTLP an und verteilt es an die Backends.
+  </p>
+  <div class="diagram" id="diag-4"></div>
+</section>
+
+<!-- ═══════════════════ 7. AUSWAHL ═══════════════════ -->
+<section id="auswahl">
+  <h2><span class="num">7</span> Wann was einsetzen?</h2>
+
+  <table>
+    <thead>
+      <tr><th>Situation</th><th>Empfehlung</th><th>Grund</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Backend ist LGTM oder Grafana Cloud</td><td><span class="badge b-routing">Alloy</span></td><td>Ein Agent für Metriken, Logs, Traces und Profile, Grafana pflegt Doku und Helm-Chart</td></tr>
+      <tr><td>Promtail oder Grafana Agent im Einsatz</td><td><span class="badge b-routing">Alloy</span></td><td>Beide sind End of Life, <code>alloy convert</code> übersetzt die Konfiguration</td></tr>
+      <tr><td>Viele Prometheus-Scrape-Targets auf mehrere Instanzen verteilen</td><td><span class="badge b-routing">Alloy</span></td><td>Clustering mit Hash-Ring, nur Alloy kann das ohne Zusatzwerkzeug</td></tr>
+      <tr><td>Herstellerneutral bleiben, Backend könnte wechseln</td><td><span class="badge b-ingress">OTel Collector</span> oder Alloy OTel-Engine</td><td>Dieselbe YAML läuft im Upstream-Collector und in Alloy</td></tr>
+      <tr><td>Logs stark umbauen, filtern, auf mehrere Ziele routen (z. B. SIEM und Loki)</td><td><span class="badge b-routing">Vector</span></td><td>VRL ist mächtiger als <code>loki.process</code>, Vector schafft hohen Durchsatz pro Kern</td></tr>
+      <tr><td>Schwache Hardware, Raspberry Pi, Embedded</td><td><span class="badge b-routing">Fluent Bit</span></td><td>Geringster Speicherbedarf der vier</td></tr>
+      <tr><td>Datadog als Ziel oder Quelle</td><td><span class="badge b-routing">Vector</span></td><td>Datadog pflegt Vector und dessen Datadog-Sinks</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════ 8. MIGRATION ═══════════════════ -->
+<section id="migration">
+  <h2><span class="num">8</span> Migration nach Alloy</h2>
+
+  <p>
+    <code>alloy convert</code> übersetzt vier Formate in Alloy-Syntax: <code>prometheus</code>,
+    <code>promtail</code>, <code>static</code> (Grafana Agent Static) und <code>otelcol</code>.
+    Komponenten, die es nicht übersetzen kann, meldet es als Fehler. <code>--bypass-errors</code> schreibt
+    trotzdem eine Datei, die man dann von Hand nacharbeitet.
+  </p>
+  <pre><code><span class="cm"># Promtail-Konfiguration übersetzen</span>
+alloy convert --source-format=promtail --output=config.alloy promtail.yaml
+
+<span class="cm"># Prometheus-Scrape-Konfiguration übernehmen</span>
+alloy convert --source-format=prometheus --output=scrape.alloy prometheus.yml
+
+<span class="cm"># Ohne Umweg: Alloy liest das Fremdformat direkt</span>
+alloy run --config.format=promtail promtail.yaml
+<span class="cm"># --config.bypass-conversion-errors ignoriert dabei Konvertierungsfehler</span></code></pre>
+
+  <ol class="steps">
+    <li>Konfiguration mit <code>alloy convert</code> übersetzen und die erzeugte Datei lesen. Job-Namen und Labels übernimmt <code>alloy convert</code> aus der alten Konfiguration.</li>
+    <li>Alloy parallel zum alten Agenten starten und in ein Test-Tenant oder mit einem zusätzlichen Label schreiben.</li>
+    <li>In Grafana vergleichen, ob dieselben Streams und Serien ankommen. Für Prometheus hilft <a href="https://github.com/wlanboy/prometheus_helper">prometheus_helper</a>. Es listet die aktiven Targets mit Anzahl der Samples pro Scrape.</li>
+    <li>Lese-Positionen beachten: Alloy speichert sie in seinem eigenen Datenverzeichnis. Findet <code>loki.source.file</code> keine gespeicherte Position, liest es die Datei von vorn und schickt alte Zeilen erneut nach Loki. <code>tail_from_end = true</code> verhindert das. Das Argument <code>legacy_positions_file</code> dokumentiert Grafana nur für den Umstieg von Grafana Agent Static.</li>
+    <li>Alten Agenten stoppen und Alloy auf die echten Labels umstellen.</li>
+  </ol>
+</section>
+
+<!-- ═══════════════════ 9. BETRIEB ═══════════════════ -->
+<section id="betrieb">
+  <h2><span class="num">9</span> Betrieb und Fehlersuche</h2>
+
+  <div class="grid-2">
+    <div class="card external">
+      <h3>UI auf Port 12345</h3>
+      <p>Alloy liefert eine Web-Oberfläche unter <code>http://localhost:12345</code>. Sie zeigt den
+      Komponenten-Graphen, den Zustand jeder Komponente und ihre aktuellen Argumente und Exporte.
+      Ohne Container lauscht Alloy nur auf localhost, mit <code>--server.http.listen-addr=0.0.0.0:12345</code>
+      wird die UI von außen erreichbar.</p>
+    </div>
+    <div class="card external">
+      <h3>Live Debugging</h3>
+      <p>Mit dem Block <code>livedebugging { enabled = true }</code> zeigt die UI die Daten, die gerade durch
+      eine Komponente laufen, also echte Log-Zeilen, Samples oder Spans. Das ist der schnellste Weg, um zu
+      sehen, ob ein <code>relabel</code> ein Label wirklich setzt. Standardmäßig ist es aus.</p>
+    </div>
+    <div class="card policy">
+      <h3>Clustering</h3>
+      <p><code>alloy run --cluster.enabled=true --cluster.join-addresses=...</code> verbindet Instanzen per
+      Gossip. Jede Instanz legt 512 Tokens auf den Hash-Ring und berechnet lokal, welche Targets ihr gehören.
+      Fällt eine Instanz weg, wandert nur etwa 1/N der Targets. Jede Komponente muss mit
+      <code>clustering { enabled = true }</code> selbst zustimmen.</p>
+    </div>
+    <div class="card security">
+      <h3>Typische Fehler</h3>
+      <p>Labels mit hoher Kardinalität in Loki (Pod-UID, Request-ID). Fehlender <code>memory_limiter</code> im
+      Gateway, sodass Lastspitzen den Pod per OOM beenden. Doppelte Logs, weil zwei Alloy-Instanzen
+      ohne Clustering dieselben Pods lesen. Runbooks dazu stehen im lgtm-Repo in
+      <code>troubleshooting-alloy.md</code>.</p>
+    </div>
+  </div>
+
+  <h3>Quellen</h3>
+  <ul class="sources">
+    <li><a href="https://github.com/grafana/alloy/releases">Grafana Alloy Releases</a></li>
+    <li><a href="https://grafana.com/blog/bridging-alloy-and-opentelemetry-the-otel-engine-is-now-in-public-preview/">Grafana Blog: OTel Engine in Public Preview</a></li>
+    <li><a href="https://grafana.com/docs/alloy/latest/get-started/clustering/">Alloy-Doku: Clustering</a></li>
+    <li><a href="https://grafana.com/docs/alloy/latest/reference/cli/convert/">Alloy-Doku: alloy convert</a></li>
+    <li><a href="https://grafana.com/docs/loki/latest/send-data/promtail/">Loki-Doku: Promtail (End of Life)</a></li>
+    <li><a href="https://grafana.com/docs/mimir/latest/get-started/about-grafana-mimir-architecture/about-ingest-storage-architecture/">Mimir-Doku: Ingest Storage</a></li>
+    <li><a href="https://grafana.com/blog/2025/05/07/opentelemetry-ebpf-instrumentation-beyla-donation/">Grafana Blog: Beyla an OpenTelemetry gespendet</a></li>
+    <li><a href="https://vector.dev/releases/">Vector Releases</a></li>
+    <li><a href="https://fluentbit.io/announcements/">Fluent Bit Release Notes</a></li>
+  </ul>
+</section>
+
+</main>
+<script src="../shared/diagram-kit.js"></script>
+<script src="diagrams.js"></script>
+</body>
+</html>

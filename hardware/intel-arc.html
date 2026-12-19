@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intel Arc unter Ubuntu</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style-neu.css">
+  <style>
+    .doc-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .step {
+      margin: 2.5rem 0;
+      position: relative;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .step p, .step ul, .step ol {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .step ul, .step ol { padding-left: 1.4rem; }
+    .step li { margin: 0.25rem 0; }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0;
+    }
+
+    .code-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--text-muted);
+    }
+
+    .code-label.bash { color: #4ade80; }
+    .code-label.file { color: #22d3ee; }
+    .code-label.out  { color: #a3a3a3; }
+
+    pre.code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    pre.code.no-copy {
+      padding-right: 1.1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--glass);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.3);
+    }
+
+    .callout {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin: 1rem 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .callout-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    .callout.warn {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24;
+    }
+
+    .callout.info {
+      background: rgba(59,130,246,0.07);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+
+    .callout.tip {
+      background: rgba(34,197,94,0.07);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+
+    .callout.danger {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 3rem 0 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .toc ol { margin: 0; padding-left: 1.3rem; }
+    .toc li { margin: 0.25rem 0; }
+    .toc a {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #22d3ee;
+    }
+
+    /* diff-style highlight for changed output lines */
+    .out-before { color: #f87171; }
+    .out-after  { color: #4ade80; }
+    .out-dim    { color: #4b5563; }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .comp-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+
+    .comp-table td:first-child {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    /* ── Light theme: dunklere Akzentfarben für ausreichenden Kontrast ── */
+    .light .callout.warn   { color: #92400e; }
+    .light .callout.info   { color: #1e40af; }
+    .light .callout.tip    { color: #166534; }
+    .light .callout.danger { color: #991b1b; }
+    .light code            { color: #0e7490; }
+    .light .code-label.bash { color: #15803d; }
+    .light .code-label.conf { color: #b45309; }
+    .light .code-label.file { color: #0e7490; }
+    .light .out-after      { color: #15803d; }
+    .light .out-before     { color: #b91c1c; }
+
+    @media (max-width: 600px) {
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+    }
+
+    .cmt { color: #6b7280; }
+    .light .cmt { color: #6b7280; }
+
+    kbd {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.78em;
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--surface-2);
+    }
+
+    .step a { color: #60a5fa; }
+    .light .step a { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Intel Arc unter Ubuntu</div>
+  <div class="header-sub">Alchemist- und Battlemage-Karten einbinden: Treiber, BIOS, Video, Compute und LLMs</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="./index.html" id="terminalLink">← Projekte</a>
+</div>
+
+<div class="doc-body">
+
+  <!-- Intro -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">⬡</div>
+      <div class="step-title">Hintergrund: Welche Karte, welcher Treiber</div>
+    </div>
+
+    <p>Intel-Arc-Karten brauchen unter Linux keinen proprietären Treiber. Kernel-Treiber, Mesa und Firmware sind Open Source und stecken in Ubuntu. Für Video-Encoding und Compute kommen einige Pakete dazu, die Ubuntu, eine PPA oder Intel selbst liefern. Welcher Kernel-Treiber die Karte steuert, hängt von der Generation ab:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Generation</th><th>Karten</th><th>Kernel-Treiber</th><th>Kernel ab</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Alchemist (Xe-HPG)</td><td>A310, A380, A580, A750, A770, Pro A-Serie</td><td><code>i915</code> als Standard, <code>xe</code> optional</td><td>6.2</td></tr>
+        <tr><td>Battlemage (Xe2)</td><td>B570, B580, Pro B50, B60, B70</td><td>nur <code>xe</code></td><td>6.12</td></tr>
+      </tbody>
+    </table>
+
+    <p>Ubuntu 26.04 LTS unterstützt Battlemage mit dem normalen Kernel. Ubuntu 24.04 LTS braucht dafür den HWE-Kernel. Die Mindestversionen in der Tabelle stammen aus der Jellyfin-Dokumentation zu Intel-GPUs.</p>
+
+    <p>Oberhalb des Kernels besteht der Stack aus mehreren Schichten. Jede Schicht lässt sich einzeln prüfen:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Schicht</th><th>Aufgabe</th><th>Pakete</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Kernel + Firmware</td><td>Treiber <code>xe</code>/<code>i915</code>, Firmware für GuC, HuC und GSC</td><td><code>linux-generic</code>, <code>linux-firmware</code></td></tr>
+        <tr><td>Grafik</td><td>OpenGL (Iris) und Vulkan (ANV)</td><td>Mesa aus Ubuntu</td></tr>
+        <tr><td>Video</td><td>Decoding und Encoding über VA-API und oneVPL/QSV</td><td><code>intel-media-va-driver-non-free</code>, <code>libvpl2</code></td></tr>
+        <tr><td>Compute</td><td>OpenCL und Level Zero, Grundlage für SYCL und PyTorch</td><td><code>intel-opencl-icd</code>, <code>libze-intel-gpu1</code>, <code>libze1</code></td></tr>
+        <tr><td>oneAPI</td><td>Compiler und Bibliotheken für eigene SYCL-Programme</td><td>optional, aus dem oneAPI-Repository</td></tr>
+      </tbody>
+    </table>
+
+    <p>Die Schritte folgen dem Repository <a href="https://github.com/wlanboy/intel-arc-for-ubuntu" target="_blank" rel="noopener">wlanboy/intel-arc-for-ubuntu</a>, das eine Arc Pro B60 unter Ubuntu 24.04 und 26.04 einrichtet. Es enthält die Skripte <code>drivers.sh</code>, <code>verify.sh</code>, <code>neo.sh</code> und <code>nvtop.sh</code>. Die Hinweise zu BIOS, Stromverbrauch und LLM-Backends kommen aus den unten verlinkten Quellen.</p>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#bios">BIOS: Resizable BAR und ASPM</a></li>
+      <li><a href="#kernel">Kernel und Firmware prüfen</a></li>
+      <li><a href="#source">Paketquelle wählen</a></li>
+      <li><a href="#install">Pakete installieren</a></li>
+      <li><a href="#groups">Benutzer in die Gruppen render und video</a></li>
+      <li><a href="#verify">Installation prüfen</a></li>
+      <li><a href="#monitor">Auslastung und Sensoren überwachen</a></li>
+      <li><a href="#power">Stromverbrauch im Leerlauf senken</a></li>
+      <li><a href="#video">Video-Encoding mit VA-API und QSV</a></li>
+      <li><a href="#docker">GPU im Docker-Container</a></li>
+      <li><a href="#compute">Compute: OpenCL, Level Zero, oneAPI, PyTorch</a></li>
+      <li><a href="#llm">LLMs: llama.cpp, Ollama und llm-scaler</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+      <li><a href="#sources">Quellen</a></li>
+    </ol>
+  </div>
+
+  <div class="section-title">Vorbereitung</div>
+
+  <!-- Step 1 -->
+  <div id="bios" class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">BIOS: Resizable BAR und ASPM</div>
+    </div>
+
+    <p>Arc-Karten sind auf Resizable BAR (ReBAR) ausgelegt. Damit sieht die CPU den ganzen Grafikspeicher statt eines 256-MB-Fensters. Im BIOS gehören dafür drei Einstellungen zusammen:</p>
+
+    <ul>
+      <li><strong>Above 4G Decoding</strong> einschalten. Ohne diese Option lässt sich ReBAR nicht aktivieren.</li>
+      <li><strong>Re-Size BAR Support</strong> (je nach Hersteller auch „Smart Access Memory“) einschalten.</li>
+      <li><strong>CSM</strong> ausschalten, damit das System im UEFI-Modus startet. ReBAR setzt UEFI voraus.</li>
+    </ul>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Bei Battlemage ist ReBAR Pflicht. Laut Jellyfin-Doku kann der Media-Treiber ohne ReBAR beim Transkodieren abstürzen. Alchemist läuft auch ohne, ist dann aber langsamer.</span>
+    </div>
+
+    <p>Nach dem Neustart zeigt <code>lspci</code>, ob ReBAR aktiv ist:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – ReBAR prüfen</div>
+      <pre class="code">sudo lspci -vv -d 8086: | grep -A3 "Resizable BAR"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Steht bei <code>current size</code> ein Wert in der Größe des Grafikspeichers (eine B580 mit 12 GB zeigt <code>16GB</code>), ist ReBAR an. Steht dort <code>256MB</code>, greift die BIOS-Einstellung nicht.</p>
+
+    <p>Im selben Menü steht meist die PCIe-Energieverwaltung <strong>ASPM</strong>. Sie senkt den Leerlaufverbrauch der Karte deutlich, Schritt 8 beschreibt die Details. Für den Anfang reicht es, ASPM im BIOS auf „L1“ oder „Auto“ zu stellen.</p>
+  </div>
+
+  <!-- Step 2 -->
+  <div id="kernel" class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Kernel und Firmware prüfen</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">uname -r
+lspci -k -d 8086: | grep -A3 -iE "vga|display"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Bei <code>Kernel driver in use</code> steht <code>xe</code> (Battlemage) oder <code>i915</code> (Alchemist). Fehlt die Zeile, hat kein Treiber die Karte übernommen. Unter Ubuntu 24.04 liegt das meist am alten GA-Kernel 6.8. Der HWE-Kernel behebt das:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – nur Ubuntu 24.04</div>
+      <pre class="code">sudo apt update
+sudo apt install -y linux-generic-hwe-24.04
+sudo reboot</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Die Karte lädt beim Start Firmware für GuC (Scheduling), HuC (Media) und GSC (Sicherheits-Controller). Sie kommt aus dem Paket <code>linux-firmware</code>, das mit den normalen Updates aktuell bleibt. Ob die Firmware geladen wurde, steht im Kernel-Log:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – Firmware im Kernel-Log</div>
+      <pre class="code">sudo dmesg | grep -iE "xe |i915|guc|huc|gsc" | head -30</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Meldungen wie <code>GuC firmware ... version</code> und <code>HuC authenticated</code> sind gut. Ein <code>failed to load firmware</code> bedeutet, dass <code>linux-firmware</code> zu alt ist oder fehlt.</p>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Alchemist lässt sich auch mit <code>xe</code> betreiben. Dafür sperrt man die PCI-ID für <code>i915</code> und gibt sie für <code>xe</code> frei, etwa mit den Kernel-Parametern <code>i915.force_probe=!56a0 xe.force_probe=56a0</code> für eine A770. Die eigene ID zeigt <code>lspci -nn -d 8086:</code>. Mesa ist in beiden Fällen dasselbe. Für den Alltag bleibt <code>i915</code> der getestete Standard.</span>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div id="source" class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Paketquelle wählen</div>
+    </div>
+
+    <p>Die Compute- und Media-Pakete gibt es aus drei Quellen. Pro System darf nur eine davon aktiv sein, sonst mischt apt Versionen, die nicht zusammenpassen.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Quelle</th><th>Ubuntu</th><th>Stand Dezember 2026</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Ubuntu-Archiv</td><td>26.04</td><td>Standard ohne Zusatzquelle, compute-runtime 26.05. Reicht für Desktop, Video und die meisten Compute-Anwendungen</td></tr>
+        <tr><td>Kobuk-PPA</td><td>24.04, 26.04</td><td><code>ppa:kobuk-team/intel-graphics</code>, die Quelle, die Intel für Client-GPUs nennt. compute-runtime 26.40, IGC 2.42, Media-Treiber 26.4. Auf 24.04 nur mit HWE-Kernel</td></tr>
+        <tr><td>Intel-Repository</td><td>24.04</td><td><code>repositories.intel.com/gpu/ubuntu noble unified</code>. Endet bei compute-runtime 25.18 (Mitte 2025), für <code>resolute</code> gibt es keinen Zweig</td></tr>
+      </tbody>
+    </table>
+
+    <p>Unter 26.04 reicht für den Anfang das Ubuntu-Archiv. Auf die PPA lohnt der Wechsel erst, wenn ein Programm eine neuere Compute-Runtime verlangt. Unter 24.04 ist die PPA die bessere Wahl.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – Kobuk-PPA einbinden</div>
+      <pre class="code"><span class="cmt"># Alte Intel-Quellen entfernen, damit nur eine Quelle aktiv ist</span>
+sudo rm -f /etc/apt/sources.list.d/intel-graphics.list \
+           /etc/apt/sources.list.d/intel-gpu-noble.list \
+           /etc/apt/sources.list.d/intel-gpu-resolute.list
+
+sudo apt-get install -y software-properties-common
+sudo add-apt-repository -y ppa:kobuk-team/intel-graphics</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Unter 26.04 ohne PPA müssen <code>universe</code> und <code>multiverse</code> aktiv sein, denn der Media-Treiber <code>intel-media-va-driver-non-free</code> liegt in <code>multiverse</code>:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – nur Ubuntu 26.04 ohne PPA</div>
+      <pre class="code">apt-cache policy intel-opencl-icd intel-media-va-driver-non-free
+
+<span class="cmt"># Zeigt ein Paket keinen Installationskandidaten:</span>
+sudo add-apt-repository universe
+sudo add-apt-repository multiverse</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Das Intel-Repository für <code>noble</code> gehört nicht auf ein 26.04-System. Wer es dort eingebunden hatte, findet die betroffenen Pakete mit <code>apt list --installed 2>/dev/null | grep '~24.04'</code>, entfernt sie und installiert sie aus der richtigen Quelle neu.</span>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div id="install" class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">Pakete installieren</div>
+    </div>
+
+    <p>Die Paketliste ist für alle drei Quellen gleich:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo apt update
+sudo apt install -y \
+    intel-opencl-icd \
+    libze-intel-gpu1 \
+    libze1 \
+    intel-media-va-driver-non-free \
+    libvpl2 \
+    libigdgmm12 \
+    clinfo \
+    vainfo \
+    intel-gpu-tools \
+    mesa-utils</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Paket</th><th>Aufgabe</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>intel-opencl-icd</td><td>OpenCL-Treiber für Intel-GPUs</td></tr>
+        <tr><td>libze-intel-gpu1</td><td>Level-Zero-Treiber für die GPU</td></tr>
+        <tr><td>libze1</td><td>Level-Zero-Loader. Ohne ihn findet PyTorch die Karte nicht, auch wenn OpenCL läuft</td></tr>
+        <tr><td>intel-media-va-driver-non-free</td><td>VA-API-Treiber (iHD) mit allen Encodern</td></tr>
+        <tr><td>libvpl2</td><td>oneVPL-Dispatcher für Quick Sync (QSV) in ffmpeg, Handbrake und OBS</td></tr>
+        <tr><td>libigdgmm12</td><td>Speicherverwaltung, gemeinsame Abhängigkeit von Compute und Media</td></tr>
+        <tr><td>clinfo, vainfo</td><td>Prüfwerkzeuge für OpenCL und VA-API</td></tr>
+        <tr><td>intel-gpu-tools</td><td>Enthält <code>intel_gpu_top</code></td></tr>
+        <tr><td>mesa-utils</td><td><code>glxinfo</code> für OpenGL</td></tr>
+      </tbody>
+    </table>
+
+    <p>Das Skript <a href="https://github.com/wlanboy/intel-arc-for-ubuntu/blob/main/drivers/drivers.sh" target="_blank" rel="noopener"><code>drivers.sh</code></a> aus dem Repository erledigt die Schritte 3 bis 5 in einem Durchlauf. Es erkennt die Ubuntu-Version, nutzt unter 24.04 das Intel-Repository und unter 26.04 das Ubuntu-Archiv und installiert zusätzlich den oneAPI-Compiler. Die PPA bindet es nicht ein.</p>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>Braucht ein Programm eine Compute-Runtime, die noch in keiner Paketquelle steht, installiert <a href="https://github.com/wlanboy/intel-arc-for-ubuntu/blob/main/oneapi/neo.sh" target="_blank" rel="noopener"><code>neo.sh</code></a> die <code>.deb</code>-Pakete direkt aus den GitHub-Releases von <code>intel/compute-runtime</code> und <code>intel/intel-graphics-compiler</code> und prüft vorher die SHA256-Summen. Die Versionen stehen oben im Skript und veralten schnell.</span>
+    </div>
+  </div>
+
+  <!-- Step 5 -->
+  <div id="groups" class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Benutzer in die Gruppen render und video</div>
+    </div>
+
+    <p>Programme sprechen die GPU über <code>/dev/dri/renderD128</code> an. Die Datei gehört der Gruppe <code>render</code>:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo usermod -aG render,video "$USER"
+sudo reboot</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Die neue Gruppe gilt erst nach einer neuen Anmeldung. Der Neustart lädt außerdem die frisch installierten Treiber.</p>
+  </div>
+
+  <!-- Step 6 -->
+  <div id="verify" class="step">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">Installation prüfen</div>
+    </div>
+
+    <p><a href="https://github.com/wlanboy/intel-arc-for-ubuntu/blob/main/drivers/verify.sh" target="_blank" rel="noopener"><code>verify.sh</code></a> prüft alle Schichten nacheinander: Kernel-Treiber <code>xe</code>, Render-Node, Gruppen, OpenCL, Level Zero, VA-API und auf Wunsch PyTorch-XPU. Jede Zeile endet mit <code>OK</code> oder <code>FEHLT</code>, und unter jedem <code>FEHLT</code> steht der Befehl, der das Problem behebt.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">git clone https://github.com/wlanboy/intel-arc-for-ubuntu.git
+cd intel-arc-for-ubuntu
+./drivers/verify.sh
+
+<span class="cmt"># mit PyTorch-Prüfung: Interpreter mit installiertem torch angeben</span>
+./drivers/verify.sh --python ~/venv/bin/python</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Das Skript sucht ausdrücklich nach dem Treiber <code>xe</code>. Auf einer Alchemist-Karte mit <code>i915</code> meldet die erste Zeile deshalb <code>FEHLT</code>, obwohl alles in Ordnung ist. Die übrigen Prüfungen gelten trotzdem.</span>
+    </div>
+
+    <p>Von Hand geht es mit diesen Befehlen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">ls -l /dev/dri/                       <span class="cmt"># card* und renderD*</span>
+clinfo -l                             <span class="cmt"># OpenCL</span>
+vainfo --display drm --device /dev/dri/renderD128   <span class="cmt"># VA-API</span>
+glxinfo -B | grep -E "renderer|version"             <span class="cmt"># Mesa</span></pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe clinfo -l (gekürzt)</div>
+      <pre class="code no-copy">Platform #0: Intel(R) OpenCL Graphics
+ `-- Device #0: Intel(R) Arc(TM) Pro B60 Graphics</pre>
+    </div>
+
+    <p>Bei mehreren GPUs, etwa einer Arc neben der Grafik im Prozessor, gibt es zwei Render-Nodes. Welcher zur Arc gehört, zeigt <code>ls -l /dev/dri/by-path/</code> mit der PCI-Adresse aus <code>lspci</code>.</p>
+  </div>
+
+  <div class="section-title">Betrieb</div>
+
+  <!-- Step 7 -->
+  <div id="monitor" class="step">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">Auslastung und Sensoren überwachen</div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Werkzeug</th><th>Zeigt</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>intel_gpu_top</td><td>Auslastung pro Engine (Render, Video, VideoEnhance, Compute), Takt und Leistung. Braucht root</td></tr>
+        <tr><td>nvtop</td><td>Auslastung, Speicher, Temperatur und Prozesse wie <code>htop</code>. Kennt <code>xe</code> erst ab Version 3.2.0</td></tr>
+        <tr><td>sensors</td><td>Temperaturen, Lüfter und Energiezähler aus dem hwmon-Gerät von <code>xe</code> (Paket <code>lm-sensors</code>)</td></tr>
+        <tr><td>xpu-smi</td><td>Intels XPU Manager, gedacht für Pro- und Datacenter-Karten. Liegt in der Kobuk-PPA</td></tr>
+      </tbody>
+    </table>
+
+    <p>Ubuntu 26.04 liefert <code>nvtop</code> 3.2.0 als Paket. Ubuntu 24.04 hat nur 3.0.2, die <code>xe</code>-Karten nicht anzeigt. Dort baut <a href="https://github.com/wlanboy/intel-arc-for-ubuntu/blob/main/nvtop/nvtop.sh" target="_blank" rel="noopener"><code>nvtop.sh</code></a> das Release 3.4.0 aus dem Quellcode.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo intel_gpu_top
+nvtop
+sensors | grep -A8 xe</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>XPU Manager 2.0 aus der PPA hat die REST- und C-APIs entfernt, dazu einige <code>xpu-smi</code>-Funktionen wie <code>diag</code> und <code>--tile</code>. Ältere Anleitungen mit diesen Befehlen funktionieren damit nicht mehr.</span>
+    </div>
+  </div>
+
+  <!-- Step 8 -->
+  <div id="power" class="step">
+    <div class="step-header">
+      <div class="step-num">8</div>
+      <div class="step-title">Stromverbrauch im Leerlauf senken</div>
+    </div>
+
+    <p>Ohne ASPM hält die Karte alle PCIe-Lanes dauerhaft auf voller Geschwindigkeit. Tests mit einer B580 messen so etwa 36&nbsp;W im Leerlauf, mit ASPM in BIOS und Betriebssystem rund 7&nbsp;W. Bei einer A580 sinkt der Leerlaufverbrauch laut einem Kaufratgeber von 39 bis 47&nbsp;W auf 25 bis 31&nbsp;W.</p>
+
+    <p>Ob ASPM für die Karte aktiv ist, zeigt das Feld <code>LnkCtl</code>:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo lspci -vv -d 8086: | grep -E "^[0-9a-f]|LnkCtl:"
+cat /sys/module/pcie_aspm/parameters/policy</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Steht dort <code>ASPM L1 Enabled</code>, ist alles gut. <code>ASPM Disabled</code> bedeutet, dass das BIOS ASPM nicht freigibt oder der Root-Port der CPU es nicht anbietet. In diesem Fall zuerst im BIOS nach „Native ASPM“ und „PCIe ASPM L1“ suchen.</p>
+
+    <div class="callout danger">
+      <span class="callout-icon">✕</span>
+      <span>Vorsicht mit dem Kernel-Parameter <code>pcie_aspm.policy=powersupersave</code>. Er schaltet zusätzlich die Unterzustände L1.1 und L1.2 ein. Auf der intel-xe-Mailingliste beschreibt ein Bericht vom Mai 2026 eine Arc Pro B70 an einem AMD-Root-Port, die damit beim Start hängen blieb. L1 ohne Unterzustände ist die sichere Wahl.</span>
+    </div>
+
+    <p>Zwei Dinge heben den Leerlaufverbrauch unabhängig von ASPM wieder an: mehr als ein angeschlossener Monitor und laufende Videowiedergabe. Der Treiber hält den PCIe-Link dann auf voller Geschwindigkeit.</p>
+  </div>
+
+  <!-- Step 9 -->
+  <div id="video" class="step">
+    <div class="step-header">
+      <div class="step-num">9</div>
+      <div class="step-title">Video-Encoding mit VA-API und QSV</div>
+    </div>
+
+    <p>Alle Arc-Karten dekodieren und kodieren H.264, HEVC und AV1 in Hardware. <code>vainfo</code> listet die Profile. <code>VAEntrypointEncSliceLP</code> steht für den Low-Power-Encoder, den Arc-Karten standardmäßig verwenden.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – Encoder auflisten</div>
+      <pre class="code">vainfo --display drm --device /dev/dri/renderD128 2>/dev/null | grep -E "AV1|HEVC|H264"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – ffmpeg: Datei nach AV1 umwandeln (VA-API)</div>
+      <pre class="code">ffmpeg -vaapi_device /dev/dri/renderD128 \
+  -hwaccel vaapi -hwaccel_output_format vaapi \
+  -i eingabe.mp4 \
+  -c:v av1_vaapi -b:v 4M -c:a copy \
+  ausgabe.mkv</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – ffmpeg: dasselbe über QSV (oneVPL)</div>
+      <pre class="code">ffmpeg -hwaccel qsv -hwaccel_output_format qsv \
+  -i eingabe.mp4 \
+  -c:v av1_qsv -b:v 4M -c:a copy \
+  ausgabe.mkv</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Während das läuft, zeigt <code>sudo intel_gpu_top</code> Last auf der Engine „Video“. Bleibt sie bei null, kodiert ffmpeg auf der CPU. Jellyfin und Plex wählen in ihren Einstellungen „Intel QuickSync (QSV)“ oder „VA-API“, Jellyfin braucht für AV1-Encoding mindestens Version 10.9.</p>
+  </div>
+
+  <!-- Step 10 -->
+  <div id="docker" class="step">
+    <div class="step-header">
+      <div class="step-num">10</div>
+      <div class="step-title">GPU im Docker-Container</div>
+    </div>
+
+    <p>Ein Container braucht vom Host nur den Kernel-Treiber und die Gerätedatei. Compute-Runtime und Media-Treiber bringt das Image selbst mit. Der Prozess im Container muss Mitglied der Host-Gruppe <code>render</code> sein, und zwar über die numerische GID:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">getent group render | cut -d: -f3        <span class="cmt"># z. B. 992</span>
+
+docker run --rm -it \
+  --device /dev/dri/renderD128:/dev/dri/renderD128 \
+  --group-add "$(getent group render | cut -d: -f3)" \
+  ubuntu:26.04 ls -l /dev/dri</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label file">compose.yaml – Ausschnitt</div>
+      <pre class="code">services:
+  jellyfin:
+    image: jellyfin/jellyfin
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    group_add:
+      - "992"   <span class="cmt"># GID der Gruppe render auf dem Host</span></pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Ohne passende GID meldet der Container <code>Permission denied</code> auf der Gerätedatei. <code>--privileged</code> löst das auch, gibt dem Container aber Zugriff auf alle Geräte des Hosts und ist für eine einzelne GPU nicht nötig.</p>
+  </div>
+
+  <!-- Step 11 -->
+  <div id="compute" class="step">
+    <div class="step-header">
+      <div class="step-num">11</div>
+      <div class="step-title">Compute: OpenCL, Level Zero, oneAPI, PyTorch</div>
+    </div>
+
+    <p>Nach Schritt 4 laufen OpenCL und Level Zero. Das genügt für fertige Programme wie Blender (Cycles mit oneAPI-Backend), Darktable oder PyTorch. Das oneAPI-Repository braucht nur, wer selbst SYCL-Code kompiliert oder MKL und oneDNN direkt nutzt:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – oneAPI (optional)</div>
+      <pre class="code">wget -O- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB | \
+  gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null
+echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" | \
+  sudo tee /etc/apt/sources.list.d/oneAPI.list
+
+sudo apt update
+sudo apt install -y intel-oneapi-compiler-dpcpp-cpp intel-oneapi-mkl
+
+source /opt/intel/oneapi/setvars.sh
+sycl-ls</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe sycl-ls (gekürzt)</div>
+      <pre class="code no-copy">[level_zero:gpu:0] Intel(R) Level-Zero, Intel(R) Arc(TM) Pro B60 Graphics
+[opencl:gpu:0] Intel(R) OpenCL Graphics, Intel(R) Arc(TM) Pro B60 Graphics</pre>
+    </div>
+
+    <p>PyTorch unterstützt Intel-GPUs als Gerät <code>xpu</code>. Der passende Build kommt aus einem eigenen Paketindex. Der Standard-Build von PyPI rechnet nur auf der CPU:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – PyTorch mit XPU</div>
+      <pre class="code">uv venv ~/venv-xpu
+uv pip install --python ~/venv-xpu torch --index-url https://download.pytorch.org/whl/xpu
+~/venv-xpu/bin/python -c "import torch; print(torch.xpu.is_available(), torch.xpu.get_device_name(0))"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Gibt der Test <code>False</code> aus, hilft ein Blick auf die Version. Endet sie auf <code>+cpu</code>, ist der falsche Build installiert. Sonst fehlt meist der Level-Zero-Loader <code>libze1</code>. Das Repository beschreibt diesen Fall für Unsloth Studio in <a href="https://github.com/wlanboy/intel-arc-for-ubuntu/blob/main/unsloth/fix-unsloth-studio.md" target="_blank" rel="noopener"><code>fix-unsloth-studio.md</code></a>.</p>
+  </div>
+
+  <!-- Step 12 -->
+  <div id="llm" class="step">
+    <div class="step-header">
+      <div class="step-num">12</div>
+      <div class="step-title">LLMs: llama.cpp, Ollama und llm-scaler</div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Weg</th><th>Backend</th><th>Hinweise</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>llama.cpp</td><td>Vulkan oder SYCL</td><td>Fertige Binaries für beide Backends in den Releases. Vulkan braucht nur Mesa, SYCL braucht die Compute-Runtime. Welches schneller ist, hängt von Karte und Modell ab</td></tr>
+        <tr><td>Ollama</td><td>Vulkan</td><td>Ollama hat kein SYCL-Backend. Rechnet es trotz Arc auf der CPU, hilft <code>OLLAMA_VULKAN=1</code> in der Umgebung des Dienstes</td></tr>
+        <tr><td>llm-scaler</td><td>vLLM für Arc Pro</td><td>Intels vLLM-Image <code>intel/llm-scaler-vllm</code> für B60 und B70 mit OpenAI-kompatibler API, FP8/INT4 und mehreren GPUs</td></tr>
+        <tr><td>IPEX-LLM</td><td>eingestellt</td><td>Intel hat das Projekt im Januar 2026 archiviert. Anleitungen auf dieser Basis nicht mehr verwenden</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – Ollama auf Vulkan umstellen</div>
+      <pre class="code">sudo systemctl edit ollama
+<span class="cmt"># im Editor eintragen:</span>
+<span class="cmt"># [Service]</span>
+<span class="cmt"># Environment="OLLAMA_VULKAN=1"</span>
+sudo systemctl restart ollama
+journalctl -u ollama -n 50 | grep -i vulkan</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Für llm-scaler startet das Repository den Container mit <code>--device /dev/dri</code> und einem Modellverzeichnis vom Host. Intel rät vom Tag <code>latest</code> ab, deshalb steht die Version fest im Befehl. Im Dezember 2026 ist <code>1.5</code> das stabile Release:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash – llm-scaler (Arc Pro B60/B70)</div>
+      <pre class="code">docker pull intel/llm-scaler-vllm:1.5
+
+docker run -td --name llm-scaler \
+  --net=host --device /dev/dri --shm-size=32g \
+  -v ~/models:/llm/models \
+  --entrypoint /bin/bash \
+  intel/llm-scaler-vllm:1.5</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Den vollständigen <code>vllm serve</code>-Aufruf mit Quantisierung und Tensor-Parallelität enthält Abschnitt 7 der <a href="https://github.com/wlanboy/intel-arc-for-ubuntu/blob/main/drivers/intel-arc-resolute-raccoon.md" target="_blank" rel="noopener">Anleitung für 26.04</a>. Intel testet llm-scaler nur unter Ubuntu 24.04. Unter 26.04 funktioniert der Container, der Offline-Installer aus dem llm-scaler-README aber nicht.</p>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Wie viel Modell auf die Karte passt, rechnet der <a href="https://wlanboy.github.io/vram-model-calculator/" target="_blank" rel="noopener">VRAM Calculator</a> aus. Eine B580 hat 12&nbsp;GB, eine A770 16&nbsp;GB, eine Pro B60 24&nbsp;GB.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Referenz</div>
+
+  <!-- Troubleshooting -->
+  <div id="troubleshoot" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#f59e0b,#ef4444)">!</div>
+      <div class="step-title">Troubleshooting</div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Problem</th><th>Lösung</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Kein Kernel-Treiber</td>
+          <td><code>lspci -k</code> zeigt keine Zeile <code>Kernel driver in use</code>. Unter 24.04 fehlt der HWE-Kernel (Schritt 2). Bei Battlemage muss der Kernel mindestens 6.12 sein</td>
+        </tr>
+        <tr>
+          <td>clinfo zeigt keine Intel-Plattform</td>
+          <td>Gruppe <code>render</code> mit <code>id</code> prüfen, nach <code>usermod</code> neu anmelden. Ist <code>intel-opencl-icd</code> installiert?</td>
+        </tr>
+        <tr>
+          <td>Permission denied auf renderD128</td>
+          <td>Auf dem Host: Gruppe <code>render</code>. Im Container: <code>--group-add</code> mit der GID des Hosts (Schritt 10)</td>
+        </tr>
+        <tr>
+          <td>Paketkonflikte bei apt</td>
+          <td>Zwei Quellen gleichzeitig aktiv, etwa PPA und Intel-Repository, oder Noble-Pakete auf 26.04. Nur eine Quelle behalten (Schritt 3), danach <code>sudo apt install -f</code></td>
+        </tr>
+        <tr>
+          <td>Transkodieren bricht ab (Battlemage)</td>
+          <td>ReBAR ist aus. Im BIOS Above 4G Decoding und Re-Size BAR einschalten, CSM aus (Schritt 1)</td>
+        </tr>
+        <tr>
+          <td>Hoher Verbrauch im Leerlauf</td>
+          <td>ASPM ist aus (Schritt 8). Mit zwei Monitoren oder laufendem Video bleibt der Verbrauch auch mit ASPM hoch</td>
+        </tr>
+        <tr>
+          <td>Lüfter dreht im Leerlauf hoch (Battlemage)</td>
+          <td>Bekanntes Problem mit veralteten Temperaturwerten im <code>xe</code>-Treiber. Kernel und <code>linux-firmware</code> aktuell halten, Intel hat neue Lüfter-Firmware über <code>linux-firmware</code> verteilt</td>
+        </tr>
+        <tr>
+          <td>nvtop zeigt die Karte nicht</td>
+          <td><code>nvtop --version</code> prüfen. <code>xe</code>-Karten erscheinen erst ab 3.2.0 (Schritt 7)</td>
+        </tr>
+        <tr>
+          <td>torch.xpu.is_available() ist False</td>
+          <td>CPU-Build installiert (Version endet auf <code>+cpu</code>) oder <code>libze1</code> fehlt (Schritt 11)</td>
+        </tr>
+        <tr>
+          <td>Ollama rechnet auf der CPU</td>
+          <td><code>OLLAMA_VULKAN=1</code> setzen und den Dienst neu starten (Schritt 12)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Sources -->
+  <div id="sources" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">↗</div>
+      <div class="step-title">Quellen</div>
+    </div>
+
+    <ul>
+      <li><a href="https://github.com/wlanboy/intel-arc-for-ubuntu" target="_blank" rel="noopener">wlanboy/intel-arc-for-ubuntu</a>: Anleitungen für 24.04 und 26.04, Skripte <code>drivers.sh</code>, <code>verify.sh</code>, <code>neo.sh</code>, <code>nvtop.sh</code></li>
+      <li><a href="https://dgpu-docs.intel.com/legacy/installation-guides/installing-packages-from-the-intel-ppa.html" target="_blank" rel="noopener">Intel: Installing Packages from Ubuntu PPA</a></li>
+      <li><a href="https://launchpad.net/~kobuk-team/+archive/ubuntu/intel-graphics" target="_blank" rel="noopener">Launchpad: Kobuk-PPA intel-graphics</a></li>
+      <li><a href="https://github.com/intel/compute-runtime" target="_blank" rel="noopener">intel/compute-runtime</a>: unterstützte Plattformen, Releases</li>
+      <li><a href="https://jellyfin.org/docs/general/post-install/transcoding/hardware-acceleration/intel/" target="_blank" rel="noopener">Jellyfin: Hardware Acceleration on Intel GPU</a>: Kernel-Versionen, ReBAR, ASPM, Docker</li>
+      <li><a href="https://www.phoronix.com/review/intel-xe-i915-linux-619" target="_blank" rel="noopener">Phoronix: Xe vs. i915 auf Arc Alchemist</a></li>
+      <li><a href="https://www.phoronix.com/news/Fan-Control-BMG-Firmware" target="_blank" rel="noopener">Phoronix: Lüfter-Firmware für Battlemage</a></li>
+      <li><a href="https://github.com/intel/llm-scaler" target="_blank" rel="noopener">intel/llm-scaler</a></li>
+      <li><a href="https://github.com/ollama/ollama/issues/16930" target="_blank" rel="noopener">Ollama Issue #16930</a>: Vorschlag für ein SYCL-Backend</li>
+    </ul>
+  </div>
+
+</div><!-- /doc-body -->
+
+<script>
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

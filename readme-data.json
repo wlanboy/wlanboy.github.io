@@ -660,14 +660,32 @@
     "name": "haproxy-monitoring",
     "description": "HA Proxy Monitoring",
     "url": "https://github.com/wlanboy/haproxy-monitoring",
-    "pushed_at": "2026-11-29T18:58:42Z",
+    "pushed_at": "2026-12-20T08:28:53Z",
     "default_branch": "main",
     "readmes": [
+      {
+        "path": "alertmanager/alertmanager.md",
+        "title": "Alertmanager",
+        "description": "Diese Datei beschreibt alertmanager/alertmanager.yml: Routing, Empfänger und Unterdrückungsregeln. Die Alert-Regeln selbst stehen in prometheus/prometheus.md.",
+        "type": "text"
+      },
+      {
+        "path": "blackbox/blackbox.md",
+        "title": "Blackbox Exporter",
+        "description": "Diese Datei beschreibt den Blackbox Exporter, also das Modul http_2xx in blackbox/blackbox.yml, die Anbindung an Prometheus und die Metriken, die daraus entstehen.",
+        "type": "text"
+      },
       {
         "path": "config-generator/README.md",
         "title": "generate_targets.py",
         "description": "Das Script fragt den Stats-Endpoint (CSV-Export) einer oder mehrerer HAProxy-Instanzen ab und schreibt zwei Prometheus-file_sd-Dateien.",
         "type": "module"
+      },
+      {
+        "path": "docker-compose.md",
+        "title": "Stack, Compose und Start",
+        "description": "Diese Datei beschreibt, wie docker-compose.yml, start.sh und .env den Stack zusammensetzen. Sie behandelt Dienste, Abhängigkeiten, Volumes, Netzwerk, Zugangsdaten und die gemeinsame Härtung der Container.",
+        "type": "text"
       },
       {
         "path": "grafana/dashboards.md",
@@ -682,6 +700,18 @@
         "type": "text"
       },
       {
+        "path": "loadgen/loadgen.md",
+        "title": "Lastgenerator",
+        "description": "Diese Datei beschreibt den Dienst loadgen und das Skript loadgen/load.sh. Er erzeugt Traffic, damit das Dashboard HAProxy Traffic und der Alert HAProxyBackendHigh5xxRate Daten haben.",
+        "type": "text"
+      },
+      {
+        "path": "nginx/nginx.md",
+        "title": "Demo-Backends (nginx)",
+        "description": "Diese Datei beschreibt den Container nginx, der alle 23 HAProxy-Backends bedient, und die vier Demo-Ports mit absichtlich schlechtem Verhalten. Die Konfiguration steht in nginx/nginx.conf, die Antworten erzeugt nginx/demo.js.",
+        "type": "text"
+      },
+      {
         "path": "prometheus/prometheus.md",
         "title": "prometheus.yml",
         "description": "Konfiguration des Prometheus-Servers für diesen Stack. Sie definiert zwei Scrape-Jobs. Der Job haproxy liest die Metriken des nativen Prometheus-Exporters jeder HAProxy-Instanz, der Job blackbox-http prüft jeden HAProxy-Backend-Server über den Blackbox Exporter per HTTP auf eine 2xx-Antwort. Dazu…",
@@ -692,6 +722,12 @@
         "title": "HAProxy Monitoring Stack",
         "description": "Vollständiger Monitoring-Stack für HAProxy mit Prometheus, Alertmanager, Grafana und Blackbox Exporter. Das Setup simuliert eine Microservice-Landschaft mit 23 HAProxy-Backends, die alle ein interner nginx-Container bedient. Vier Backends verhalten sich absichtlich schlecht. Sie antworten langsam…",
         "type": "readme"
+      },
+      {
+        "path": "scripts/chaos.md",
+        "title": "Ausfälle vorführen (chaos.sh)",
+        "description": "Diese Datei beschreibt scripts/chaos.sh. Das Skript setzt Server über die Runtime-API von HAProxy in Wartung oder Drain, damit sich Ausfälle in Grafana, Prometheus und Alertmanager vorführen lassen. Den Generator generate_haproxy.py beschreibt haproxy/haproxy.md.",
+        "type": "text"
       },
       {
         "path": "stats/README.md",
@@ -1506,13 +1542,13 @@
     "name": "me",
     "description": "GitHub-Pages-Kontaktseite für einen CNAME-Record (Bulma)",
     "url": "https://github.com/wlanboy/me",
-    "pushed_at": "2026-11-28T08:15:41Z",
+    "pushed_at": "2026-12-20T14:03:52Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
         "title": "me",
-        "description": "github page for using CNAME record. The page is a contact page with the address me at wlanboy dot com, styled with Bulma.",
+        "description": "github page about me and my work.",
         "type": "readme"
       }
     ]
@@ -1794,7 +1830,7 @@
     "name": "pi-container",
     "description": "Pi container",
     "url": "https://github.com/wlanboy/pi-container",
-    "pushed_at": "2026-12-20T08:25:24Z",
+    "pushed_at": "2026-12-20T12:44:20Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1908,7 +1944,7 @@
     "name": "prometheus_helper",
     "description": "Python based Prometheus health helper",
     "url": "https://github.com/wlanboy/prometheus_helper",
-    "pushed_at": "2026-12-20T08:17:17Z",
+    "pushed_at": "2026-12-20T15:26:51Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1951,6 +1987,12 @@
         "path": "docs/metriken.md",
         "title": "Metrik-Referenz",
         "description": "Alle Metriken, die server.py unter /metrics bereitstellt. Alle sind Gauges. Betrieb und Verhalten des Endpunkts stehen in metrik-endpunkt.md.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/server-analyse.md",
+        "title": "Erweiterte Analysen",
+        "description": "main.py gibt nach Target-Tabelle, TSDB-Übersicht und Runtime-Info weitere Abschnitte aus. server.py stellt die Werte als Metriken bereit (siehe metriken.md). Jede Zusatzabfrage ist optional: Schlägt sie fehl, steht eine Warnung auf stderr, der Lauf endet deshalb nicht mit Exit-Code 1.",
         "type": "docs"
       },
       {
@@ -2466,9 +2508,15 @@
     "name": "testing",
     "description": "My personal testing ground.",
     "url": "https://github.com/wlanboy/testing",
-    "pushed_at": "2026-12-20T08:08:40Z",
+    "pushed_at": "2026-12-20T14:22:02Z",
     "default_branch": "gh-pages",
     "readmes": [
+      {
+        "path": "docs/attractors.md",
+        "title": "Seltsame Attraktoren",
+        "description": "Seite attractors.html · Code attractors.js",
+        "type": "docs"
+      },
       {
         "path": "docs/collatz.md",
         "title": "Collatz-Vermutung",
@@ -2476,9 +2524,21 @@
         "type": "docs"
       },
       {
+        "path": "docs/fourier.md",
+        "title": "Fourier-Epizykel",
+        "description": "Seite fourier.html · Code fourier.js",
+        "type": "docs"
+      },
+      {
         "path": "docs/gol.md",
         "title": "Game of Life",
         "description": "Seite gol.html · Code gol.js, gol.css",
+        "type": "docs"
+      },
+      {
+        "path": "docs/grayscott.md",
+        "title": "Reaktions-Diffusion",
+        "description": "Seite grayscott.html · Code grayscott.js",
         "type": "docs"
       },
       {
@@ -2503,6 +2563,12 @@
         "path": "docs/md.md",
         "title": "Markdown Converter",
         "description": "Seite md.html · Style md.css",
+        "type": "docs"
+      },
+      {
+        "path": "docs/phyllo.md",
+        "title": "Phyllotaxis und Fibonacci",
+        "description": "Seite phyllo.html · Code phyllo.js",
         "type": "docs"
       },
       {
@@ -2724,7 +2790,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-20T08:13:55Z",
+    "pushed_at": "2026-12-20T08:36:43Z",
     "default_branch": "main",
     "readmes": [
       {

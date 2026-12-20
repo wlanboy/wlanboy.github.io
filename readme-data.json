@@ -408,9 +408,75 @@
     "name": "dotnet-container",
     "description": "Best practices dotnet core container",
     "url": "https://github.com/wlanboy/dotnet-container",
-    "pushed_at": "2026-12-19T10:28:21Z",
+    "pushed_at": "2026-12-20T08:22:42Z",
     "default_branch": "main",
     "readmes": [
+      {
+        "path": "docs/ci-workflows.md",
+        "title": "CI und Workflows",
+        "description": "Zwei GitHub-Workflows unter .github/workflows/.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/csproj.md",
+        "title": "Projektdatei",
+        "description": "dotnetrest/dotnetrest.csproj nutzt das SDK Microsoft.NET.Sdk.Web mit net10.0. Das Target-Framework muss zu den Image-Tags 10.0 passen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/docker-image.md",
+        "title": "Docker-Image",
+        "description": "Das Dockerfile liegt in dotnetrest/, der Build-Kontext ist dieser Ordner.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/endpunkte-und-openapi.md",
+        "title": "Endpunkte und OpenAPI",
+        "description": "Schreibende Endpunkte gibt es nicht. TodoService hält fünf Beispiel-Todos im Speicher.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/health-checks.md",
+        "title": "Health-Checks und Fehlerbehandlung",
+        "description": "AddHealthChecks() registriert zwei Checks mit den Tags live und ready. MapHealthChecks filtert per Tag, jeder Pfad führt nur seinen eigenen Check aus. Beide liefern 200 mit dem Text Healthy.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/konfiguration.md",
+        "title": "Konfiguration",
+        "description": "Von niedriger zu hoher Priorität: appsettings.json aus dem Image, dazu appsettings.<Environment>.json falls vorhanden; /app/config/appsettings.Production.json, optionales Overlay; Environment-Variablen; Kommandozeilen-Argumente.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/kubernetes-helm.md",
+        "title": "Kubernetes und Helm",
+        "description": "Das Chart liegt in dotnetrest-chart/. Die vollständige Beschreibung mit allen Values, Installation und Prüfbefehlen steht in dotnetrest-chart.md. Diese Seite fasst die Entscheidungen zusammen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/logging.md",
+        "title": "Logging",
+        "description": "In Development bleibt der simple-Formatter aktiv. In allen anderen Environments schaltet builder.Logging.AddJsonConsole() auf JSON um. Log-Aggregatoren lesen die Zeilen dann ohne eigenes Parsing.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/native-aot.md",
+        "title": "Native AOT",
+        "description": "PublishAot=true kompiliert die App zu nativem Maschinencode. Das Image braucht keine .NET-Runtime, nur OS-Bibliotheken (runtime-deps).",
+        "type": "docs"
+      },
+      {
+        "path": "docs/README.md",
+        "title": "Dokumentation",
+        "description": "Todo-REST-API dotnetrest (ASP.NET Core Minimal APIs, .NET 10) als Native-AOT-Image. Jeder Aspekt steht in einer eigenen Datei.",
+        "type": "module"
+      },
+      {
+        "path": "docs/tests.md",
+        "title": "Tests",
+        "description": "Das Projekt dotnetrest.Tests/ nutzt xUnit v3 und WebApplicationFactory<Program>. Die App läuft im Testprozess, ohne AOT und ohne Container.",
+        "type": "docs"
+      },
       {
         "path": "dotnetrest-chart/dotnetrest-chart.md",
         "title": "Helm-Chart: dotnetrest",
@@ -930,7 +996,7 @@
     "name": "Java-within-kubernetes",
     "description": "Optimiertes Deployment einer JVM in Kubernetes",
     "url": "https://github.com/wlanboy/Java-within-kubernetes",
-    "pushed_at": "2026-12-19T10:43:43Z",
+    "pushed_at": "2026-12-20T08:19:57Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -950,6 +1016,84 @@
         "title": "Helm-Chart hello-world",
         "description": "Diese Datei erklärt das Helm-Chart in chart/, das den Spring-Boot-Service mit zwei Replicas deployt. Sie geht Chart.yaml, values.yaml und jedes Template durch, beschreibt Probes, Ressourcen und das PodDisruptionBudget und listet die Befehle für Install, Upgrade und Rollback.",
         "type": "text"
+      },
+      {
+        "path": "docs/build-properties.md",
+        "title": "Build-Zeit-Properties (application.properties)",
+        "description": "Diese Properties stehen in service/src/main/resources/application.properties, nicht in der ConfigMap. spring-boot:process-aot wertet die zugehörigen @Conditional-Annotationen beim Build aus und schreibt das Ergebnis als Bean-Definition fest. Zur Laufzeit gesetzt wären sie wirkungslos.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/deploy.md",
+        "title": "Deploy",
+        "description": "Es gibt drei Varianten mit denselben Einstellungen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/docker-image.md",
+        "title": "Docker-Image",
+        "description": "service/Dockerfile hat zwei Stages.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/ergebnis.md",
+        "title": "Ergebnis in Zahlen",
+        "description": "Gemessen im kind-Cluster mit Istio-Sidecar (chart/, 1 CPU, 130k Requests mit ~4300 req/s), verglichen mit dem Stand vor den Optimierungen (eclipse-temurin, JarLauncher, kein AOT-Cache, MaxRAMPercentage=70, Tomcat mit WebSocket und EL).",
+        "type": "docs"
+      },
+      {
+        "path": "docs/garbage-collector.md",
+        "title": "Garbage-Collector-Guide",
+        "description": "Ohne explizite Angabe wählt die JVM G1, wenn sie mindestens 2 CPUs und 1792 MB RAM sieht, sonst Serial. Das hängt vom Container ab, deshalb den GC immer explizit setzen. Beim AOT-Cache ist das ohnehin Pflicht.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/graceful-shutdown.md",
+        "title": "Graceful Shutdown & Istio",
+        "description": "Graceful Shutdown ist seit Spring Boot 3.4 Default (server.shutdown=graceful, spring.lifecycle.timeout-per-shutdown-phase=30s), die ConfigMap setzt dafür nichts. Tomcat bearbeitet laufende Requests bis zu 30 s zu Ende, statt sie abzubrechen. terminationGracePeriodSeconds: 45 ergibt sich aus 10 s…",
+        "type": "docs"
+      },
+      {
+        "path": "docs/jvm-flags.md",
+        "title": "JVM-Flags (JAVA_TOOL_OPTIONS)",
+        "description": "Gesetzt in javaOpts (Helm) bzw. JAVA_TOOL_OPTIONS in manifests/deployment.yaml.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/minimaler-tomcat.md",
+        "title": "Minimaler Tomcat",
+        "description": "Tomcat bleibt bewusst (kein Jetty). spring-boot-starter-webmvc zieht über spring-boot-starter-tomcat-runtime neben tomcat-embed-core auch tomcat-embed-websocket und tomcat-embed-el mit. Beide sind in der pom.xml ausgeschlossen: WebSocket: Spring Boot konfiguriert WebSocket nur @ConditionalOnClass…",
+        "type": "docs"
+      },
+      {
+        "path": "docs/nicht-umgesetzt.md",
+        "title": "Geprüft, aber bewusst nicht umgesetzt",
+        "description": "Zurück zur Übersicht.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/resource-limits.md",
+        "title": "Resource-Limits",
+        "description": "Rechnung für limits.memory, mit den gemessenen Werten (Docker, -m 384m, 170k Requests).",
+        "type": "docs"
+      },
+      {
+        "path": "docs/speicher-messen.md",
+        "title": "Speicher messen",
+        "description": "Das Runtime-Image ist ein JRE ohne jcmd. Für eine Messung im Pod -XX:NativeMemoryTracking=summary per --set javaOpts=... ergänzen (1–2 % Overhead) und einen JDK-Container als Ephemeral Container anhängen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/tomcat-konfiguration.md",
+        "title": "Server-/Tomcat-Konfiguration (ConfigMap)",
+        "description": "manifests/configmap.yaml bzw. config in den Helm-Values. Die Datei wird nach /config/ gemountet und über SPRING_CONFIG_ADDITIONAL_LOCATION=optional:file:/config/ geladen. additional-location ergänzt die eingebaute application.properties, statt sie zu ersetzen (anders als spring.config.location).",
+        "type": "docs"
+      },
+      {
+        "path": "docs/verfuegbarkeit-sicherheit.md",
+        "title": "Verfügbarkeit & Sicherheit",
+        "description": "Zurück zur Übersicht.",
+        "type": "docs"
       },
       {
         "path": "manifests/manifests.md",
@@ -1392,9 +1536,51 @@
     "name": "mirrorapi",
     "description": "python based microservice to forward the requst as response. ",
     "url": "https://github.com/wlanboy/mirrorapi",
-    "pushed_at": "2026-12-19T09:55:07Z",
+    "pushed_at": "2026-12-20T08:23:13Z",
     "default_branch": "main",
     "readmes": [
+      {
+        "path": "docs/architektur.md",
+        "title": "Architektur",
+        "description": "Diese Datei beschreibt den Aufbau der Anwendung. Sie zeigt die Module, den Weg eines Requests durch sie und die Technik darunter.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/container-und-ci.md",
+        "title": "Container, Build und CI",
+        "description": "Diese Datei beschreibt das Docker-Image, die Build-Skripte und die GitHub-Workflows.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/health.md",
+        "title": "Health und Readiness",
+        "description": "Diese Datei beschreibt die beiden Probe-Endpoints und die Info-Seite.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/konfiguration.md",
+        "title": "Konfiguration",
+        "description": "Diese Datei listet alle Umgebungsvariablen und die festen Werte der Anwendung.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/mirror.md",
+        "title": "Mirror: gespeicherte Responses",
+        "description": "Diese Datei beschreibt, wie MirrorAPI Request/Response-Paare speichert, wie ein Request ein Paar findet und wann Paare ablaufen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/steuerung.md",
+        "title": "Echo-Endpoints und Steuerung",
+        "description": "Diese Datei beschreibt die drei Echo-Endpoints, die Steuerparameter für Status-Code, Wartezeit und Fehlermeldung sowie die Regeln für Validierung und Header-Weitergabe.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/tests.md",
+        "title": "Tests",
+        "description": "Diese Datei beschreibt die automatischen Tests und wie man sie startet.",
+        "type": "docs"
+      },
       {
         "path": "features/features.md",
         "title": "Behave-Szenarien",
@@ -1419,7 +1605,7 @@
     "name": "MirrorService",
     "description": "Spring Framework based service mirroring requests with parameterized wait time and http response codes",
     "url": "https://github.com/wlanboy/MirrorService",
-    "pushed_at": "2026-12-18T07:18:01Z",
+    "pushed_at": "2026-12-20T08:25:17Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1427,6 +1613,90 @@
         "title": "MirrorService – Docker Build Varianten",
         "description": "Zwei Varianten stehen zur Verfügung. Beide nutzen Java 25, einen Multi-Stage-Build, Spring AOT, den JDK-25-AOT-Cache und Virtual Threads. Sie unterscheiden sich im Runtime-Image.",
         "type": "text"
+      },
+      {
+        "path": "docs/architektur.md",
+        "title": "Architektur",
+        "description": "src/main/resources/static/index.html ist die Startseite unter /.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/build-und-betrieb.md",
+        "title": "Build und lokaler Betrieb",
+        "description": "Java 25 und Maven 3.9, alternativ der Maven-Wrapper ./mvnw. Mit SDKMAN.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/ci-cd.md",
+        "title": "CI/CD mit GitHub Actions",
+        "description": "Die Workflows liegen in .github/workflows. Alle Actions sind auf einen Commit-Hash festgelegt.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/echo.md",
+        "title": "/echo",
+        "description": "/echo und jeder Pfad darunter geben den Request zurück, so wie der Dienst ihn empfangen hat. Das zeigt, was Ingress, Istio-Sidecar oder Proxy am Request verändern.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/fehlerbehandlung.md",
+        "title": "Fehlerbehandlung",
+        "description": "Validierungsfehler, ungültiges JSON und unbekannte Hosts bei /resolve und /ping kommen als Problem Details nach RFC 9457 mit Content-Type: application/problem+json. Der Schalter dafür ist spring.mvc.problemdetails.enabled.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/konfiguration.md",
+        "title": "Konfiguration",
+        "description": "Die Konfiguration steht in src/main/resources/application.yml. Spring Boot erlaubt, jeden Wert per Umgebungsvariable zu überschreiben.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/mirror.md",
+        "title": "/mirror",
+        "description": "/mirror liefert eine Antwort, die der Aufrufer festlegt: Statuscode, Verzögerung, Body und Header. Das taugt zum Testen von Timeouts, Retries, Fehlerbehandlung und Proxy-Verhalten.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/monitoring.md",
+        "title": "Monitoring",
+        "description": "Der Actuator läuft auf dem eigenen Management-Port 8081, getrennt vom API-Port 8003. Nach außen wird nur 8003 veröffentlicht, Probes und Prometheus greifen intern auf 8081 zu.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/openapi.md",
+        "title": "OpenAPI und Swagger UI",
+        "description": "Der Dienst beschreibt seine Endpunkte mit springdoc (springdoc-openapi-starter-webmvc-ui).",
+        "type": "docs"
+      },
+      {
+        "path": "docs/ping.md",
+        "title": "/ping",
+        "description": "GET /ping/{hostname}?timeoutMs=... löst den Namen auf und prüft, ob die Adresse erreichbar ist.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/README.md",
+        "title": "MirrorService Dokumentation",
+        "description": "Je Aspekt eine Datei. Die Einführung und die Kurzbeispiele stehen in der README.",
+        "type": "module"
+      },
+      {
+        "path": "docs/resolve.md",
+        "title": "/resolve",
+        "description": "GET /resolve/{hostname} löst einen Hostnamen per DNS auf und gibt alle Adressen zurück. Der Aufruf prüft die Namensauflösung aus Sicht des Containers oder Pods, also mit dessen Resolver und Suchdomänen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/sicherheit.md",
+        "title": "Sicherheit",
+        "description": "/mirror gibt jeden Body und jeden Header zurück, den der Aufrufer verlangt. Jeder kann damit einen Link bauen, der HTML mit Skript ausliefert, ein Cookie setzt oder per Location auf eine andere Seite weiterleitet. Die folgenden Vorgaben begrenzen das Risiko.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/tests.md",
+        "title": "Tests",
+        "description": "Die Tests liegen in src/test/java/com/wlanboy/mirrorservice und nutzen Spring Boot Test mit MockMvc.",
+        "type": "docs"
       },
       {
         "path": "mirror-chart/mirror-chart.md",
@@ -1524,9 +1794,69 @@
     "name": "pi-container",
     "description": "Pi container",
     "url": "https://github.com/wlanboy/pi-container",
-    "pushed_at": "2026-12-18T17:25:06Z",
+    "pushed_at": "2026-12-20T08:25:24Z",
     "default_branch": "main",
     "readmes": [
+      {
+        "path": "docs/code-review.md",
+        "title": "Code-Review",
+        "description": "Der Ordner prompts/ enthält Prompt-Vorlagen für zwei Arten von Review.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/helm-deployment.md",
+        "title": "Deployment mit Helm",
+        "description": "Das Chart liegt in chart/pi. pi ist ein Terminal-Programm ohne Netzwerk-Port. Der Pod wartet deshalb im Leerlauf (tini -- sleep infinity mit stdin und tty), pi startet per kubectl exec.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/image.md",
+        "title": "Image",
+        "description": "Das Dockerfile baut auf node:24-bookworm-slim und installiert den pi coding agent (@earendil-works/pi-coding-agent) global per npm.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/konfiguration.md",
+        "title": "Konfiguration",
+        "description": "Alle Konfigurationsdateien liegen im Agent-Verzeichnis /home/node/.pi/agent.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/llama-server.md",
+        "title": "llama.cpp-Server",
+        "description": "pi nutzt einen llama.cpp-Server, der außerhalb des Containers läuft. Es gibt zwei Wege, ihn anzubinden.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/sicherheit.md",
+        "title": "Sicherheit",
+        "description": "pi führt Shell-Befehle mit den Rechten des Containers aus. Alles, was der Pod erreichen kann (Netzwerk, gemountete Volumes, Umgebungsvariablen), kann auch das Modell erreichen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/skills.md",
+        "title": "Skills",
+        "description": "Der Ordner skills/ enthält Skills für pi. Jeder Skill ist ein Unterordner mit einer SKILL.md, die im Frontmatter name und description angibt.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/speicher.md",
+        "title": "Speicher",
+        "description": "Größe, Storage-Class und Access-Mode stehen unter persistence.<name> in values.yaml. existingClaim nutzt eine vorhandene PVC, enabled: false ersetzt das Volume durch ein emptyDir.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/start-skript.md",
+        "title": "start.sh und docker run",
+        "description": "start.sh startet den Container lokal für einen Projektordner. Das Skript fragt nach einem Basisordner (Standard ~/git), listet dessen Unterordner nach Änderungsdatum (neueste zuerst, versteckte Ordner ausgelassen) und startet den Container für den gewählten Ordner als /workspace.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/terminal-und-shell.md",
+        "title": "Terminal und Shell",
+        "description": "pi nutzt das Theme light/nachtschicht. Auf einem hellen Terminal zeigt pi das eingebaute Theme light, auf einem dunklen das mitgelieferte nachtschicht mit Petrol als Akzentfarbe und Bernstein für Überschriften. /settings wechselt das Theme für die laufende Installation, pi --use-theme system nur…",
+        "type": "docs"
+      },
       {
         "path": "local/AGENTS.md",
         "title": "Arbeitsumgebung",
@@ -1578,9 +1908,69 @@
     "name": "prometheus_helper",
     "description": "Python based Prometheus health helper",
     "url": "https://github.com/wlanboy/prometheus_helper",
-    "pushed_at": "2026-12-16T20:19:26Z",
+    "pushed_at": "2026-12-20T08:17:17Z",
     "default_branch": "main",
     "readmes": [
+      {
+        "path": "docs/alerts.md",
+        "title": "Alert-Beispiele",
+        "description": "Die Regeln arbeiten mit den Metriken aus metriken.md. Schwellen und for-Zeiten sind Ausgangswerte und müssen zur eigenen Umgebung passen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/docker.md",
+        "title": "Docker-Image",
+        "description": "Das Image enthält main.py, server.py und spring-client.py. Standardmäßig startet es den Metrik-Endpunkt aus metrik-endpunkt.md.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/entwicklung.md",
+        "title": "Entwicklung und Tests",
+        "description": "Das Projekt nutzt uv. Die Python-Version steht in .python-version (3.14), pyproject.toml verlangt mindestens 3.11.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/exit-codes.md",
+        "title": "Exit-Codes und --fail-on",
+        "description": "main.py eignet sich für Skripte und CI-Jobs, weil der Exit-Code den Befund widerspiegelt.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/konfiguration.md",
+        "title": "Konfiguration und Authentifizierung",
+        "description": "Alle Skripte lesen ihre Zugangsdaten aus Umgebungsvariablen oder aus einer .env-Datei. Als Vorlage dient .env.example.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/metrik-endpunkt.md",
+        "title": "Metrik-Endpunkt (server.py)",
+        "description": "server.py stellt dieselben Werte wie main.py dauerhaft unter /metrics bereit, sodass ein Prometheus-Server den Helper selbst scrapen kann. Die einzelnen Metriken stehen in metriken.md.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/metriken.md",
+        "title": "Metrik-Referenz",
+        "description": "Alle Metriken, die server.py unter /metrics bereitstellt. Alle sind Gauges. Betrieb und Verhalten des Endpunkts stehen in metrik-endpunkt.md.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/spring-client.md",
+        "title": "Spring-Boot-Analyse (spring-client.py)",
+        "description": "spring-client.py liest den Prometheus-Endpunkt einer einzelnen Spring-Boot-Anwendung (/actuator/prometheus) und sucht nach Ursachen für hohe Cardinality, bevor die Serien im Prometheus landen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/target-analyse.md",
+        "title": "Target-Analyse (main.py)",
+        "description": "main.py fragt /api/v1/targets und die Query-API ab und gibt pro Target eine Tabelle aus.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/tsdb-und-runtime.md",
+        "title": "TSDB- und Runtime-Übersicht",
+        "description": "Nach der Target-Tabelle gibt main.py zwei Abschnitte aus, die den Prometheus-Server selbst betreffen. Beide laufen unabhängig von den Targets. Schlägt einer fehl, meldet das Tool „nicht verfügbar“ und macht mit dem nächsten Abschnitt weiter.",
+        "type": "docs"
+      },
       {
         "path": "README.md",
         "title": "Prometheus Helper",
@@ -1614,9 +2004,111 @@
     "name": "randomfail",
     "description": "Ein absichtlich instabiler FastAPI-Service zur Simulation realer Ausfallszenarien in Kubernetes-Clustern.",
     "url": "https://github.com/wlanboy/randomfail",
-    "pushed_at": "2026-12-13T17:36:14Z",
+    "pushed_at": "2026-12-20T08:18:15Z",
     "default_branch": "main",
     "readmes": [
+      {
+        "path": "docs/api-endpunkte.md",
+        "title": "HTTP-Endpunkte",
+        "description": "Die Probes sind von SLOW_RESPONSE ausgenommen, außer SLOW_AFFECTS_PROBES=true.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/chaos-zyklus.md",
+        "title": "Chaos-Zyklus",
+        "description": "Der Chaos-Zyklus ist die Endlosschleife chaos_loop in main.py. Sie startet mit der Anwendung.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/cpu-burn.md",
+        "title": "CPU_BURN: CPU-Erschöpfung",
+        "description": "Mehrere Prozesse laufen in einer Endlosschleife und sättigen die zugewiesenen CPU-Kerne. So lassen sich CPU-Throttling und HPA-Reaktionen beobachten.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/crash.md",
+        "title": "CRASH: Harter Prozessabsturz",
+        "description": "Der Prozess endet sofort mit os._exit(1), ohne Cleanup, ohne Shutdown-Hooks und ohne SIGTERM-Verzögerung. Das simuliert einen Segfault oder eine unbehandelte Ausnahme.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/disk-fill.md",
+        "title": "DISK_FILL: Volume-Erschöpfung",
+        "description": "Der Service schreibt eine große Datei auf das eingebundene Volume. Damit lassen sich Storage-Limits, No space left on device und Eviction testen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/fd-exhaustion.md",
+        "title": "FD_EXHAUSTION: File-Descriptor-Erschöpfung",
+        "description": "Der Service öffnet Datei-Handles, ohne sie zu schließen, bis das Limit erreicht ist. Das simuliert FD-Leaks wie nicht geschlossene Datenbankverbindungen oder Sockets.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/konfiguration.md",
+        "title": "Konfiguration",
+        "description": "Alle Parameter kommen aus Umgebungsvariablen. Lokal und in Docker liefert die Datei .env die Defaults. Im Cluster setzt das Chart die Werte aus chaos.* in values.yaml.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/kubernetes-helm.md",
+        "title": "Deployment in Kubernetes (Helm)",
+        "description": "Die ausführliche Chart-Dokumentation mit allen Values steht in randomfail-chart.md. Diese Seite fasst zusammen, was für die Szenarien wichtig ist.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/lokaler-betrieb.md",
+        "title": "Lokaler Betrieb und Docker",
+        "description": "Python 3.12 oder neuer (das Image nutzt 3.15) uv",
+        "type": "docs"
+      },
+      {
+        "path": "docs/oom-kill.md",
+        "title": "OOM_KILL: Speichererschöpfung",
+        "description": "Der Service belegt immer mehr Arbeitsspeicher, bis das Memory-Limit des Containers erreicht ist und der Kernel den Prozess beendet.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/probes.md",
+        "title": "Health-Probes",
+        "description": "Der Service stellt zwei Probe-Endpunkte bereit. Das Chart verdrahtet sie im Deployment.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/readiness-flap.md",
+        "title": "READINESS_FLAP: Intermittierende Readiness",
+        "description": "Der Pod wechselt im festen Takt zwischen Ready und NotReady. Das simuliert instabile Datenbankverbindungen, Startup-Races oder kurze Überlast. Die Liveness-Probe bleibt unberührt, der Pod wird nicht neu gestartet.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/README.md",
+        "title": "Dokumentation",
+        "description": "Eine Seite pro Aspekt. Der Überblick steht in der README.",
+        "type": "module"
+      },
+      {
+        "path": "docs/sigterm-delay.md",
+        "title": "SIGTERM_DELAY: Verzögerter Graceful Shutdown",
+        "description": "Der Service beendet sich nach SIGTERM erst nach einer Wartezeit. Damit lässt sich prüfen, ob terminationGracePeriodSeconds ausreicht. Das Szenario hat keinen Endpoint und läuft nicht im Chaos-Zyklus. Es greift bei jedem SIGTERM, also bei kubectl delete pod, Rolling Update und Scale-Down.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/slow-death.md",
+        "title": "SLOW_DEATH: Liveness-Probe-Fehler",
+        "description": "Der Service meldet sich selbst als unhealthy. Damit lässt sich testen, wie Kubernetes auf eine fehlschlagende Liveness-Probe reagiert.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/slow-response.md",
+        "title": "SLOW_RESPONSE: Antwort-Verzögerung",
+        "description": "Jeder HTTP-Request wird künstlich verzögert. Der Pod bleibt am Leben, liefert aber langsame Antworten. So testet man Client-Timeouts, Ingress- und Mesh-Timeouts sowie Probe-Timeouts.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/stable.md",
+        "title": "STABLE: Kein Chaos",
+        "description": "STABLE ist eines der Szenarien, die der Chaos-Zyklus auswürfeln kann. Der Service läuft dann ohne injizierten Fehler. Vor dem Szenario räumt der Zyklus den Zustand des vorigen Szenarios auf, STABLE dient also als Ruhephase zwischen zwei Störungen.",
+        "type": "docs"
+      },
       {
         "path": "randomfail-chart/randomfail-chart.md",
         "title": "Helm Chart: randomfail",
@@ -1851,13 +2343,61 @@
     "name": "spring-ai-mcp",
     "description": "Spring Based Hello World MCP Server",
     "url": "https://github.com/wlanboy/spring-ai-mcp",
-    "pushed_at": "2026-12-17T08:50:53Z",
+    "pushed_at": "2026-12-20T08:15:32Z",
     "default_branch": "main",
     "readmes": [
       {
+        "path": "docs/abhaengigkeiten.md",
+        "title": "Abhängigkeiten (pom.xml)",
+        "description": "Spring Boot 4.2.0 ist der Parent. Die Spring-AI-Version steuert die BOM org.springframework.ai:spring-ai-bom über die Property spring-ai.version (hier 2.1.0). Spring AI 2.1 ist für Spring Boot 4.2 gebaut, beide Versionen sollten gemeinsam angehoben werden.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/betrieb.md",
+        "title": "Betrieb",
+        "description": "Der Server lauscht auf http://localhost:8080. Ein schneller Test im Modus STATELESS.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/clients.md",
+        "title": "Clients anbinden",
+        "description": "Passend zu protocol=STATELESS (bzw. STREAMABLE) nutzt der Client den Streamable-HTTP-Endpoint /mcp, nicht /sse.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/konfiguration.md",
+        "title": "Konfiguration (application.properties)",
+        "description": "name und version meldet der Server an Clients (serverInfo). protocol wählt den Transport-Modus, siehe Protokoll-Varianten.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/projekt-aufbau.md",
+        "title": "Projektaufbau",
+        "description": "Ein minimaler MCP-Server auf Basis von Spring Boot 4.2 und Spring AI 2.1. Er ist eine Vorlage für eigene Integrationen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/protokoll-varianten.md",
+        "title": "Protokoll-Varianten (spring.ai.mcp.server.protocol)",
+        "description": "Der WebMVC- und der WebFlux-Starter registrieren je nach Wert dieser Property eine von vier Transport-Implementierungen (McpServerSseWebMvcAutoConfiguration, McpServerStreamableHttpWebMvcAutoConfiguration, McpServerStatelessWebMvcAutoConfiguration, McpServerModernWebMvcAutoConfiguration bzw. die…",
+        "type": "docs"
+      },
+      {
+        "path": "docs/tests.md",
+        "title": "Tests",
+        "description": "McpModernEndpointTests prüft außerdem, dass der Server Requests ohne die neuen Header mit HTTP 400 und dem Fehlercode -32020 ablehnt.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/tools-und-ressourcen.md",
+        "title": "Tools und Ressourcen",
+        "description": "HelloWorldTools.java enthält alle MCP-Funktionen als annotierte Methoden einer Spring-Bean.",
+        "type": "docs"
+      },
+      {
         "path": "readme.md",
         "title": "Spring AI based MCP Hello World Server",
-        "description": "Ein minimaler MCP-Server (Model Context Protocol) auf Basis von Spring Boot 4.2 und Spring AI 2.1.",
+        "description": "Ein minimaler MCP-Server (Model Context Protocol) auf Basis von Spring Boot 4.2 und Spring AI 2.1. Das Model Context Protocol ist ein offener Standard, mit dem KI-Modelle strukturiert auf externe Tools und Dienste zugreifen.",
         "type": "readme"
       }
     ]
@@ -2184,7 +2724,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-20T08:12:19Z",
+    "pushed_at": "2026-12-20T08:13:55Z",
     "default_branch": "main",
     "readmes": [
       {

@@ -324,6 +324,7 @@ input[type="text"]::placeholder { color: var(--text-muted); }
   width: 100%;
   max-width: 700px;
   max-height: 88vh;
+  max-height: 88dvh;
   overflow-y: auto;
   position: relative;
   box-shadow: 0 32px 80px rgba(0,0,0,0.55), 0 0 0 1px var(--border);
@@ -533,3 +534,29 @@ pre#modalText {
 
 #no-results { text-align: center; color: var(--text-muted); margin: 1.4rem 1rem; }
 .hidden { display: none !important; }
+
+/* ─── TOUCH-GERÄTE: keine hängenden Hover-Effekte ─── */
+@media (hover: none) {
+  .card:hover, .link-card:hover, .feature-btn:hover,
+  .ctrl-btn:hover, a#terminalLink:hover, #modalLink:hover { transform: none; }
+  .card:hover { box-shadow: var(--shadow); }
+}
+
+/* ─── SCHMALE DISPLAYS ─── */
+@media (max-width: 640px) {
+  header { padding: 3.2rem 1rem 1.4rem; }
+  #toggleTheme { top: 0.7rem; right: 1rem; width: 44px; height: 44px; }
+  #search-wrapper { margin-top: 1rem; }
+  input[type="text"] { padding-top: 13px; padding-bottom: 13px; }
+  #rubrics { padding: 0 1rem; gap: 0.6rem; }
+  .rubric { padding: 12px 14px; }
+  .panel { padding: 1.1rem 1rem 1.5rem; }
+  .feature-btn { flex-basis: 100%; flex-wrap: wrap; row-gap: 0.15rem; }
+  .feature-btn .feature-desc { white-space: normal; }
+  .link-card { padding: 14px 15px; }
+  #modal { padding: 0.5rem; }
+  #modalContent { padding: 1.3rem 1.1rem; max-height: 94vh; max-height: 94dvh; }
+  #modalClose { width: 44px; height: 44px; top: 0.5rem; right: 0.5rem; font-size: 1rem; }
+  #modalTitle { padding-right: 3rem; }
+  #modalLink { padding: 12px 22px; }
+}

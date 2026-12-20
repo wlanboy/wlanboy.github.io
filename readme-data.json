@@ -1191,7 +1191,7 @@
     "name": "lgtm",
     "description": "Docker compose for LGTM Stack (Loki, Grafana, Tempo, Mimir)",
     "url": "https://github.com/wlanboy/lgtm",
-    "pushed_at": "2026-12-02T18:06:47Z",
+    "pushed_at": "2026-12-20T05:32:11Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1335,9 +1335,21 @@
     "name": "md",
     "description": "GitHub-Pages-Testseite für A- und CAA-Record mit zwei 3D-Neon-Spielen",
     "url": "https://github.com/wlanboy/md",
-    "pushed_at": "2026-12-19T09:32:09Z",
+    "pushed_at": "2026-12-20T08:07:54Z",
     "default_branch": "main",
     "readmes": [
+      {
+        "path": "maze/README.md",
+        "title": "Neon Maze",
+        "description": "Ego-Perspektive-Labyrinth im Neon-Grid-Stil. Man sucht in einem Zufallslabyrinth den Ausgang unter der orangen Lichtsäule.",
+        "type": "module"
+      },
+      {
+        "path": "race/README.md",
+        "title": "Neon Race",
+        "description": "Motorradrennen im Neon-Grid-Stil. Man fährt drei Runden auf einem 1764 m langen Rundkurs gegen KI-Fahrer.",
+        "type": "module"
+      },
       {
         "path": "README.md",
         "title": "md",
@@ -1914,13 +1926,55 @@
     "name": "testing",
     "description": "My personal testing ground.",
     "url": "https://github.com/wlanboy/testing",
-    "pushed_at": "2026-11-28T08:15:43Z",
+    "pushed_at": "2026-12-20T08:08:40Z",
     "default_branch": "gh-pages",
     "readmes": [
       {
+        "path": "docs/collatz.md",
+        "title": "Collatz-Vermutung",
+        "description": "Seite collatz.html · Code collatz.js, collatz.css",
+        "type": "docs"
+      },
+      {
+        "path": "docs/gol.md",
+        "title": "Game of Life",
+        "description": "Seite gol.html · Code gol.js, gol.css",
+        "type": "docs"
+      },
+      {
+        "path": "docs/langton.md",
+        "title": "Langton's Ant",
+        "description": "Seite langton.html · Code langton.js, langton.css",
+        "type": "docs"
+      },
+      {
+        "path": "docs/lorenz.md",
+        "title": "Lorenz-Attraktor",
+        "description": "Seite lorenz.html · Code lorenz.js",
+        "type": "docs"
+      },
+      {
+        "path": "docs/mandel.md",
+        "title": "Mandelbrot",
+        "description": "Seite mandel.html · Code mandel.js, mandel.css",
+        "type": "docs"
+      },
+      {
+        "path": "docs/md.md",
+        "title": "Markdown Converter",
+        "description": "Seite md.html · Style md.css",
+        "type": "docs"
+      },
+      {
+        "path": "docs/primes.md",
+        "title": "Primzahlen",
+        "description": "Seite primes.html · Code primes.js, primes.css",
+        "type": "docs"
+      },
+      {
         "path": "README.md",
         "title": "testing",
-        "description": "GitHub Pages site with small browser experiments in HTML, CSS and JavaScript. It contains Game of Life, Collatz sequences, the Lorenz attractor, the Mandelbrot set, Langton's Ant, prime number visualizations and a Markdown converter.",
+        "description": "GitHub Pages Site mit kleinen Browser-Experimenten in HTML, CSS und JavaScript. Es gibt keinen Build-Schritt und keine eigenen Abhängigkeiten. Nur der Markdown Converter lädt zwei Bibliotheken per CDN.",
         "type": "readme"
       }
     ]
@@ -2022,13 +2076,79 @@
     "name": "vram-model-calculator",
     "description": "Python based calculator for total vram usage of you gguf models",
     "url": "https://github.com/wlanboy/vram-model-calculator",
-    "pushed_at": "2026-12-19T14:13:51Z",
+    "pushed_at": "2026-12-20T07:49:01Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "gguf-format.md",
         "title": "GGUF-Format – Technische Übersicht",
         "description": "GGUF (GGML Universal Format) ist das binäre Dateiformat für KI-Modelle, das von llama.cpp verwendet wird. Es löste das ältere GGML- und GGJT-Format ab und wurde so konzipiert, dass Metadaten, Tokenizer und Tensor-Gewichte in einer einzigen Datei gespeichert werden können.",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/bonsai.md",
+        "title": "Bonsai",
+        "description": "PrismML · Apache 2.0 · 1-Bit & Ternär-Quantisierung · Dense (Basis: Qwen3, Qwen3.5, Qwen 3.6, Qwen3.8) · Bonsai 2 seit 09/2026 · Bonsai 2.5 seit 11/2026 · Edge/On-Device-Fokus · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/deepseekv3.md",
+        "title": "DeepSeek V3 & V4 (inkl. R1)",
+        "description": "DeepSeek AI · MoE (V3: 8/256 · V4: 6/256–384) & Dense Distilled · 128k–1M Kontext · 129k Vokabular · MIT-Lizenz · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/gemma4.md",
+        "title": "Gemma 4",
+        "description": "Google DeepMind · Release 31.03.2026 (12B: 03.06.2026) · Apache 2.0 · Trainings-Cutoff Januar 2025 · 140+ Sprachen · 262k Vokabular · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/inkling.md",
+        "title": "Inkling (Thinking Machines)",
+        "description": "Thinking Machines Lab · MoE, Multimodal, Agentic · seit Juli 2026 (offene Gewichte) · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/k2.md",
+        "title": "K2 Horizon (Institute of Foundation Models / MBZUAI)",
+        "description": "Abu Dhabi · Apache 2.0 · vollständig offen (Gewichte, Code, Trainingsdaten, Checkpoints, Logs) · 6 Modelle von 0,9 B bis 375 B · veröffentlicht 03.09.2026 · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/lfm.md",
+        "title": "LFM (Liquid Foundation Models)",
+        "description": "Liquid AI · LFM Open License v1.0 (frei bis 10 Mio. USD Jahresumsatz) · Hybrid-Architektur (Conv + GQA, ab LFM3 zusätzlich Sliding-Window-Attention) · 32k–256k Kontext · Edge/On-Device-Fokus · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/ling.md",
+        "title": "Ling / Ring (inclusionAI)",
+        "description": "Ant Group · MIT-Lizenz · Ling 3.x: 128k–256k Kontext (Ling-3.1-flash und 3.2-flash: 1M) · Ling 2.0: 32k nativ, 128k per YaRN · Bailing-MoE, ab Ling 2.5 mit Hybrid-Linear-Attention · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/mistral.md",
+        "title": "Mistral & Mixtral",
+        "description": "Mistral AI · Dense, MoE, Vision & Reasoning · seit September 2023 · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/muse.md",
+        "title": "Muse (Meta)",
+        "description": "Meta Superintelligence Labs · Dense & MoE, Vision, Agentic · seit August 2026 (offene Gewichte) · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/nemotron.md",
+        "title": "NVIDIA Nemotron",
+        "description": "NVIDIA · NVIDIA Nemotron Open Model License (Nano, Super) bzw. OpenMDW-1.1 (Ultra, Bolt, Dory, Decision) · Hybrid Mamba-2 + Transformer, ab Nemotron 3 mit MoE · bis 1 Mio. Token Kontext · Reasoning schaltbar · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/qwen35-38.md",
+        "title": "Qwen 3.5 – 3.8",
+        "description": "Alibaba Cloud / Qwen Team · Apache 2.0 (Flash-Next und 2.4T: eigene Qwen-Lizenzen; Qwen4-35B-A3B: Apache 2.0) · 262k Kontextfenster (bis ~1M via YaRN) · Hybrid Attention · Stand Dezember 2026",
         "type": "text"
       },
       {
@@ -2064,7 +2184,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-19T09:15:45Z",
+    "pushed_at": "2026-12-20T08:12:19Z",
     "default_branch": "main",
     "readmes": [
       {

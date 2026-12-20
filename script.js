@@ -1,13 +1,12 @@
 let allItems = [];
 let filteredItems = [];
 let index = 0;
+let loadFailed = false;
 const batchSize = 20;
 
 const grid = document.getElementById("grid");
 const searchInput = document.getElementById("search");
 const themeBtn = document.getElementById("toggleTheme");
-const repoFilter = document.getElementById("repoFilter");
-const viewBtn = document.getElementById("toggleView");
 
 const badgeMap = {
     readme: ["badge-readme", "README"],
@@ -18,15 +17,6 @@ const badgeMap = {
     text:   ["badge-text",   "MD"],
 };
 
-// Sortierung: Datum absteigend als Standard, in der Listenansicht per Spaltenkopf änderbar
-let sortKey = "date";
-let sortDir = -1;
-const sortColumns = [
-    ["type",  "Typ"],
-    ["repo",  "Repo"],
-    ["title", "Titel / Beschreibung"],
-    ["date",  "Push"],
-];
 const dateFmt = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 const modal = document.getElementById("modal");
@@ -65,31 +55,6 @@ themeBtn.addEventListener("click", () => {
 applyTheme();
 
 // -------------------------------
-// VIEW HANDLING (Karten / Liste)
-// -------------------------------
-function isListView() {
-    return localStorage.getItem("view") === "list";
-}
-
-function applyView() {
-    const list = isListView();
-    grid.classList.toggle("view-list", list);
-    viewBtn.textContent = list ? "▦ Karten" : "☰ Liste";
-    viewBtn.setAttribute("aria-pressed", String(list));
-}
-
-viewBtn.addEventListener("click", () => {
-    localStorage.setItem("view", isListView() ? "grid" : "list");
-    applyView();
-    if (allItems.length) {
-        sortItems();
-        resetGrid();
-    }
-});
-
-applyView();
-
-// -------------------------------
 // LOAD JSON
 // -------------------------------
 async function loadData() {
@@ -99,6 +64,7 @@ async function loadData() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         repos = await response.json();
     } catch (err) {
+        loadFailed = true;
         grid.innerHTML = `<div class="error-msg">Daten konnten nicht geladen werden: ${err.message}</div>`;
         return;
     }
@@ -119,75 +85,22 @@ async function loadData() {
         }))
     );
 
-    // Repo-Liste für Dropdown
-    const repoNames = [...new Set(allItems.map(i => i.repo))].sort();
-    repoNames.forEach(name => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        repoFilter.appendChild(opt);
-    });
-
-    filteredItems = [...allItems];
-    sortItems();
+    document.getElementById("repo-desc").textContent =
+        `${repos.length} Repositories mit ${allItems.length} READMEs, Modulen und Docs, neueste zuerst.`;
 
     setupLazyLoading();
-    loadMore();
+    applyFilters();
 }
 
 // -------------------------------
 // SORTING
 // -------------------------------
-function sortValue(item, key) {
-    switch (key) {
-        case "type":  return badgeMap[item.type]?.[1] ?? "MD";
-        case "repo":  return item.repo.toLowerCase();
-        case "title": return item.title.toLowerCase();
-        default:      return Date.parse(item.pushed_at) || 0;
-    }
-}
-
-function compareBy(a, b, key) {
-    const va = sortValue(a, key);
-    const vb = sortValue(b, key);
-    return typeof va === "number" ? va - vb : va.localeCompare(vb, "de");
-}
-
-// Repos mit gleichem Push-Datum nicht vermischen, innerhalb eines Repos Reihenfolge aus der JSON
-function compareRepoThenOrder(a, b) {
-    return compareBy(a, b, "repo") || a.order - b.order;
-}
-
+// Neueste Repos zuerst, Kacheln eines Repos bleiben zusammen und in JSON-Reihenfolge
 function sortItems() {
-    if (isListView()) {
-        filteredItems.sort((a, b) =>
-            compareBy(a, b, sortKey) * sortDir ||
-            compareBy(b, a, "date") ||
-            compareRepoThenOrder(a, b));
-        return;
-    }
-
-    // Kartenansicht: Kacheln eines Repos bleiben zusammen (ein Block pro Repo).
-    // Nach Repo/Datum sortiert sich die Reihenfolge der Blöcke, nach Typ/Titel
-    // die Kacheln innerhalb eines Blocks, die Blöcke dann nach Datum.
-    const groupKey = sortKey === "repo" ? "repo" : "date";
-    const groupDir = sortKey === groupKey ? sortDir : -1;
     filteredItems.sort((a, b) =>
-        compareBy(a, b, groupKey) * groupDir ||
-        compareBy(a, b, "repo") ||
-        (groupKey === sortKey ? 0 : compareBy(a, b, sortKey) * sortDir) ||
+        (Date.parse(b.pushed_at) || 0) - (Date.parse(a.pushed_at) || 0) ||
+        a.repo.localeCompare(b.repo, "de") ||
         a.order - b.order);
-}
-
-function setSort(key) {
-    if (key === sortKey) {
-        sortDir = -sortDir;
-    } else {
-        sortKey = key;
-        sortDir = key === "date" ? -1 : 1;
-    }
-    sortItems();
-    resetGrid();
 }
 
 // -------------------------------
@@ -199,21 +112,6 @@ function setupLazyLoading() {
             loadMore();
         }
     });
-}
-
-function renderListHead() {
-    const head = document.createElement("div");
-    head.className = "list-head";
-    sortColumns.forEach(([key, label]) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "list-sort" + (key === sortKey ? " active" : "");
-        btn.dataset.col = key;
-        btn.textContent = label + (key === sortKey ? (sortDir === 1 ? " ▲" : " ▼") : "");
-        btn.addEventListener("click", () => setSort(key));
-        head.appendChild(btn);
-    });
-    grid.appendChild(head);
 }
 
 function formatDate(iso) {
@@ -245,40 +143,18 @@ function renderCard(item, badgeClass, badgeLabel) {
     return card;
 }
 
-function renderRow(item, badgeClass, badgeLabel) {
-    const row = document.createElement("div");
-    row.className = "row";
-    row.dataset.type = item.type;
-    const dateText = formatDate(item.pushed_at);
-    row.innerHTML = `
-      <span class="badge ${badgeClass}">${badgeLabel}</span>
-      <span class="row-repo">${escapeHtml(item.repo)}</span>
-      <span class="row-main">
-        <span class="row-title">${escapeHtml(item.title)}</span>
-        <span class="row-desc">${escapeHtml(item.description)}</span>
-      </span>
-      <time class="row-date" datetime="${escapeHtml(item.pushed_at)}">${dateText}</time>
-    `;
-    return row;
-}
-
 function loadMore() {
-    const list = isListView();
-    if (list && index === 0 && filteredItems.length) renderListHead();
-
     const start = index;
     const slice = filteredItems.slice(index, index + batchSize);
     index += batchSize;
 
     slice.forEach((item, i) => {
-        // Kartenansicht: jedes Repo beginnt in einer neuen Zeile
+        // Jedes Repo beginnt in einer neuen Zeile
         const prev = filteredItems[start + i - 1];
-        if (!list && prev?.repo !== item.repo) grid.appendChild(renderRepoHead(item));
+        if (prev?.repo !== item.repo) grid.appendChild(renderRepoHead(item));
 
         const [badgeClass, badgeLabel] = badgeMap[item.type] ?? ["badge-text", "MD"];
-        const el = list
-            ? renderRow(item, badgeClass, badgeLabel)
-            : renderCard(item, badgeClass, badgeLabel);
+        const el = renderCard(item, badgeClass, badgeLabel);
         el.addEventListener("click", () => openModal(item));
         grid.appendChild(el);
     });
@@ -319,32 +195,80 @@ document.addEventListener("keydown", (e) => {
 });
 
 // -------------------------------
-// SEARCH FILTER
+// RUBRIKEN (Wissen, Tools, Repositories) – immer nur eine aktiv
+// -------------------------------
+const rubrics = ["wissen", "tools", "repos"].map(key => ({
+    key,
+    tab: document.getElementById(`tab-${key}`),
+    panel: document.getElementById(`panel-${key}`),
+}));
+const linkCards = [...document.querySelectorAll("[data-search]")];
+const noResults = document.getElementById("no-results");
+
+// Vom Nutzer gewählte Rubrik; bei einer Suche ohne Treffer darin springt die Anzeige auf die erste Rubrik mit Treffern
+let chosen = null;
+let hitCounts = { wissen: 0, tools: 0, repos: 0 };
+
+function showRubric() {
+    const searching = searchInput.value.trim().length > 0;
+    let active = chosen;
+    if (searching && (!active || hitCounts[active] === 0)) {
+        active = rubrics.find(r => hitCounts[r.key] > 0)?.key ?? null;
+    }
+    rubrics.forEach(r => {
+        const on = r.key === active;
+        r.tab.classList.toggle("active", on);
+        r.tab.setAttribute("aria-selected", on);
+        r.tab.classList.toggle("empty", searching && hitCounts[r.key] === 0);
+        r.tab.querySelector(".hit-count").textContent = searching ? ` ${hitCounts[r.key]}` : "";
+        r.panel.classList.toggle("hidden", !on);
+    });
+}
+
+rubrics.forEach(r => r.tab.addEventListener("click", () => {
+    chosen = r.tab.classList.contains("active") ? null : r.key;
+    showRubric();
+}));
+
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && modal.classList.contains("hidden") && !searchInput.value.trim()) {
+        chosen = null;
+        showRubric();
+    }
+});
+
+// -------------------------------
+// ZENTRALE SUCHE (Link-Karten und README-Kacheln)
 // -------------------------------
 searchInput.addEventListener("input", applyFilters);
 
-// -------------------------------
-// REPO FILTER
-// -------------------------------
-repoFilter.addEventListener("change", applyFilters);
+function filterLinks(q) {
+    const terms = q.split(/\s+/).filter(Boolean);
+    linkCards.forEach(card =>
+        card.classList.toggle("hidden", !terms.every(t => card.dataset.search.includes(t))));
+    document.querySelectorAll(".link-group").forEach(g =>
+        g.classList.toggle("hidden", !g.querySelector(".link-card:not(.hidden)")));
+    hitCounts.wissen = rubrics[0].panel.querySelectorAll(".link-card:not(.hidden)").length;
+    hitCounts.tools = rubrics[1].panel.querySelectorAll(".link-card:not(.hidden)").length;
+}
 
-// -------------------------------
-// FILTER LOGIC
-// -------------------------------
 function applyFilters() {
-    const q = searchInput.value.toLowerCase();
-    const repo = repoFilter.value;
+    const q = searchInput.value.toLowerCase().trim();
+    filterLinks(q);
 
     filteredItems = allItems.filter(item =>
-        (repo === "" || item.repo === repo) &&
-        (item.title.toLowerCase().includes(q) ||
-            item.description.toLowerCase().includes(q) ||
-            item.repo.toLowerCase().includes(q) ||
-            item.path.toLowerCase().includes(q))
-    );
+        item.title.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.repo.toLowerCase().includes(q) ||
+        item.path.toLowerCase().includes(q));
+    hitCounts.repos = filteredItems.length;
 
-    sortItems();
-    resetGrid();
+    if (!loadFailed) {
+        sortItems();
+        resetGrid();
+    }
+    showRubric();
+    noResults.classList.toggle("hidden", !q || Object.values(hitCounts).some(n => n > 0));
 }
 
 // -------------------------------

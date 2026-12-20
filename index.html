@@ -11,90 +11,113 @@
 
 <header>
   <div class="header-title">wlanboy @ github</div>
+  <button class="ctrl-btn" id="toggleTheme" type="button" aria-label="Theme wechseln">🌙/☀️</button>
+  <div class="feature-links">
+    <a class="feature-btn" href="https://wlanboy.github.io/vram-model-calculator/" target="_blank" rel="noopener"><span class="feature-title">LLM Atlas ↗</span><span class="feature-desc">VRAM-Bedarf und Modellfamilien lokaler LLMs im Überblick, mit Rechner.</span></a>
+    <a class="feature-btn" href="https://wlanboy.github.io/uhren/index.html" target="_blank" rel="noopener"><span class="feature-title">Watches ↗</span><span class="feature-desc">Meine private Uhrensammlung mit Wunschliste und Vergleichsansicht.</span></a>
+  </div>
+  <div id="search-wrapper">
+    <input type="text" id="search" placeholder="Alles durchsuchen: Wissen, Tools, Projekte, READMEs…" aria-label="Suche" autofocus>
+  </div>
 </header>
 
-<nav id="site-nav" aria-label="Seiten">
-  <details class="nav-group">
-    <summary>Wissen</summary>
-    <div class="nav-menu">
-      <a href="./ai/index.html">Focus AI</a>
-      <a href="./fokus/index.html">Focus Classic</a>
-      <hr class="nav-sep">
-      <a href="./istio/index.html">Istio Konzepte</a>
-      <a href="./tls/index.html">TLS &amp; Zertifikate</a>
-      <a href="./haproxy/index.html">HAProxy Konzepte</a>
-      <hr class="nav-sep">
-      <a href="./knative/index.html">Knative Konzepte</a>
-      <a href="./knative/bad-case.html">Knative Bad Case</a>
-      <a href="./kafka/broker.html">Kafka Broker</a>
-      <a href="./kafka/bad-case.html">Kafka Bad Case</a>
-      <hr class="nav-sep">
-      <a href="./rabbitmq/broker.html">RabbitMQ Broker</a>
-      <a href="./rabbitmq/bad-case.html">RabbitMQ Bad Case</a>
-      <hr class="nav-sep">
-      <a href="./valkey/index.html">Valkey Konzepte</a>
-      <a href="./valkey/bad-case.html">Valkey Bad Case</a>
-      <hr class="nav-sep">
-      <a href="./hadoop/index.html">Hadoop Konzepte</a>
-      <a href="./hadoop/alternativen.html">Hadoop Alternativen</a>
-      <hr class="nav-sep">
-      <a href="./postgresql/index.html">PostgreSQL Konzepte</a>
-      <hr class="nav-sep">
-      <a href="./observability/index.html">Observability mit Alloy</a>
-      <hr class="nav-sep">
-      <a href="./linux-memory/index.html">Linux Memory</a>
-      <a href="./jvm-memory/index.html">JVM im Container</a>
-      <a href="./systemd-user-units/index.html">systemd User Units</a>
-    </div>
-  </details>
-  <details class="nav-group">
-    <summary>Tools</summary>
-    <div class="nav-menu">
-      <a href="./ap.html">WLAN AP</a>
-      <a href="./wireguard.html">WireGuard VPN</a>
-      <a href="./trim.html">USB TRIM</a>
-      <a href="./smart.html">SMART Monitoring</a>
-      <a href="./pdf-printer.html">PDF Printer</a>
-      <hr class="nav-sep">
-      <a href="./kindcluster.html">kind Cluster</a>
-      <a href="./minecraft/index.html">Minecraft</a>
-      <a href="./minecraft/server.html">Minecraft Server</a>
-      <hr class="nav-sep">
-      <a href="./minipcs.html">PCs</a>
-      <a href="./wol.html">Wake-on-LAN</a>
-      <a href="./intel-arc.html">Intel Arc unter Ubuntu</a>
-      <hr class="nav-sep">
-      <a href="./xrepo/index.html">XRepository API</a>
-      <hr class="nav-sep">
-      <a href="./world/index.html">World Flags</a>
-      <a href="./bund/index.html">Bundesländer</a>
-      <hr class="nav-sep">
-      <a href="./katzen/index.html">Katzen Verhalten</a>
-    </div>
-  </details>
-  <details class="nav-group">
-    <summary>Listen ↗</summary>
-    <div class="nav-menu">
-      <a href="https://wlanboy.github.io/testing/index.html" target="_blank" rel="noopener">Testing ↗</a>
-      <a href="https://wlanboy.github.io/uhren/index.html" target="_blank" rel="noopener">Watches ↗</a>
-      <a href="https://wlanboy.github.io/vram-model-calculator/" target="_blank" rel="noopener">VRAM Calculator ↗</a>
-      <a href="https://wlanboy.github.io/md/" target="_blank" rel="noopener">md ↗</a>
-    </div>
-  </details>
+<nav id="rubrics" role="tablist" aria-label="Rubriken">
+  <button class="rubric rubric-wissen" type="button" role="tab" id="tab-wissen" aria-controls="panel-wissen" aria-selected="false"><span class="feature-title">Wissen<span class="hit-count"></span></span><span class="feature-desc">Konzepte, Bad Cases und Erklärungen zu Istio, Kafka, Knative, Valkey, PostgreSQL, Linux und mehr.</span></button>
+  <button class="rubric rubric-tools" type="button" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false"><span class="feature-title">Tools<span class="hit-count"></span></span><span class="feature-desc">Anleitungen und kleine Werkzeuge rund um Server, Netzwerk, Hardware und Kubernetes.</span></button>
+  <button class="rubric rubric-repos" type="button" role="tab" id="tab-repos" aria-controls="panel-repos" aria-selected="false"><span class="feature-title">Repositories<span class="hit-count"></span></span><span class="feature-desc" id="repo-desc">READMEs, Module und Doku aus meinen GitHub-Repositories, neueste zuerst.</span></button>
 </nav>
 
-<div id="controls">
-  <div id="search-wrapper">
-    <input type="text" id="search" placeholder="Suche…">
-  </div>
-  <select id="repoFilter">
-    <option value="">Alle Repos</option>
-  </select>
-  <button class="ctrl-btn" id="toggleView" type="button" aria-pressed="false">☰ Liste</button>
-  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
-</div>
+<p id="no-results" class="hidden">Keine Treffer.</p>
 
-<div id="grid"></div>
+<section id="panel-wissen" class="panel panel-wissen hidden" role="tabpanel" aria-labelledby="tab-wissen">
+  <div class="link-group" data-group="fokus & ki">
+    <h3>Fokus &amp; KI</h3>
+    <div class="link-cards">
+      <a class="link-card" href="./ai/index.html" data-search="focus ai interaktive themenkarte zu llm-serving mit vllm, kv-cache, quantisierung, batching und gpu-autoscaling."><span class="feature-title">Focus AI</span><span class="feature-desc">Interaktive Themenkarte zu LLM-Serving mit vLLM, KV-Cache, Quantisierung, Batching und GPU-Autoscaling.</span></a>
+      <a class="link-card" href="./fokus/index.html" data-search="focus classic themenkarte zu jvm-builds, argocd und gitops, a2a und mcp, observability und service mesh."><span class="feature-title">Focus Classic</span><span class="feature-desc">Themenkarte zu JVM-Builds, ArgoCD und GitOps, A2A und MCP, Observability und Service Mesh.</span></a>
+    </div>
+  </div>
+  <div class="link-group" data-group="netzwerk & traffic">
+    <h3>Netzwerk &amp; Traffic</h3>
+    <div class="link-cards">
+      <a class="link-card" href="./istio/index.html" data-search="istio konzepte traffic flow guide, der zeigt, wie istio requests durch den cluster lenkt."><span class="feature-title">Istio Konzepte</span><span class="feature-desc">Traffic Flow Guide, der zeigt, wie Istio Requests durch den Cluster lenkt.</span></a>
+      <a class="link-card" href="./tls/index.html" data-search="tls &amp; zertifikate chains, sni, mtls und ablauf von zertifikaten verständlich erklärt."><span class="feature-title">TLS &amp; Zertifikate</span><span class="feature-desc">Chains, SNI, mTLS und Ablauf von Zertifikaten verständlich erklärt.</span></a>
+      <a class="link-card" href="./haproxy/index.html" data-search="haproxy konzepte load balancer und reverse proxy für tcp und http verstehen und einsetzen."><span class="feature-title">HAProxy Konzepte</span><span class="feature-desc">Load Balancer und Reverse Proxy für TCP und HTTP verstehen und einsetzen.</span></a>
+    </div>
+  </div>
+  <div class="link-group" data-group="events & messaging">
+    <h3>Events &amp; Messaging</h3>
+    <div class="link-cards">
+      <a class="link-card" href="./knative/index.html" data-search="knative konzepte wie knative serving und eventing requests und events durch den cluster lenken."><span class="feature-title">Knative Konzepte</span><span class="feature-desc">Wie Knative Serving und Eventing Requests und Events durch den Cluster lenken.</span></a>
+      <a class="link-card" href="./knative/bad-case.html" data-search="knative bad case typische fehlerbilder in serving und eventing."><span class="feature-title">Knative Bad Case</span><span class="feature-desc">Typische Fehlerbilder in Serving und Eventing.</span></a>
+      <a class="link-card" href="./kafka/broker.html" data-search="kafka broker hierarchische broker-architektur für knative eventing auf kafka."><span class="feature-title">Kafka Broker</span><span class="feature-desc">Hierarchische Broker-Architektur für Knative Eventing auf Kafka.</span></a>
+      <a class="link-card" href="./kafka/bad-case.html" data-search="kafka bad case was ein globaler broker wirklich kostet und warum dezentrale broker helfen."><span class="feature-title">Kafka Bad Case</span><span class="feature-desc">Was ein globaler Broker wirklich kostet und warum dezentrale Broker helfen.</span></a>
+      <a class="link-card" href="./rabbitmq/broker.html" data-search="rabbitmq broker routing im broker sowie konzepte und stärken von rabbitmq."><span class="feature-title">RabbitMQ Broker</span><span class="feature-desc">Routing im Broker sowie Konzepte und Stärken von RabbitMQ.</span></a>
+      <a class="link-card" href="./rabbitmq/bad-case.html" data-search="rabbitmq bad case wann rabbitmq teuer wird, etwa bei fan-out an viele queues."><span class="feature-title">RabbitMQ Bad Case</span><span class="feature-desc">Wann RabbitMQ teuer wird, etwa bei Fan-out an viele Queues.</span></a>
+    </div>
+  </div>
+  <div class="link-group" data-group="daten & speicher">
+    <h3>Daten &amp; Speicher</h3>
+    <div class="link-cards">
+      <a class="link-card" href="./valkey/index.html" data-search="valkey konzepte schneller in-memory-speicher für daten, die man verlieren darf."><span class="feature-title">Valkey Konzepte</span><span class="feature-desc">Schneller In-Memory-Speicher für Daten, die man verlieren darf.</span></a>
+      <a class="link-card" href="./valkey/bad-case.html" data-search="valkey bad case wofür valkey nicht taugt."><span class="feature-title">Valkey Bad Case</span><span class="feature-desc">Wofür Valkey nicht taugt.</span></a>
+      <a class="link-card" href="./hadoop/index.html" data-search="hadoop konzepte konstellationskarte des hadoop-ökosystems."><span class="feature-title">Hadoop Konzepte</span><span class="feature-desc">Konstellationskarte des Hadoop-Ökosystems.</span></a>
+      <a class="link-card" href="./hadoop/alternativen.html" data-search="hadoop alternativen bewertung der alternativen zu hadoop."><span class="feature-title">Hadoop Alternativen</span><span class="feature-desc">Bewertung der Alternativen zu Hadoop.</span></a>
+      <a class="link-card" href="./postgresql/index.html" data-search="postgresql konzepte architektur und betrieb, also wie die datenbank intern arbeitet."><span class="feature-title">PostgreSQL Konzepte</span><span class="feature-desc">Architektur und Betrieb, also wie die Datenbank intern arbeitet.</span></a>
+    </div>
+  </div>
+  <div class="link-group" data-group="betrieb & linux">
+    <h3>Betrieb &amp; Linux</h3>
+    <div class="link-cards">
+      <a class="link-card" href="./observability/index.html" data-search="observability mit alloy grafana alloy und der lgtm-stack im vergleich mit vector, fluent bit und otel collector."><span class="feature-title">Observability mit Alloy</span><span class="feature-desc">Grafana Alloy und der LGTM-Stack im Vergleich mit Vector, Fluent Bit und OTel Collector.</span></a>
+      <a class="link-card" href="./linux-memory/index.html" data-search="linux memory swap, zram und zswap richtig einsetzen."><span class="feature-title">Linux Memory</span><span class="feature-desc">Swap, zram und zswap richtig einsetzen.</span></a>
+      <a class="link-card" href="./jvm-memory/index.html" data-search="jvm im container heap, metaspace, direct memory und oomkilled."><span class="feature-title">JVM im Container</span><span class="feature-desc">Heap, Metaspace, Direct Memory und OOMKilled.</span></a>
+      <a class="link-card" href="./systemd-user-units/index.html" data-search="systemd user units grenzen und fallstricke von user units."><span class="feature-title">systemd User Units</span><span class="feature-desc">Grenzen und Fallstricke von User Units.</span></a>
+    </div>
+  </div>
+</section>
+<section id="panel-tools" class="panel panel-tools hidden" role="tabpanel" aria-labelledby="tab-tools">
+  <div class="link-group" data-group="server & netzwerk">
+    <h3>Server &amp; Netzwerk</h3>
+    <div class="link-cards">
+      <a class="link-card" href="./ap.html" data-search="wlan ap linux als wlan access point einrichten."><span class="feature-title">WLAN AP</span><span class="feature-desc">Linux als WLAN Access Point einrichten.</span></a>
+      <a class="link-card" href="./wireguard.html" data-search="wireguard vpn vpn einrichten und clients per qr-code anbinden."><span class="feature-title">WireGuard VPN</span><span class="feature-desc">VPN einrichten und Clients per QR-Code anbinden.</span></a>
+      <a class="link-card" href="./wol.html" data-search="wake-on-lan mini-pcs aus der ferne per magic packet starten."><span class="feature-title">Wake-on-LAN</span><span class="feature-desc">Mini-PCs aus der Ferne per Magic Packet starten.</span></a>
+      <a class="link-card" href="./pdf-printer.html" data-search="pdf printer linux als virtueller pdf-drucker für windows-rechner."><span class="feature-title">PDF Printer</span><span class="feature-desc">Linux als virtueller PDF-Drucker für Windows-Rechner.</span></a>
+    </div>
+  </div>
+  <div class="link-group" data-group="hardware">
+    <h3>Hardware</h3>
+    <div class="link-cards">
+      <a class="link-card" href="./minipcs.html" data-search="pcs mini pcs im vergleich nach leistung, verbrauch und effizienz."><span class="feature-title">PCs</span><span class="feature-desc">Mini PCs im Vergleich nach Leistung, Verbrauch und Effizienz.</span></a>
+      <a class="link-card" href="./intel-arc.html" data-search="intel arc unter ubuntu intel-arc-grafikkarte unter ubuntu einrichten."><span class="feature-title">Intel Arc unter Ubuntu</span><span class="feature-desc">Intel-Arc-Grafikkarte unter Ubuntu einrichten.</span></a>
+      <a class="link-card" href="./trim.html" data-search="usb trim trim für usb-ssds unter linux aktivieren."><span class="feature-title">USB TRIM</span><span class="feature-desc">TRIM für USB-SSDs unter Linux aktivieren.</span></a>
+      <a class="link-card" href="./smart.html" data-search="smart monitoring smart-werte auslesen und festplatten überwachen."><span class="feature-title">SMART Monitoring</span><span class="feature-desc">SMART-Werte auslesen und Festplatten überwachen.</span></a>
+    </div>
+  </div>
+  <div class="link-group" data-group="entwicklung">
+    <h3>Entwicklung</h3>
+    <div class="link-cards">
+      <a class="link-card" href="./kindcluster.html" data-search="kind cluster lokalen kubernetes-cluster mit kind aufsetzen."><span class="feature-title">kind Cluster</span><span class="feature-desc">Lokalen Kubernetes-Cluster mit kind aufsetzen.</span></a>
+      <a class="link-card" href="./xrepo/index.html" data-search="xrepository api openapi-dokumentation der xrepository rest api in drei redoc-versionen."><span class="feature-title">XRepository API</span><span class="feature-desc">OpenAPI-Dokumentation der XRepository REST API in drei Redoc-Versionen.</span></a>
+    </div>
+  </div>
+  <div class="link-group" data-group="freizeit & lernen">
+    <h3>Freizeit &amp; Lernen</h3>
+    <div class="link-cards">
+      <a class="link-card" href="./minecraft/index.html" data-search="minecraft launcher und modrinth app unter linux."><span class="feature-title">Minecraft</span><span class="feature-desc">Launcher und Modrinth App unter Linux.</span></a>
+      <a class="link-card" href="./minecraft/server.html" data-search="minecraft server server unter linux, als vanilla oder mit modrinth."><span class="feature-title">Minecraft Server</span><span class="feature-desc">Server unter Linux, als Vanilla oder mit Modrinth.</span></a>
+      <a class="link-card" href="./world/index.html" data-search="world flags alle länder der welt mit flagge und hauptstadt, mit ratespiel."><span class="feature-title">World Flags</span><span class="feature-desc">Alle Länder der Welt mit Flagge und Hauptstadt, mit Ratespiel.</span></a>
+      <a class="link-card" href="./bund/index.html" data-search="bundesländer die deutschen bundesländer zum erkunden."><span class="feature-title">Bundesländer</span><span class="feature-desc">Die deutschen Bundesländer zum Erkunden.</span></a>
+      <a class="link-card" href="https://wlanboy.github.io/testing/index.html" target="_blank" rel="noopener" data-search="testing ↗ kleine spielereien im browser, darunter game of life, fraktale und weitere simulationen."><span class="feature-title">Testing ↗</span><span class="feature-desc">Kleine Spielereien im Browser, darunter Game of Life, Fraktale und weitere Simulationen.</span></a>
+      <a class="link-card" href="https://wlanboy.github.io/md/" target="_blank" rel="noopener" data-search="neon arcade ↗ zwei 3d-spiele im browser, das labyrinth neon maze und das motorradrennen neon race."><span class="feature-title">Neon Arcade ↗</span><span class="feature-desc">Zwei 3D-Spiele im Browser, das Labyrinth Neon Maze und das Motorradrennen Neon Race.</span></a>
+      <a class="link-card" href="./katzen/index.html" data-search="katzen verhalten was uns die katze mit ihrem körper sagt."><span class="feature-title">Katzen Verhalten</span><span class="feature-desc">Was uns die Katze mit ihrem Körper sagt.</span></a>
+    </div>
+  </div>
+</section>
+<section id="panel-repos" class="panel panel-repos hidden" role="tabpanel" aria-labelledby="tab-repos">
+  <div id="grid"></div>
+</section>
 
 <div id="modal" class="hidden">
   <div id="modalContent">
@@ -107,18 +130,5 @@
 </div>
 
 <script src="script.js"></script>
-<script>
-  // Nur ein Menü gleichzeitig offen; Klick außerhalb schließt
-  const groups = document.querySelectorAll("#site-nav details");
-  groups.forEach(d => d.addEventListener("toggle", () => {
-    if (d.open) groups.forEach(o => { if (o !== d) o.open = false; });
-  }));
-  document.addEventListener("click", e => {
-    if (!e.target.closest("#site-nav")) groups.forEach(o => o.open = false);
-  });
-  document.addEventListener("keydown", e => {
-    if (e.key === "Escape") groups.forEach(o => o.open = false);
-  });
-</script>
 </body>
 </html>

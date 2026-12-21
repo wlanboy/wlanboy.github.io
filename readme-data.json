@@ -18,7 +18,7 @@
     "name": "ansible_uml",
     "description": "UML generator for ansible playbooks and inventories",
     "url": "https://github.com/wlanboy/ansible_uml",
-    "pushed_at": "2026-11-29T18:30:47Z",
+    "pushed_at": "2026-12-21T17:48:44Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -645,7 +645,7 @@
     "name": "haproxy-crds",
     "description": "HAProxy to CRDs",
     "url": "https://github.com/wlanboy/haproxy-crds",
-    "pushed_at": "2026-12-17T11:22:41Z",
+    "pushed_at": "2026-12-21T17:17:40Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -807,7 +807,7 @@
     "name": "istio-usecases",
     "description": "Simple Istio usecases",
     "url": "https://github.com/wlanboy/istio-usecases",
-    "pushed_at": "2026-12-14T14:56:29Z",
+    "pushed_at": "2026-12-21T17:17:43Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1215,7 +1215,7 @@
     "name": "kanban",
     "description": "Python based tui for a kanban board",
     "url": "https://github.com/wlanboy/kanban",
-    "pushed_at": "2026-12-13T16:46:59Z",
+    "pushed_at": "2026-12-21T17:17:46Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1245,7 +1245,7 @@
     "name": "kubectl_analytics",
     "description": "A command-line tool for gathering and visualizing statistics about Kubernetes cluster resources",
     "url": "https://github.com/wlanboy/kubectl_analytics",
-    "pushed_at": "2026-11-29T18:29:19Z",
+    "pushed_at": "2026-12-21T17:17:49Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1278,7 +1278,7 @@
     "name": "kubeevent",
     "description": "Python based k8s event listener. Stores events in sqlite db.",
     "url": "https://github.com/wlanboy/kubeevent",
-    "pushed_at": "2026-11-28T08:16:13Z",
+    "pushed_at": "2026-12-21T17:17:51Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1305,7 +1305,7 @@
     "name": "kubernetes-crds",
     "description": "Python based kubernetes crd statistics",
     "url": "https://github.com/wlanboy/kubernetes-crds",
-    "pushed_at": "2026-12-13T17:23:38Z",
+    "pushed_at": "2026-12-21T17:17:53Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1320,7 +1320,7 @@
     "name": "kubernetes-volumes",
     "description": "Python based check for volume issues",
     "url": "https://github.com/wlanboy/kubernetes-volumes",
-    "pushed_at": "2026-12-13T17:12:58Z",
+    "pushed_at": "2026-12-21T17:17:54Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1335,7 +1335,7 @@
     "name": "kubestats",
     "description": "Python based kubectl crd statistic tool",
     "url": "https://github.com/wlanboy/kubestats",
-    "pushed_at": "2026-12-11T14:34:56Z",
+    "pushed_at": "2026-12-21T17:17:56Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1452,7 +1452,7 @@
     "name": "localports",
     "description": "Python based kubectl port forwarding",
     "url": "https://github.com/wlanboy/localports",
-    "pushed_at": "2026-12-13T16:56:19Z",
+    "pushed_at": "2026-12-21T17:17:59Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1542,7 +1542,7 @@
     "name": "me",
     "description": "GitHub-Pages-Kontaktseite für einen CNAME-Record (Bulma)",
     "url": "https://github.com/wlanboy/me",
-    "pushed_at": "2026-12-20T14:03:52Z",
+    "pushed_at": "2026-12-21T20:33:55Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1572,7 +1572,7 @@
     "name": "mirrorapi",
     "description": "python based microservice to forward the requst as response. ",
     "url": "https://github.com/wlanboy/mirrorapi",
-    "pushed_at": "2026-12-20T08:23:13Z",
+    "pushed_at": "2026-12-21T17:18:02Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1758,7 +1758,7 @@
     "name": "mysqlrouter_metriccollector",
     "description": "Python based mysql router metric collector",
     "url": "https://github.com/wlanboy/mysqlrouter_metriccollector",
-    "pushed_at": "2026-10-31T14:20:26Z",
+    "pushed_at": "2026-12-21T17:18:04Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1788,7 +1788,7 @@
     "name": "Nodejs-within-kubernetes-",
     "description": "Optimiertes Deployment in Kubernetes",
     "url": "https://github.com/wlanboy/Nodejs-within-kubernetes-",
-    "pushed_at": "2026-11-29T18:38:25Z",
+    "pushed_at": "2026-12-20T18:33:09Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1796,6 +1796,54 @@
         "title": "Helm-Chart nodejs-hello-world",
         "description": "Diese Datei erklärt das Helm-Chart in chart/, das den Node.js-Service mit zwei Replicas und optional mit Istio-Gateway deployt. Sie geht Chart.yaml, values.yaml und jedes Template durch, beschreibt Probes, Ressourcen und das PodDisruptionBudget und listet die Befehle für Install, Upgrade und…",
         "type": "text"
+      },
+      {
+        "path": "docs/api.md",
+        "title": "API",
+        "description": "Der Service hat zwei Endpunkte auf dem Application-Port (Default 8080). Beide antworten mit JSON. Der Code steht in hello.js, das Routing in server.js.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/ci-cd.md",
+        "title": "CI/CD und Deployment",
+        "description": "dockerpublish.yml baut und veröffentlicht das Image.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/docker-image.md",
+        "title": "Docker-Image",
+        "description": "Details zu jedem Schritt der Dockerfiles stehen in service.md. Diese Seite fasst die Entscheidungen zusammen.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/health-und-shutdown.md",
+        "title": "Health-Checks und Graceful Shutdown",
+        "description": "Wie im Java-Referenzprojekt mit Actuator laufen Health und Metrics auf einem eigenen Management-Port (Default 8081). Der Kubernetes-Service exponiert ihn nicht. Probes und Prometheus erreichen ihn direkt an der Pod-IP. Der Port ist von außen also auch über das Istio-Gateway nicht erreichbar.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/istio-und-netzwerk.md",
+        "title": "Istio und Netzwerk",
+        "description": "Beide Ports sind in ports in values.yaml gesetzt. Das Deployment reicht sie als PORT und MANAGEMENT_PORT an die App weiter, es gibt also keinen zweiten Wert, der auseinanderlaufen könnte.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/node-tuning.md",
+        "title": "Node- und V8-Tuning",
+        "description": "Die Werte stehen in values.yaml unter nodeOptions und env. Das Deployment reicht nodeOptions als NODE_OPTIONS durch.",
+        "type": "docs"
+      },
+      {
+        "path": "docs/observability.md",
+        "title": "Observability: Logs, Metriken, Traces",
+        "description": "logger.js nutzt pino und schreibt JSON nach stdout, mit ISO-Zeitstempel. Das Level steuert LOG_LEVEL (Default info).",
+        "type": "docs"
+      },
+      {
+        "path": "docs/sicherheit.md",
+        "title": "Sicherheit",
+        "description": "Aus values.yaml.",
+        "type": "docs"
       },
       {
         "path": "readme.md",
@@ -1944,7 +1992,7 @@
     "name": "prometheus_helper",
     "description": "Python based Prometheus health helper",
     "url": "https://github.com/wlanboy/prometheus_helper",
-    "pushed_at": "2026-12-20T15:26:51Z",
+    "pushed_at": "2026-12-21T17:18:07Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2046,7 +2094,7 @@
     "name": "randomfail",
     "description": "Ein absichtlich instabiler FastAPI-Service zur Simulation realer Ausfallszenarien in Kubernetes-Clustern.",
     "url": "https://github.com/wlanboy/randomfail",
-    "pushed_at": "2026-12-20T08:18:15Z",
+    "pushed_at": "2026-12-21T17:18:09Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2190,7 +2238,7 @@
     "name": "redhat-helpers",
     "description": "redhat helper scripts",
     "url": "https://github.com/wlanboy/redhat-helpers",
-    "pushed_at": "2026-11-28T08:16:21Z",
+    "pushed_at": "2026-12-21T17:18:11Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2385,7 +2433,7 @@
     "name": "spring-ai-mcp",
     "description": "Spring Based Hello World MCP Server",
     "url": "https://github.com/wlanboy/spring-ai-mcp",
-    "pushed_at": "2026-12-20T08:15:32Z",
+    "pushed_at": "2026-12-21T17:07:58Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2667,7 +2715,7 @@
     "name": "volumen-events",
     "description": "Kubernetes volumen events",
     "url": "https://github.com/wlanboy/volumen-events",
-    "pushed_at": "2026-12-13T17:32:47Z",
+    "pushed_at": "2026-12-21T17:18:16Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2769,7 +2817,7 @@
     "name": "WebShell",
     "description": "Spring Boot Web Shell",
     "url": "https://github.com/wlanboy/WebShell",
-    "pushed_at": "2026-12-17T08:35:32Z",
+    "pushed_at": "2026-12-21T17:05:36Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2790,7 +2838,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-20T08:36:43Z",
+    "pushed_at": "2026-12-20T16:58:59Z",
     "default_branch": "main",
     "readmes": [
       {

@@ -630,9 +630,15 @@
     "name": "hadoop-metrics-exporter",
     "description": "Spring based metrics exporter",
     "url": "https://github.com/wlanboy/hadoop-metrics-exporter",
-    "pushed_at": "2026-10-28T09:17:07Z",
+    "pushed_at": "2026-12-22T13:56:34Z",
     "default_branch": "main",
     "readmes": [
+      {
+        "path": "label-migration.md",
+        "title": "Label-Migration",
+        "description": "Diese Anleitung richtet sich an alle, die Dashboards, Recording Rules oder Alerts auf Basis des hadoop-metrics-exporter betreiben. Sie beschreibt, welche Labels sich gegenüber dem Stand 8598e02 ändern und welche Abfragen ihr anpassen müsst.",
+        "type": "text"
+      },
       {
         "path": "readme.md",
         "title": "hadoop-metrics-exporter",
@@ -1032,7 +1038,7 @@
     "name": "Java-within-kubernetes",
     "description": "Optimiertes Deployment einer JVM in Kubernetes",
     "url": "https://github.com/wlanboy/Java-within-kubernetes",
-    "pushed_at": "2026-12-20T08:19:57Z",
+    "pushed_at": "2026-12-22T11:16:21Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1045,6 +1051,12 @@
         "path": "chart-hpa/chart-hpa.md",
         "title": "chart-hpa – Helm-Befehle",
         "description": "Kommando-Referenz für das Chart chart-hpa/ (hello-world-hpa mit HorizontalPodAutoscaler). Alle Beispiele nehmen Release-Name hello-world und Namespace default an – bei Bedarf anpassen.",
+        "type": "text"
+      },
+      {
+        "path": "chart-keda/chart-keda.md",
+        "title": "chart-keda – Helm-Befehle",
+        "description": "Kommando-Referenz für das Chart chart-keda/ (hello-world-keda mit KEDA ScaledObject). Alle Beispiele nehmen Release-Name hello-world und Namespace default an – bei Bedarf anpassen.",
         "type": "text"
       },
       {
@@ -1542,7 +1554,7 @@
     "name": "me",
     "description": "GitHub-Pages-Kontaktseite für einen CNAME-Record (Bulma)",
     "url": "https://github.com/wlanboy/me",
-    "pushed_at": "2026-12-21T20:33:55Z",
+    "pushed_at": "2026-12-22T18:29:24Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2073,7 +2085,7 @@
     "name": "python-sqlplus-checker",
     "description": "Python based pl/sql sqlplus checker for devs",
     "url": "https://github.com/wlanboy/python-sqlplus-checker",
-    "pushed_at": "2026-11-29T18:46:24Z",
+    "pushed_at": "2026-12-22T13:33:27Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2085,7 +2097,7 @@
       {
         "path": "scripts/regeln.md",
         "title": "Prüfregeln des sqlplus-checker",
-        "description": "Dieser Katalog beschreibt jede Regel, die main.py auf ein SQL-Skript anwendet. Zu jeder Regel steht hier, was der Checker prüft, warum das für SQL*Plus wichtig ist und welche Beispieldatei unter scripts/bad/ und scripts/good/ dazu gehört.",
+        "description": "Dieser Katalog beschreibt jede Regel, die der Checker (src/sqlplus_checker/) auf ein SQL-Skript anwendet. Zu jeder Regel steht hier, was der Checker prüft, warum das für SQL*Plus wichtig ist und welche Beispieldatei unter scripts/bad/ und scripts/good/ dazu gehört.",
         "type": "text"
       }
     ]
@@ -2382,7 +2394,7 @@
     "name": "ServiceConfig",
     "description": "Spring Framework based configuration service",
     "url": "https://github.com/wlanboy/ServiceConfig",
-    "pushed_at": "2026-12-17T08:03:32Z",
+    "pushed_at": "2026-12-22T13:03:56Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2730,7 +2742,7 @@
     "name": "vram-model-calculator",
     "description": "Python based calculator for total vram usage of you gguf models",
     "url": "https://github.com/wlanboy/vram-model-calculator",
-    "pushed_at": "2026-12-20T07:49:01Z",
+    "pushed_at": "2026-12-22T13:17:51Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2838,7 +2850,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-20T16:58:59Z",
+    "pushed_at": "2026-12-21T20:53:44Z",
     "default_branch": "main",
     "readmes": [
       {

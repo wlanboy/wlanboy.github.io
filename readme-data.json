@@ -39,14 +39,140 @@
     "name": "ArduinoSketches",
     "description": "Collection of Arduino Sketches",
     "url": "https://github.com/wlanboy/ArduinoSketches",
-    "pushed_at": "2026-08-26T11:36:52Z",
+    "pushed_at": "2026-12-23T20:32:43Z",
     "default_branch": "master",
     "readmes": [
       {
+        "path": "arduino-ide.md",
+        "title": "Arduino IDE unter Linux einrichten",
+        "description": "Diese Anleitung beschreibt die Installation der Arduino IDE 2 unter Linux und die Boards und Bibliotheken, die die Sketches in diesem Repository brauchen. Die Paketnamen gelten für Ubuntu ab 24.04.",
+        "type": "text"
+      },
+      {
+        "path": "ci/compile.md",
+        "title": "compile.sh",
+        "description": "Das Skript kompiliert die Sketches in diesem Repository und meldet, welche davon fehlschlagen. Es läuft lokal und in GitHub Actions (compile.yml). Ein Board muss nicht angeschlossen sein, das Skript lädt nichts hoch.",
+        "type": "text"
+      },
+      {
+        "path": "Clabber/Clabber.md",
+        "title": "Clabber",
+        "description": "Der Sketch soll Klatschgeräusche erkennen. Er liest dafür ein Mikrofon bzw. einen Geräuschsensor am Analogeingang A1 aus.",
+        "type": "text"
+      },
+      {
+        "path": "clock/display_scan/display_scan.md",
+        "title": "display_scan",
+        "description": "Sucht das Grove 4-Digit Display (TM1637) an den Pins D2 bis D9 und schaltet bei einem Treffer alle Segmente ein. Damit lässt sich prüfen, ob das Display für den Sketch time richtig angeschlossen ist.",
+        "type": "text"
+      },
+      {
+        "path": "clock/i2c_scan/i2c_scan.md",
+        "title": "i2c_scan",
+        "description": "Sucht alle Bausteine am I2C-Bus und gibt ihre Adressen seriell aus. Damit lässt sich prüfen, ob die RTC (DS1307) für den Sketch time richtig angeschlossen ist.",
+        "type": "text"
+      },
+      {
+        "path": "clock/time/time.md",
+        "title": "time",
+        "description": "Eine Uhr für den Seeeduino Lotus. Sie liest die Zeit von einer RTC (DS1307) und zeigt Stunde und Minute auf einem Grove 4-Digit Display (TM1637).",
+        "type": "text"
+      },
+      {
+        "path": "console/console-lcd-rgb-backlite/console-lcd-rgb-backlite.md",
+        "title": "console-lcd-rgb-backlite",
+        "description": "Ein Grove LCD RGB Backlight (16x2) zeigt Texte, die der PC über die serielle Schnittstelle schickt. Die erste Ziffer einer Zeile legt die Farbe der Hintergrundbeleuchtung fest.",
+        "type": "text"
+      },
+      {
+        "path": "game_of_life/game_of_life/game_of_life.md",
+        "title": "game_of_life",
+        "description": "Conways Game of Life auf einer 8x8-LED-Matrix mit Adafruit LED Backpack (HT16K33, I2C-Adresse 0x70).",
+        "type": "text"
+      },
+      {
+        "path": "i2c_eeprom/i2c_eeprom.md",
+        "title": "i2c_eeprom",
+        "description": "Testprogramm für ein externes I2C-EEPROM (z. B. 24LC256) an Adresse 0x50.",
+        "type": "text"
+      },
+      {
+        "path": "lcd_command/lcd_command.md",
+        "title": "lcd_command",
+        "description": "Der PC beschreibt ein 20x4-LCD mit I2C-Adapter (PCF8574, Adresse 0x27) über serielle Kommandos. Das Protokoll stellt die Bibliothek CmdMessenger bereit.",
+        "type": "text"
+      },
+      {
+        "path": "lcd_rom/lcd_rom.md",
+        "title": "lcd_rom",
+        "description": "Ein Grove-RGB-LCD (16x2) zeigt zwei Textzeilen an. Der PC setzt sie über serielle Kommandos (CmdMessenger), und ein I2C-EEPROM an Adresse 0x50 speichert sie dauerhaft.",
+        "type": "text"
+      },
+      {
         "path": "README.md",
         "title": "ArduinoSketches",
-        "description": "Sammlung von Arduino Sketches (überwiegend für Arduino Uno), gesammelt für verschiedene Sensoren, Displays und Funkmodule.",
+        "description": "Sammlung von Arduino-Sketches für verschiedene Sensoren, Displays und Funkmodule. Die meisten Sketches sind für den Arduino Uno geschrieben, die Sketches unter version18 nutzen überwiegend Grove-Module.",
         "type": "readme"
+      },
+      {
+        "path": "rf_receiver/rf_receiver.md",
+        "title": "rf_receiver",
+        "description": "Empfänger für Textnachrichten über ein 433-MHz-Funkmodul. Das Gegenstück ist rf_sender.",
+        "type": "text"
+      },
+      {
+        "path": "rf_sender/rf_sender.md",
+        "title": "rf_sender",
+        "description": "Sender für Textnachrichten über ein 433-MHz-Funkmodul. Die Texte kommen per serieller Schnittstelle vom PC. Das Gegenstück ist rf_receiver.",
+        "type": "text"
+      },
+      {
+        "path": "version18/2buttons-3leds/2buttons-3leds.md",
+        "title": "2buttons-3leds",
+        "description": "Zwei Taster schalten zwischen drei LEDs (rot, grün, blau) weiter.",
+        "type": "text"
+      },
+      {
+        "path": "version18/empty/empty.md",
+        "title": "empty",
+        "description": "Leeres Grundgerüst mit setup() und loop(). Es ist die Vorlage für neue Sketches und braucht keine Verkabelung.",
+        "type": "text"
+      },
+      {
+        "path": "version18/i2x-4lcd-button/i2x-4lcd-button.md",
+        "title": "i2x-4lcd-button",
+        "description": "Ein Taster zählt mit, und ein 20x4-LCD (I2C, Adresse 0x27) zeigt je nach Stand einen Namen und die Gesamtzahl der Tastendrücke.",
+        "type": "text"
+      },
+      {
+        "path": "version18/lcd-4lines-serial-button/lcd-4lines-serial-button.md",
+        "title": "lcd-4lines-serial-button",
+        "description": "Ein 20x4-LCD (I2C, Adresse 0x27) zeigt Texte, die über die serielle Schnittstelle kommen. Mit Steuerzeichen lassen sich Uhrzeit und Datum von einer RTC (DS1307) anzeigen, das LCD löschen und die Beleuchtung schalten.",
+        "type": "text"
+      },
+      {
+        "path": "version18/led-matrix-duo/led-matrix-duo.md",
+        "title": "led-matrix-duo",
+        "description": "Der Sketch steuert abwechselnd eine große Adafruit-HT1632-Matrix (16x24) und eine 8x8-Matrix mit Adafruit LED Backpack (I2C, Adresse 0x70) an.",
+        "type": "text"
+      },
+      {
+        "path": "version18/rtc-timer-lcd/rtc-timer-lcd.md",
+        "title": "rtc-timer-lcd",
+        "description": "Eine Uhr mit RTC (DS1307), die die Uhrzeit auf einem 4-stelligen 7-Segment-Display (TM1637, Grove 4-Digit Display) und Datum und Uhrzeit auf einem Grove-RGB-LCD (16x2) anzeigt.",
+        "type": "text"
+      },
+      {
+        "path": "version18/time-read/time-read.md",
+        "title": "time-read",
+        "description": "Der Sketch liest Datum und Uhrzeit von einer RTC (DS1307) und zeigt sie auf einem 20x4-LCD (I2C, Adresse 0x27) an.",
+        "type": "text"
+      },
+      {
+        "path": "version18/waether-oled/waether-oled.md",
+        "title": "waether-oled",
+        "description": "Eine Wetterstation, die alle drei Sekunden drei Sensoren ausliest und die Werte seriell mit 9600 Baud ausgibt.",
+        "type": "text"
       }
     ]
   },
@@ -1552,15 +1678,15 @@
   },
   {
     "name": "me",
-    "description": "GitHub-Pages-Kontaktseite für einen CNAME-Record (Bulma)",
+    "description": "GitHub Page über mich und meine Arbeit. Schwerpunkt ist DevSecOps mit Python, Go, Spring Boot, Ansible, libvirt, Podman, kind, k3s, k8s, Istio, Helm, ArgoCD, Tekton und Prometheus auf x86-64, arm64 und armhf.",
     "url": "https://github.com/wlanboy/me",
-    "pushed_at": "2026-12-22T18:29:24Z",
+    "pushed_at": "2026-12-23T19:19:54Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "README.md",
         "title": "me",
-        "description": "github page about me and my work.",
+        "description": "GitHub Page über mich und meine Arbeit. Schwerpunkt ist DevSecOps mit Python, Go, Spring Boot, Ansible, libvirt, Podman, kind, k3s, k8s, Istio, Helm, ArgoCD, Tekton und Prometheus auf x86-64, arm64 und armhf.",
         "type": "readme"
       }
     ]
@@ -1653,7 +1779,7 @@
     "name": "MirrorService",
     "description": "Spring Framework based service mirroring requests with parameterized wait time and http response codes",
     "url": "https://github.com/wlanboy/MirrorService",
-    "pushed_at": "2026-12-20T08:25:17Z",
+    "pushed_at": "2026-12-23T17:59:13Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2850,7 +2976,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-21T20:53:44Z",
+    "pushed_at": "2026-12-22T18:53:33Z",
     "default_branch": "main",
     "readmes": [
       {

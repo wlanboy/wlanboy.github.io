@@ -37,9 +37,9 @@
   },
   {
     "name": "ArduinoSketches",
-    "description": "Collection of Arduino Sketches",
+    "description": "Sammlung meiner Arduino-Sketches",
     "url": "https://github.com/wlanboy/ArduinoSketches",
-    "pushed_at": "2026-12-23T20:32:43Z",
+    "pushed_at": "2026-12-24T11:56:53Z",
     "default_branch": "master",
     "readmes": [
       {
@@ -55,9 +55,21 @@
         "type": "text"
       },
       {
+        "path": "Clabber/Clabber-Erklaerung.md",
+        "title": "Clabber: So funktioniert der Code",
+        "description": "Der Sketch hört über einen Geräuschsensor auf zweimaliges Klatschen und schaltet dann die eingebaute LED des Arduino um. Bedienung und Verkabelung beschreibt Clabber.md.",
+        "type": "text"
+      },
+      {
         "path": "Clabber/Clabber.md",
         "title": "Clabber",
-        "description": "Der Sketch soll Klatschgeräusche erkennen. Er liest dafür ein Mikrofon bzw. einen Geräuschsensor am Analogeingang A1 aus.",
+        "description": "Der Sketch erkennt Klatschgeräusche und schaltet bei zwei Klatschern die eingebaute LED des Arduino ein oder aus. Er liest dafür ein Mikrofon bzw. einen Geräuschsensor am Analogeingang A1 aus.",
+        "type": "text"
+      },
+      {
+        "path": "clock/display_scan/display_scan-Erklaerung.md",
+        "title": "display_scan: So funktioniert der Code",
+        "description": "Der Sketch sucht an den Pins D2 bis D9 nach einem 7-Segment-Display mit dem Steuerchip TM1637 und schaltet bei einem Treffer alle Segmente ein. Bedienung und Ausgabe beschreibt display_scan.md.",
         "type": "text"
       },
       {
@@ -67,9 +79,21 @@
         "type": "text"
       },
       {
+        "path": "clock/i2c_scan/i2c_scan-Erklaerung.md",
+        "title": "i2c_scan: So funktioniert der Code",
+        "description": "Der Sketch fragt alle 3 Sekunden jede mögliche Adresse am I2C-Bus ab und gibt die Adressen der Bausteine aus, die antworten. Ausgabe und Verkabelung beschreibt i2c_scan.md.",
+        "type": "text"
+      },
+      {
         "path": "clock/i2c_scan/i2c_scan.md",
         "title": "i2c_scan",
         "description": "Sucht alle Bausteine am I2C-Bus und gibt ihre Adressen seriell aus. Damit lässt sich prüfen, ob die RTC (DS1307) für den Sketch time richtig angeschlossen ist.",
+        "type": "text"
+      },
+      {
+        "path": "clock/time/time-Erklaerung.md",
+        "title": "time: So funktioniert der Code",
+        "description": "Der Sketch liest die Uhrzeit aus einer Echtzeituhr (RTC) und zeigt Stunde und Minute auf einem 4-stelligen 7-Segment-Display. Bedienung und Verkabelung beschreibt time.md.",
         "type": "text"
       },
       {
@@ -79,9 +103,21 @@
         "type": "text"
       },
       {
+        "path": "console/console-lcd-rgb-backlite/console-lcd-rgb-backlite-Erklaerung.md",
+        "title": "console-lcd-rgb-backlite: So funktioniert der Code",
+        "description": "Der Sketch empfängt Textzeilen vom PC über die serielle Schnittstelle und zeigt sie auf einem Grove-LCD mit 16 Zeichen und 2 Zeilen. Eine Ziffer am Anfang wählt die Farbe der Beleuchtung, ein # schaltet das Blinken um. Bedienung und Verkabelung beschreibt console-lcd-rgb-backlite.md.",
+        "type": "text"
+      },
+      {
         "path": "console/console-lcd-rgb-backlite/console-lcd-rgb-backlite.md",
         "title": "console-lcd-rgb-backlite",
         "description": "Ein Grove LCD RGB Backlight (16x2) zeigt Texte, die der PC über die serielle Schnittstelle schickt. Die erste Ziffer einer Zeile legt die Farbe der Hintergrundbeleuchtung fest.",
+        "type": "text"
+      },
+      {
+        "path": "game_of_life/game_of_life/game_of_life-Erklaerung.md",
+        "title": "game_of_life: So funktioniert der Code",
+        "description": "Der Sketch spielt Conways Game of Life auf einer 8x8-LED-Matrix. Bedienung und Verkabelung beschreibt game_of_life.md.",
         "type": "text"
       },
       {
@@ -91,9 +127,57 @@
         "type": "text"
       },
       {
+        "path": "games/lcd-tamagotchi/lcd-tamagotchi-Erklaerung.md",
+        "title": "lcd-tamagotchi: So funktioniert der Code",
+        "description": "Der Sketch hält ein kleines Haustier auf einem 20x4-LCD am Leben, das über einen einzigen Taster gefüttert, bespielt und schlafen gelegt wird. Bedienung, Werte und Verkabelung beschreibt lcd-tamagotchi.md.",
+        "type": "text"
+      },
+      {
+        "path": "games/lcd-tamagotchi/lcd-tamagotchi.md",
+        "title": "lcd-tamagotchi",
+        "description": "Ein Haustier auf einem 20x4-LCD (LMB204BFC mit I2C-Adapter von YwRobot), bedient über einen Taster. Es wird hungrig, gelangweilt und müde. Wer sich zu lange nicht kümmert, dem läuft es weg. Eine blaue LED und ein Buzzer melden, wie es ihm geht.",
+        "type": "text"
+      },
+      {
+        "path": "games/matrix-dice/matrix-dice-Erklaerung.md",
+        "title": "matrix-dice: So funktioniert der Code",
+        "description": "Der Sketch würfelt, wirft eine Münze oder zieht Lottozahlen und zeigt das Ergebnis auf einer 8x8-LED-Matrix und einem LCD. Bedienung und Verkabelung beschreibt matrix-dice.md.",
+        "type": "text"
+      },
+      {
+        "path": "games/matrix-dice/matrix-dice.md",
+        "title": "matrix-dice",
+        "description": "Elektronischer Würfel mit einem Taster. Eine 8x8-LED-Matrix zeigt die Augen nach einer kurzen Rollanimation, ein Grove-LCD mit RGB-Backlight (16x2) zeigt Ergebnis, Verlauf und Statistik. Außer dem Würfel gibt es einen Münzwurf und eine Lottoziehung.",
+        "type": "text"
+      },
+      {
+        "path": "games/reaction-duel/reaction-duel-Erklaerung.md",
+        "title": "reaction-duel: So funktioniert der Code",
+        "description": "Der Sketch misst, wie schnell eine oder zwei Personen auf eine grüne LED reagieren, und speichert die Bestzeit. Bedienung und Verkabelung beschreibt reaction-duel.md.",
+        "type": "text"
+      },
+      {
+        "path": "games/reaction-duel/reaction-duel.md",
+        "title": "reaction-duel",
+        "description": "Reaktionstest für eine Person oder zwei. Eine rote LED kündigt die Runde an, nach einer zufälligen Wartezeit wechselt sie auf Grün. Gemessen wird die Zeit bis zum Tastendruck. Wer vor Grün drückt, macht einen Fehlstart.",
+        "type": "text"
+      },
+      {
+        "path": "i2c_eeprom/i2c_eeprom-Erklaerung.md",
+        "title": "i2c_eeprom: So funktioniert der Code",
+        "description": "Der Sketch testet ein externes EEPROM am I2C-Bus. Er ermittelt die Größe, gibt die ersten 320 Bytes aus, überschreibt sie mit Nullen und gibt sie noch einmal aus. Bedienung und Verkabelung beschreibt i2c_eeprom.md.",
+        "type": "text"
+      },
+      {
         "path": "i2c_eeprom/i2c_eeprom.md",
         "title": "i2c_eeprom",
         "description": "Testprogramm für ein externes I2C-EEPROM (z. B. 24LC256) an Adresse 0x50.",
+        "type": "text"
+      },
+      {
+        "path": "lcd_command/lcd_command-Erklaerung.md",
+        "title": "lcd_command: So funktioniert der Code",
+        "description": "Der Sketch nimmt vom PC serielle Kommandos entgegen und zeigt vier Textzeilen auf einem 20x4-LCD. Bedienung, Kommandos und Verkabelung beschreibt lcd_command.md.",
         "type": "text"
       },
       {
@@ -103,9 +187,39 @@
         "type": "text"
       },
       {
+        "path": "lcd_rom/lcd_rom-Erklaerung.md",
+        "title": "lcd_rom: So funktioniert der Code",
+        "description": "Der Sketch zeigt zwei Textzeilen auf einem Grove-RGB-LCD (16x2). Der PC setzt die Zeilen über serielle Kommandos, ein I2C-EEPROM speichert sie dauerhaft. Bedienung und Verkabelung beschreibt lcd_rom.md.",
+        "type": "text"
+      },
+      {
         "path": "lcd_rom/lcd_rom.md",
         "title": "lcd_rom",
         "description": "Ein Grove-RGB-LCD (16x2) zeigt zwei Textzeilen an. Der PC setzt sie über serielle Kommandos (CmdMessenger), und ein I2C-EEPROM an Adresse 0x50 speichert sie dauerhaft.",
+        "type": "text"
+      },
+      {
+        "path": "radio/lcd-radio/lcd-radio-Erklaerung.md",
+        "title": "lcd-radio: So funktioniert der Code",
+        "description": "Der Sketch steuert den UKW-Empfängerchip RDA5807 direkt über I2C und zeigt Frequenz und Lautstärke auf einem Grove-RGB-LCD (16x2). Bedient wird er über einen Taster, einen Drehregler und die serielle Konsole. Bedienung und Verkabelung beschreibt lcd-radio.md.",
+        "type": "text"
+      },
+      {
+        "path": "radio/lcd-radio/lcd-radio.md",
+        "title": "lcd-radio",
+        "description": "FM-Radio mit dem Empfängerchip RDA5807. Ein Grove LCD RGB Backlight (16x2) zeigt Frequenz und Lautstärke. Bedienen lässt es sich am Gerät und vom PC über die serielle Konsole.",
+        "type": "text"
+      },
+      {
+        "path": "random/rnd-lcd-otp-checker/rnd-lcd-otp-checker-Erklaerung.md",
+        "title": "rnd-lcd-otp-checker: So funktioniert der Code",
+        "description": "Der Sketch erzeugt aus elektrischem Rauschen ein Einmalpasswort mit Token, zeigt beide auf einem 20x4-LCD und prüft Passwörter, die über die serielle Konsole kommen. Bedienung und Verkabelung beschreibt rnd-lcd-otp-checker.md.",
+        "type": "text"
+      },
+      {
+        "path": "random/rnd-lcd-otp-checker/rnd-lcd-otp-checker.md",
+        "title": "rnd-lcd-otp-checker",
+        "description": "Erzeugt aus dem Rauschen offener Analogeingänge ein Einmalpasswort mit 10 Zeichen und zeigt es auf einem 20x4-LCD (I2C, Adresse 0x27). Nach 60 Sekunden oder per Taster kommt ein neues. Über die serielle Konsole lässt sich prüfen, ob ein Passwort stimmt.",
         "type": "text"
       },
       {
@@ -115,9 +229,21 @@
         "type": "readme"
       },
       {
+        "path": "rf_receiver/rf_receiver-Erklaerung.md",
+        "title": "rf_receiver: So funktioniert der Code",
+        "description": "Der Sketch empfängt Textnachrichten über ein 433-MHz-Funkmodul und schreibt sie auf ein LCD mit 20 Zeichen und 4 Zeilen. Bedienung und Verkabelung beschreibt rf_receiver.md.",
+        "type": "text"
+      },
+      {
         "path": "rf_receiver/rf_receiver.md",
         "title": "rf_receiver",
         "description": "Empfänger für Textnachrichten über ein 433-MHz-Funkmodul. Das Gegenstück ist rf_sender.",
+        "type": "text"
+      },
+      {
+        "path": "rf_sender/rf_sender-Erklaerung.md",
+        "title": "rf_sender: So funktioniert der Code",
+        "description": "Der Sketch nimmt Texte vom PC über die serielle Schnittstelle entgegen und sendet sie über ein 433-MHz-Funkmodul. Bedienung und Verkabelung beschreibt rf_sender.md, das Gegenstück ist rf_receiver.",
         "type": "text"
       },
       {
@@ -127,9 +253,33 @@
         "type": "text"
       },
       {
+        "path": "umwelt/umwelt-Erklaerung.md",
+        "title": "umwelt: So funktioniert der Code",
+        "description": "Der Sketch misst alle 10 Sekunden Temperatur, Luftdruck und Luftfeuchtigkeit und schickt die Werte an den PC. Bedienung und Verkabelung beschreibt umwelt.md.",
+        "type": "text"
+      },
+      {
+        "path": "umwelt/umwelt.md",
+        "title": "umwelt",
+        "description": "Liest alle 10 Sekunden Temperatur, Luftdruck und Luftfeuchtigkeit und gibt die Werte über die serielle Konsole aus. Die erste Messung kommt etwa eine Sekunde nach dem Start.",
+        "type": "text"
+      },
+      {
+        "path": "version18/2buttons-3leds/2buttons-3leds-Erklaerung.md",
+        "title": "2buttons-3leds: So funktioniert der Code",
+        "description": "Der Sketch schaltet mit zwei Tastern zwischen einer roten, einer grünen und einer blauen LED weiter. Bedienung und Verkabelung beschreibt 2buttons-3leds.md.",
+        "type": "text"
+      },
+      {
         "path": "version18/2buttons-3leds/2buttons-3leds.md",
         "title": "2buttons-3leds",
         "description": "Zwei Taster schalten zwischen drei LEDs (rot, grün, blau) weiter.",
+        "type": "text"
+      },
+      {
+        "path": "version18/empty/empty-Erklaerung.md",
+        "title": "empty: So funktioniert der Code",
+        "description": "Der Sketch steuert nichts an. Er enthält nur die zwei Funktionen, die jeder Arduino-Sketch braucht, und ist die Vorlage für neue Programme. Mehr dazu steht in empty.md.",
         "type": "text"
       },
       {
@@ -139,9 +289,21 @@
         "type": "text"
       },
       {
+        "path": "version18/i2x-4lcd-button/i2x-4lcd-button-Erklaerung.md",
+        "title": "i2x-4lcd-button: So funktioniert der Code",
+        "description": "Der Sketch zählt Tastendrücke und zeigt je nach Stand einen Namen und die Gesamtzahl auf einem LCD mit 20 Zeichen und 4 Zeilen. Bedienung und Verkabelung beschreibt i2x-4lcd-button.md.",
+        "type": "text"
+      },
+      {
         "path": "version18/i2x-4lcd-button/i2x-4lcd-button.md",
         "title": "i2x-4lcd-button",
         "description": "Ein Taster zählt mit, und ein 20x4-LCD (I2C, Adresse 0x27) zeigt je nach Stand einen Namen und die Gesamtzahl der Tastendrücke.",
+        "type": "text"
+      },
+      {
+        "path": "version18/lcd-4lines-serial-button/lcd-4lines-serial-button-Erklaerung.md",
+        "title": "lcd-4lines-serial-button: So funktioniert der Code",
+        "description": "Der Sketch schreibt Textzeilen vom PC auf ein 20x4-LCD, zeigt auf Wunsch Datum und Uhrzeit einer RTC und schaltet die Beleuchtung per Taster. Bedienung und Verkabelung beschreibt lcd-4lines-serial-button.md.",
         "type": "text"
       },
       {
@@ -151,9 +313,21 @@
         "type": "text"
       },
       {
+        "path": "version18/led-matrix-duo/led-matrix-duo-Erklaerung.md",
+        "title": "led-matrix-duo: So funktioniert der Code",
+        "description": "Der Sketch zeigt abwechselnd Namen, Füllmuster, einen Smiley und Laufschrift auf zwei LED-Matrizen, einer großen HT1632-Matrix mit 24x16 LEDs und einer kleinen 8x8-Matrix. Bedienung und Verkabelung beschreibt led-matrix-duo.md.",
+        "type": "text"
+      },
+      {
         "path": "version18/led-matrix-duo/led-matrix-duo.md",
         "title": "led-matrix-duo",
         "description": "Der Sketch steuert abwechselnd eine große Adafruit-HT1632-Matrix (16x24) und eine 8x8-Matrix mit Adafruit LED Backpack (I2C, Adresse 0x70) an.",
+        "type": "text"
+      },
+      {
+        "path": "version18/rtc-timer-lcd/rtc-timer-lcd-Erklaerung.md",
+        "title": "rtc-timer-lcd: So funktioniert der Code",
+        "description": "Der Sketch ist eine Uhr. Er liest jede Sekunde die Zeit aus einer Echtzeituhr (RTC) und zeigt sie auf einem 4-stelligen 7-Segment-Display und einem RGB-LCD. Bedienung und Verkabelung beschreibt rtc-timer-lcd.md.",
         "type": "text"
       },
       {
@@ -163,9 +337,21 @@
         "type": "text"
       },
       {
+        "path": "version18/time-read/time-read-Erklaerung.md",
+        "title": "time-read: So funktioniert der Code",
+        "description": "Der Sketch liest jede Sekunde Datum und Uhrzeit aus einer Echtzeituhr (RTC) und schreibt sie bei jedem Minutenwechsel auf ein LCD mit 20 Zeichen und 4 Zeilen. Bedienung und Verkabelung beschreibt time-read.md.",
+        "type": "text"
+      },
+      {
         "path": "version18/time-read/time-read.md",
         "title": "time-read",
         "description": "Der Sketch liest Datum und Uhrzeit von einer RTC (DS1307) und zeigt sie auf einem 20x4-LCD (I2C, Adresse 0x27) an.",
+        "type": "text"
+      },
+      {
+        "path": "version18/waether-oled/waether-oled-Erklaerung.md",
+        "title": "waether-oled: So funktioniert der Code",
+        "description": "Der Sketch liest alle drei Sekunden drei Sensoren aus und schickt Temperatur, Luftfeuchtigkeit, Luftdruck und Höhe als Text an den PC. Bedienung und Verkabelung beschreibt waether-oled.md.",
         "type": "text"
       },
       {
@@ -2016,7 +2202,7 @@
     "name": "pi-container",
     "description": "Pi container",
     "url": "https://github.com/wlanboy/pi-container",
-    "pushed_at": "2026-12-20T12:44:20Z",
+    "pushed_at": "2026-12-24T09:46:28Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2104,9 +2290,27 @@
         "type": "readme"
       },
       {
+        "path": "skills/maven-bauen/SKILL.md",
+        "title": "Maven bauen und testen",
+        "description": "Fehlt pom.xml: Antworte, dass das kein Maven-Projekt ist, und hör auf. Fehlt mvn-kurz: Antworte, dass der Agent das Image pi-java braucht, und hör auf. Installiere nichts.",
+        "type": "text"
+      },
+      {
+        "path": "skills/testfehler-beheben/SKILL.md",
+        "title": "Testfehler beheben",
+        "description": "Fehlt mvn-kurz: Antworte, dass der Agent das Image pi-java braucht, und hör auf. Ist alles grün: Sag das in einem Satz und hör auf. Gib dem bash-Tool ein Timeout von 900 Sekunden. Der erste Lauf lädt die Abhängigkeiten.",
+        "type": "text"
+      },
+      {
         "path": "skills/umgebung/SKILL.md",
         "title": "Umgebung",
         "description": "Führe diese Befehle mit dem bash-Tool aus.",
+        "type": "text"
+      },
+      {
+        "path": "skills/unit-tests-ergaenzen/SKILL.md",
+        "title": "Fehlende Unit-Tests ergänzen",
+        "description": "Du schreibst reine Unit-Tests. Produktivcode und pom.xml änderst du nicht.",
         "type": "text"
       }
     ]
@@ -2976,7 +3180,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-22T18:53:33Z",
+    "pushed_at": "2026-12-23T20:37:00Z",
     "default_branch": "main",
     "readmes": [
       {

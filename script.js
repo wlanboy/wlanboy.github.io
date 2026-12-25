@@ -231,7 +231,11 @@ const linkCards = [...document.querySelectorAll("[data-search]")];
 const noResults = document.getElementById("no-results");
 
 // Vom Nutzer gewählte Rubrik; bei einer Suche ohne Treffer darin springt die Anzeige auf die erste Rubrik mit Treffern
-let chosen = null;
+// Auswahl in sessionStorage, damit sie ein Neuladen der Seite übersteht
+const RUBRIC_KEY = "rubric";
+let chosen = rubrics.some(r => r.key === sessionStorage.getItem(RUBRIC_KEY))
+    ? sessionStorage.getItem(RUBRIC_KEY)
+    : null;
 let hitCounts = { wissen: 0, tools: 0, repos: 0 };
 
 function showRubric() {
@@ -250,15 +254,20 @@ function showRubric() {
     });
 }
 
-rubrics.forEach(r => r.tab.addEventListener("click", () => {
-    chosen = r.tab.classList.contains("active") ? null : r.key;
+function setChosen(key) {
+    chosen = key;
+    if (key) sessionStorage.setItem(RUBRIC_KEY, key);
+    else sessionStorage.removeItem(RUBRIC_KEY);
     showRubric();
+}
+
+rubrics.forEach(r => r.tab.addEventListener("click", () => {
+    setChosen(r.tab.classList.contains("active") ? null : r.key);
 }));
 
 document.addEventListener("keydown", e => {
     if (e.key === "Escape" && modal.classList.contains("hidden") && !searchInput.value.trim()) {
-        chosen = null;
-        showRubric();
+        setChosen(null);
     }
 });
 
@@ -306,4 +315,5 @@ function resetGrid() {
 }
 
 // -------------------------------
+showRubric();
 loadData();

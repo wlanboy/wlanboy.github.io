@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unattended Upgrades &amp; needrestart</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style-neu.css">
+  <style>
+    .doc-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .step {
+      margin: 2.5rem 0;
+      position: relative;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .step p, .step ul, .step ol {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .step ul, .step ol { padding-left: 1.4rem; }
+    .step li { margin: 0.25rem 0; }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0;
+    }
+
+    .code-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--text-muted);
+    }
+
+    .code-label.bash { color: #4ade80; }
+    .code-label.file { color: #22d3ee; }
+    .code-label.out  { color: #a3a3a3; }
+
+    pre.code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    pre.code.no-copy {
+      padding-right: 1.1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--glass);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.3);
+    }
+
+    .callout {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin: 1rem 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .callout-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    .callout.warn {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24;
+    }
+
+    .callout.info {
+      background: rgba(59,130,246,0.07);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+
+    .callout.tip {
+      background: rgba(34,197,94,0.07);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+
+    .callout.danger {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 3rem 0 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .toc ol { margin: 0; padding-left: 1.3rem; }
+    .toc li { margin: 0.25rem 0; }
+    .toc a {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #22d3ee;
+    }
+
+    /* diff-style highlight for changed output lines */
+    .out-before { color: #f87171; }
+    .out-after  { color: #4ade80; }
+    .out-dim    { color: #4b5563; }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .comp-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+
+    .comp-table td:first-child {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    /* ── Light theme: dunklere Akzentfarben für ausreichenden Kontrast ── */
+    .light .callout.warn   { color: #92400e; }
+    .light .callout.info   { color: #1e40af; }
+    .light .callout.tip    { color: #166534; }
+    .light .callout.danger { color: #991b1b; }
+    .light code            { color: #0e7490; }
+    .light .code-label.bash { color: #15803d; }
+    .light .code-label.conf { color: #b45309; }
+    .light .code-label.file { color: #0e7490; }
+    .light .out-after      { color: #15803d; }
+    .light .out-before     { color: #b91c1c; }
+
+    @media (max-width: 600px) {
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+    }
+
+    .cmt { color: #6b7280; }
+    .light .cmt { color: #6b7280; }
+
+    kbd {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.78em;
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--surface-2);
+    }
+
+    .step a { color: #60a5fa; }
+    .light .step a { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Unattended Upgrades &amp; needrestart</div>
+  <div class="header-sub">Sicherheitsupdates automatisch einspielen, Dienste nach Bibliotheks-Updates neu starten und Docker-Compose-Stacks per Cron aktuell halten</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="./index.html" id="terminalLink">← Projekte</a>
+</div>
+
+<div class="doc-body">
+
+  <!-- Intro -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">⬡</div>
+      <div class="step-title">Hintergrund: Drei Ebenen von Updates</div>
+    </div>
+
+    <p>Ein Server ist nicht automatisch sicher, nur weil ein neues Paket installiert ist. <code>unattended-upgrades</code> spielt die Pakete ein. Laufende Dienste verwenden danach aber oft noch die alte Version einer Bibliothek wie OpenSSL oder glibc im Speicher. Hier setzt <code>needrestart</code> an: Es findet solche Prozesse und startet die betroffenen Dienste neu. Container laufen davon getrennt, weil ihre Images nicht über apt kommen. Dafür sorgt ein Cron-Job mit <code>docker compose</code>.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Ebene</th><th>Werkzeug</th><th>Was passiert</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Pakete</td><td>unattended-upgrades</td><td>Lädt und installiert Updates aus freigegebenen Quellen, gesteuert über systemd-Timer</td></tr>
+        <tr><td>Prozesse</td><td>needrestart</td><td>Prüft nach jedem apt-Lauf, welche Dienste veraltete Bibliotheken nutzen, und startet sie neu oder meldet sie</td></tr>
+        <tr><td>Kernel</td><td>Reboot</td><td>Ein neuer Kernel oder Microcode wirkt erst nach einem Neustart. Beide Werkzeuge erkennen das, den Neustart selbst muss man einplanen</td></tr>
+        <tr><td>Container</td><td>cron + docker compose</td><td>Zieht neue Images und erstellt nur die Container neu, deren Image sich geändert hat</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Die Beispiele gelten für Debian und Ubuntu. Auf Ubuntu Server sind beide Pakete meist schon installiert, auf Debian muss man sie nachinstallieren.</span>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#install">unattended-upgrades installieren und aktivieren</a></li>
+      <li><a href="#origins">Quellen freigeben</a></li>
+      <li><a href="#options">Ausnahmen, Aufräumen und Reboot</a></li>
+      <li><a href="#timer">Zeitpunkt über systemd-Timer</a></li>
+      <li><a href="#test">Testlauf und Logs</a></li>
+      <li><a href="#needrestart">needrestart: Arbeitsweise</a></li>
+      <li><a href="#nr-mode">Neustart-Modus festlegen</a></li>
+      <li><a href="#nr-exclude">Dienste ausnehmen</a></li>
+      <li><a href="#nr-kernel">Kernel-Neustart erkennen</a></li>
+      <li><a href="#compose-script">Update-Skript für einen Compose-Ordner</a></li>
+      <li><a href="#crontab">Skript per crontab ausführen</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+    </ol>
+  </div>
+
+  <div class="section-title">unattended-upgrades</div>
+
+  <!-- Step 1 -->
+  <div id="install" class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">unattended-upgrades installieren und aktivieren</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo apt install -y unattended-upgrades apt-listchanges
+sudo dpkg-reconfigure -plow unattended-upgrades</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Bestätigt man die Abfrage mit „Ja“, legt <code>dpkg-reconfigure</code> die Datei <code>/etc/apt/apt.conf.d/20auto-upgrades</code> an. Sie schaltet die beiden täglichen Schritte ein:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/apt/apt.conf.d/20auto-upgrades</div>
+      <pre class="code">APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Die Zahl ist das Intervall in Tagen, <code>"0"</code> schaltet den Schritt ab. Die eigentliche Konfiguration steht in <code>50unattended-upgrades</code>. Diese Datei gehört dem Paket. Eigene Änderungen kommen besser in eine eigene Datei wie <code>52unattended-upgrades-local</code>, dann gibt es beim nächsten Paket-Update keinen Konflikt mit der Paketversion.</p>
+  </div>
+
+  <!-- Step 2 -->
+  <div id="origins" class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Quellen freigeben</div>
+    </div>
+
+    <p>unattended-upgrades installiert nur Pakete aus Quellen, die ausdrücklich freigegeben sind. Ab Werk sind das die Sicherheitsupdates der Distribution. Ubuntu nutzt dafür <code>Allowed-Origins</code>, Debian <code>Origins-Pattern</code>. Beide Varianten funktionieren auf beiden Systemen.</p>
+
+    <div class="code-block">
+      <div class="code-label file">Ubuntu: Auszug aus 50unattended-upgrades</div>
+      <pre class="code no-copy">Unattended-Upgrade::Allowed-Origins {
+        "${distro_id}:${distro_codename}";
+        "${distro_id}:${distro_codename}-security";
+        "${distro_id}ESMApps:${distro_codename}-apps-security";
+        "${distro_id}ESM:${distro_codename}-infra-security";
+<span class="cmt">//      "${distro_id}:${distro_codename}-updates";</span>
+};</pre>
+    </div>
+
+    <p>Wer auch normale Bugfix-Updates automatisch haben will, nimmt <code>-updates</code> dazu. Für Fremdquellen wie Docker zeigt <code>apt-cache policy</code> die Felder, nach denen man filtert (<code>o=</code> Origin, <code>a=</code> Suite, <code>n=</code> Codename, <code>l=</code> Label):</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">apt-cache policy | grep -A1 docker</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel)</div>
+      <pre class="code no-copy"> 500 https://download.docker.com/linux/ubuntu noble/stable amd64 Packages
+     release o=Docker,a=noble,l=Docker CE,c=stable,b=amd64</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/apt/apt.conf.d/52unattended-upgrades-local</div>
+      <pre class="code">Unattended-Upgrade::Origins-Pattern {
+        "origin=Docker,label=Docker CE";
+};</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Listen wie <code>Origins-Pattern</code> werden über mehrere Dateien zusammengeführt. Der Eintrag oben kommt also zu den Standardquellen dazu und ersetzt sie nicht.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Ein Update von <code>docker-ce</code> startet den Docker-Daemon neu und damit alle Container, sofern <code>live-restore</code> in <code>/etc/docker/daemon.json</code> nicht aktiv ist. Wer das nicht mitten am Tag will, legt den Timer in die Nacht (Schritt 4) oder lässt Docker aus den automatischen Updates heraus.</span>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div id="options" class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Ausnahmen, Aufräumen und Reboot</div>
+    </div>
+
+    <p>Die wichtigsten Schalter, gesammelt in der eigenen Datei:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/apt/apt.conf.d/52unattended-upgrades-local</div>
+      <pre class="code"><span class="cmt">// Pakete, die nie automatisch aktualisiert werden (reguläre Ausdrücke)</span>
+Unattended-Upgrade::Package-Blacklist {
+        "postgresql-";
+        "linux-image-.*-rt";
+};
+
+<span class="cmt">// Alte Kernel und verwaiste Abhängigkeiten entfernen</span>
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-New-Unused-Dependencies "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";
+
+<span class="cmt">// Unterbrochene dpkg-Läufe reparieren</span>
+Unattended-Upgrade::AutoFixInterruptedDpkg "true";
+
+<span class="cmt">// Neustart, wenn ein Update ihn verlangt</span>
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "false";
+Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+
+<span class="cmt">// Mail nur bei Fehlern (braucht einen lokalen Mailversand)</span>
+Unattended-Upgrade::Mail "root";
+Unattended-Upgrade::MailReport "only-on-error";</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Option</th><th>Bedeutung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Package-Blacklist</td><td>Pakete, die man von Hand aktualisiert, etwa eine Datenbank, deren Major-Update eine Migration braucht</td></tr>
+        <tr><td>Automatic-Reboot</td><td>Startet neu, wenn <code>/var/run/reboot-required</code> existiert. Die Datei legen Pakete wie der Kernel bei der Installation an</td></tr>
+        <tr><td>Automatic-Reboot-WithUsers</td><td><code>"false"</code>: kein Neustart, solange jemand per SSH angemeldet ist</td></tr>
+        <tr><td>Automatic-Reboot-Time</td><td>Neustart zu dieser Uhrzeit statt direkt nach dem Update. <code>"now"</code> startet sofort neu</td></tr>
+        <tr><td>MailReport</td><td><code>always</code>, <code>only-on-error</code> oder <code>on-change</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Ubuntu legt <code>/var/run/reboot-required</code> bei Kernel-Updates zuverlässig an. Unter Debian tun das nicht alle Pakete. Dort hilft die Kernel-Prüfung von needrestart (Schritt 9).</span>
+    </div>
+  </div>
+
+  <!-- Step 4 -->
+  <div id="timer" class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">Zeitpunkt über systemd-Timer</div>
+    </div>
+
+    <p>Es laufen zwei Timer. <code>apt-daily.timer</code> aktualisiert die Paketlisten, <code>apt-daily-upgrade.timer</code> installiert die Updates. Der Upgrade-Timer läuft ab Werk um 6 Uhr mit bis zu einer Stunde Zufallsverzögerung.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">systemctl list-timers 'apt-daily*'</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Für eine feste Uhrzeit überschreibt man den Timer mit einem Drop-in. Die leere Zeile <code>OnCalendar=</code> löscht den Standardwert, sonst kämen beide Zeiten zusammen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo systemctl edit apt-daily-upgrade.timer</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label file">Drop-in für apt-daily-upgrade.timer</div>
+      <pre class="code">[Timer]
+OnCalendar=
+OnCalendar=*-*-* 03:00
+RandomizedDelaySec=0</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><code>apt-daily.timer</code> sollte vorher laufen, damit die Paketlisten aktuell sind. Ab Werk verteilt er sich über den Tag, das reicht meist. Wer mehrere Server betreibt, lässt eine Zufallsverzögerung stehen, damit nicht alle gleichzeitig neu starten.</p>
+  </div>
+
+  <!-- Step 5 -->
+  <div id="test" class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Testlauf und Logs</div>
+    </div>
+
+    <p>Ein Probelauf zeigt, welche Quellen erlaubt sind und welche Pakete installiert würden, ohne etwas zu ändern:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo unattended-upgrade --dry-run --debug
+
+<span class="cmt"># Wirksame Konfiguration aus allen Dateien</span>
+apt-config dump | grep -i unattended</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Auszug)</div>
+      <pre class="code no-copy">Allowed origins are: o=Ubuntu,a=noble, o=Ubuntu,a=noble-security, o=Docker,l=Docker CE
+Initial blacklist: postgresql-
+Checking: openssl ([&lt;Origin component:'main' archive:'noble-security' origin:'Ubuntu' ...&gt;])
+Packages that will be upgraded: libssl3t64 openssl</pre>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Datei</th><th>Inhalt</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>/var/log/unattended-upgrades/unattended-upgrades.log</td><td>Welche Pakete wann aktualisiert wurden, mit Fehlern</td></tr>
+        <tr><td>/var/log/unattended-upgrades/unattended-upgrades-dpkg.log</td><td>Vollständige dpkg-Ausgabe der Läufe</td></tr>
+        <tr><td>/var/log/apt/history.log</td><td>Alle apt-Vorgänge, auch die manuellen</td></tr>
+        <tr><td>/var/run/reboot-required.pkgs</td><td>Pakete, die einen Neustart verlangen</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-title">needrestart</div>
+
+  <!-- Step 6 -->
+  <div id="needrestart" class="step">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">needrestart: Arbeitsweise</div>
+    </div>
+
+    <p>needrestart klinkt sich über <code>/etc/apt/apt.conf.d/99needrestart</code> in apt ein und läuft nach jeder Installation, auch nach den Läufen von unattended-upgrades. Es prüft für jeden Prozess, ob er Bibliotheken oder Programmdateien im Speicher hält, die auf der Platte inzwischen ersetzt wurden. Für jeden betroffenen Prozess sucht es die zugehörige systemd-Unit und startet sie neu. Außerdem vergleicht es den laufenden Kernel und den Microcode mit den installierten Versionen.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo apt install -y needrestart
+
+<span class="cmt"># Nur anzeigen, nichts neu starten</span>
+sudo needrestart -r l</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel)</div>
+      <pre class="code no-copy">Scanning processes...
+Scanning linux images...
+
+Running kernel seems to be up-to-date.
+
+Services to be restarted:
+ systemctl restart nginx.service
+ systemctl restart ssh.service
+
+Service restarts being deferred:
+ systemctl restart systemd-logind.service
+
+No containers need to be restarted.</pre>
+    </div>
+
+    <p>Dienste unter „deferred“ startet needrestart absichtlich nie selbst neu, weil das laufende Sitzungen beenden würde. Hier hilft ein Reboot im nächsten Wartungsfenster.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Im November 2024 wurden mehrere Lücken in needrestart veröffentlicht (u. a. CVE-2024-48990), über die lokale Benutzer root-Rechte erlangen konnten. Behoben ist das ab Version 3.8. Mit <code>needrestart --version</code> prüfen, ob das System aktuell ist.</span>
+    </div>
+  </div>
+
+  <!-- Step 7 -->
+  <div id="nr-mode" class="step">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">Neustart-Modus festlegen</div>
+    </div>
+
+    <p>Ab Werk fragt needrestart interaktiv nach. Bei manuellem <code>apt upgrade</code> erscheint dann der bekannte Dialog „Which services should be restarted?“. Für Server ist eine feste Einstellung besser. Die Konfiguration ist Perl, eigene Dateien gehören nach <code>/etc/needrestart/conf.d/</code>:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/needrestart/conf.d/50-local.conf</div>
+      <pre class="code"><span class="cmt"># a = automatisch neu starten, l = nur auflisten, i = nachfragen</span>
+$nrconf{restart} = 'a';
+
+<span class="cmt"># Kernel- und Microcode-Hinweise nicht als Dialog anzeigen</span>
+$nrconf{kernelhints} = -1;
+$nrconf{ucodehints} = 0;</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Wert</th><th>Wirkung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>restart = 'a'</td><td>Startet betroffene Dienste ohne Rückfrage neu. Passt zu unbeaufsichtigten Servern</td></tr>
+        <tr><td>restart = 'l'</td><td>Listet nur auf. Passt, wenn Neustarts im Wartungsfenster von Hand laufen sollen</td></tr>
+        <tr><td>kernelhints = -1</td><td>Hinweis auf neuen Kernel nur als Textzeile ausgeben, ohne Dialog. <code>0</code> schaltet ihn ganz ab</td></tr>
+        <tr><td>ucodehints = 0</td><td>Kein Hinweis auf neuen CPU-Microcode</td></tr>
+      </tbody>
+    </table>
+
+    <p>Für einen einzelnen Lauf lässt sich der Modus per Umgebungsvariable setzen, ohne die Datei zu ändern:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo NEEDRESTART_MODE=l apt upgrade
+
+<span class="cmt"># needrestart für diesen Lauf ganz überspringen</span>
+sudo NEEDRESTART_SUSPEND=1 apt upgrade</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Step 8 -->
+  <div id="nr-exclude" class="step">
+    <div class="step-header">
+      <div class="step-num">8</div>
+      <div class="step-title">Dienste ausnehmen</div>
+    </div>
+
+    <p>Manche Dienste sollen nie automatisch neu starten, etwa der Docker-Daemon, eine Datenbank oder ein Minecraft-Server mit Spielern. <code>override_rc</code> ordnet Unit-Namen per regulärem Ausdruck einen Wert zu. Der Wert <code>0</code> verhindert den Neustart.</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/needrestart/conf.d/50-local.conf</div>
+      <pre class="code">$nrconf{override_rc}{qr(^docker\.service$)} = 0;
+$nrconf{override_rc}{qr(^containerd\.service$)} = 0;
+$nrconf{override_rc}{qr(^postgresql)} = 0;</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Die Standardliste in <code>/etc/needrestart/needrestart.conf</code> enthält schon Einträge wie <code>systemd-logind</code>, <code>getty@</code> und die Display-Manager. Mit <code>grep -A40 override_rc /etc/needrestart/needrestart.conf</code> sieht man, was bereits drinsteht. Die Zeilen oben ergänzen die Liste, statt sie zu ersetzen.</p>
+  </div>
+
+  <!-- Step 9 -->
+  <div id="nr-kernel" class="step">
+    <div class="step-header">
+      <div class="step-num">9</div>
+      <div class="step-title">Kernel-Neustart erkennen</div>
+    </div>
+
+    <p>Im Batch-Modus gibt needrestart maschinenlesbare Zeilen aus. Die Zeile <code>NEEDRESTART-KSTA</code> sagt, wie der laufende Kernel zum installierten steht:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo needrestart -b</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel)</div>
+      <pre class="code no-copy">NEEDRESTART-VER: 3.8
+NEEDRESTART-KCUR: 6.8.0-49-generic
+NEEDRESTART-KEXP: 6.8.0-51-generic
+NEEDRESTART-KSTA: 3
+NEEDRESTART-SVC: nginx.service</pre>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>KSTA</th><th>Bedeutung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>0</td><td>Unbekannt, needrestart konnte den Kernel nicht prüfen</td></tr>
+        <tr><td>1</td><td>Laufender Kernel ist aktuell</td></tr>
+        <tr><td>2</td><td>ABI-kompatibles Update installiert, Neustart empfohlen</td></tr>
+        <tr><td>3</td><td>Neue Kernel-Version installiert, Neustart nötig</td></tr>
+      </tbody>
+    </table>
+
+    <p>Daraus lässt sich unter Debian ein Ersatz für <code>Automatic-Reboot</code> bauen, etwa als root-Cronjob in der Nacht:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/usr/local/sbin/reboot-if-kernel.sh</div>
+      <pre class="code">#!/usr/bin/env bash
+set -euo pipefail
+
+ksta=$(needrestart -b -k | awk -F': ' '/^NEEDRESTART-KSTA/ {print $2}')
+
+if [ "${ksta:-0}" -ge 2 ] || [ -e /var/run/reboot-required ]; then
+    logger -t reboot-if-kernel "Neustart wegen Kernel-Update (KSTA=${ksta:-?})"
+    systemctl reboot
+fi</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo chmod 755 /usr/local/sbin/reboot-if-kernel.sh
+<span class="cmt"># In sudo crontab -e: jeden Sonntag um 04:30</span>
+30 4 * * 0 /usr/local/sbin/reboot-if-kernel.sh</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <div class="section-title">Docker Compose per crontab</div>
+
+  <!-- Step 10 -->
+  <div id="compose-script" class="step">
+    <div class="step-header">
+      <div class="step-num">10</div>
+      <div class="step-title">Update-Skript für einen Compose-Ordner</div>
+    </div>
+
+    <p>Liegen alle Stacks als Unterordner in einem gemeinsamen Verzeichnis, etwa <code>/opt/stacks/nextcloud</code> und <code>/opt/stacks/grafana</code>, reicht ein kleines Skript. Es geht jeden Unterordner mit einer Compose-Datei durch, zieht neue Images und ruft danach <code>up -d</code> auf. Compose erstellt dabei nur die Container neu, deren Image sich geändert hat. Der Rest läuft ohne Unterbrechung weiter.</p>
+
+    <div class="code-block">
+      <div class="code-label file">/usr/local/bin/compose-update.sh</div>
+      <pre class="code">#!/usr/bin/env bash
+<span class="cmt"># Aktualisiert alle Compose-Stacks unterhalb eines Ordners.</span>
+<span class="cmt"># Aufruf: compose-update.sh /opt/stacks</span>
+set -uo pipefail
+
+base="${1:?Ordner angeben, z. B. /opt/stacks}"
+failed=0
+
+for dir in "$base"/*/; do
+    <span class="cmt"># Nur Ordner mit compose.yaml, compose.yml, docker-compose.yaml oder docker-compose.yml</span>
+    compgen -G "${dir}"'*compose.y*ml' &gt;/dev/null || continue
+    <span class="cmt"># Stack mit einer Datei .no-update überspringen</span>
+    [ -e "${dir}.no-update" ] &amp;&amp; continue
+
+    echo "== $(date '+%F %T') ${dir}"
+    if ! ( cd "$dir" \
+           &amp;&amp; docker compose pull --quiet --ignore-buildable \
+           &amp;&amp; docker compose up -d --remove-orphans ); then
+        echo "!! Fehler in ${dir}"
+        failed=1
+    fi
+done
+
+<span class="cmt"># Alte, nicht mehr verwendete Images entfernen</span>
+docker image prune -f
+
+exit "$failed"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo chmod 755 /usr/local/bin/compose-update.sh
+
+<span class="cmt"># Einmal von Hand laufen lassen und Ausgabe prüfen</span>
+/usr/local/bin/compose-update.sh /opt/stacks</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Teil</th><th>Zweck</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>pull --quiet</td><td>Lädt neue Images ohne Fortschrittsbalken, damit das Log lesbar bleibt</td></tr>
+        <tr><td>--ignore-buildable</td><td>Überspringt Dienste mit <code>build:</code>, die kein Image aus einer Registry haben</td></tr>
+        <tr><td>up -d</td><td>Erstellt nur geänderte Container neu und startet sie im Hintergrund</td></tr>
+        <tr><td>--remove-orphans</td><td>Entfernt Container von Diensten, die aus der Compose-Datei gelöscht wurden</td></tr>
+        <tr><td>.no-update</td><td>Leere Datei im Stack-Ordner, um diesen Stack vorübergehend auszulassen</td></tr>
+        <tr><td>image prune -f</td><td>Löscht die alten, nun ungenutzten Images. Ohne das läuft die Platte mit der Zeit voll</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Das Skript holt immer den Stand, auf den der Tag zeigt. Bei <code>latest</code> kann das ein neues Major-Release mit inkompatibler Konfiguration oder Datenbank-Migration sein. Für Stacks mit Datenbanken besser einen festen Major-Tag wie <code>postgres:17</code> eintragen oder den Stack mit <code>.no-update</code> markieren.</span>
+    </div>
+  </div>
+
+  <!-- Step 11 -->
+  <div id="crontab" class="step">
+    <div class="step-header">
+      <div class="step-num">11</div>
+      <div class="step-title">Skript per crontab ausführen</div>
+    </div>
+
+    <p>Der Cron-Job läuft unter einem Benutzer in der Gruppe <code>docker</code> oder in der crontab von root. Bei einem normalen Benutzer öffnet <code>crontab -e</code> dessen eigene crontab:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">crontab -e</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label file">crontab</div>
+      <pre class="code"><span class="cmt"># Täglich um 05:15 alle Stacks unter /opt/stacks aktualisieren</span>
+15 5 * * * flock -n /tmp/compose-update.lock /usr/local/bin/compose-update.sh /opt/stacks &gt;&gt; $HOME/compose-update.log 2&gt;&amp;1</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Teil</th><th>Zweck</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>15 5 * * *</td><td>Minute, Stunde, Tag, Monat, Wochentag. Wöchentlich am Montag wäre <code>15 5 * * 1</code></td></tr>
+        <tr><td>flock -n</td><td>Verhindert, dass zwei Läufe gleichzeitig starten, falls ein Pull hängt</td></tr>
+        <tr><td>&gt;&gt; ... 2&gt;&amp;1</td><td>Hängt Ausgabe und Fehler an eine Logdatei an. Cron würde sie sonst per Mail verschicken oder verwerfen</td></tr>
+      </tbody>
+    </table>
+
+    <p>Die Uhrzeit sollte nicht mit dem Upgrade-Timer aus Schritt 4 oder dem Reboot aus Schritt 3 zusammenfallen. Aktualisiert unattended-upgrades gerade <code>docker-ce</code>, startet der Daemon neu und der Compose-Lauf bricht ab. Mit der Reihenfolge 03:00 Pakete, 04:00 Reboot, 05:15 Container kommen sich die Schritte nicht in die Quere.</p>
+
+    <p>Die Logdatei wächst mit jedem Lauf. Eine kleine logrotate-Regel hält sie klein:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/logrotate.d/compose-update</div>
+      <pre class="code">/home/*/compose-update.log {
+    weekly
+    rotate 8
+    compress
+    missingok
+    notifempty
+}</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>Cron startet mit einem knappen <code>PATH</code> (meist <code>/usr/bin:/bin</code>). <code>docker</code> liegt in <code>/usr/bin</code> und wird gefunden. Liegt ein Werkzeug woanders, im Skript den vollen Pfad angeben oder oben in der crontab <code>PATH=...</code> setzen.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Probleme</div>
+
+  <!-- Step 12 -->
+  <div id="troubleshoot" class="step">
+    <div class="step-header">
+      <div class="step-num">12</div>
+      <div class="step-title">Troubleshooting</div>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Problem</th><th>Lösung</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Paket wird nicht aktualisiert</td>
+          <td>Quelle nicht freigegeben. <code>sudo unattended-upgrade --dry-run --debug</code> zeigt die erlaubten Origins, <code>apt-cache policy &lt;paket&gt;</code> die Herkunft des Pakets</td>
+        </tr>
+        <tr>
+          <td>deferred due to phasing</td>
+          <td>Ubuntu verteilt manche Updates schrittweise. unattended-upgrades hält sich daran, das Update kommt in den nächsten Tagen von selbst</td>
+        </tr>
+        <tr>
+          <td>Could not get lock /var/lib/dpkg/lock-frontend</td>
+          <td>unattended-upgrades läuft gerade. Mit <code>systemctl status apt-daily-upgrade.service</code> prüfen und warten, nicht den Lock löschen</td>
+        </tr>
+        <tr>
+          <td>Kein automatischer Reboot</td>
+          <td><code>Automatic-Reboot-WithUsers "false"</code> und eine offene SSH-Sitzung, oder <code>/var/run/reboot-required</code> fehlt. Für Debian Schritt 9</td>
+        </tr>
+        <tr>
+          <td>needrestart-Dialog bei apt upgrade</td>
+          <td><code>$nrconf{restart} = 'a';</code> oder <code>'l'</code> setzen (Schritt 7)</td>
+        </tr>
+        <tr>
+          <td>Container nach Update gestoppt</td>
+          <td>needrestart oder ein docker-ce-Update hat den Daemon neu gestartet. Docker in <code>override_rc</code> eintragen und <code>restart: unless-stopped</code> in den Compose-Dateien setzen</td>
+        </tr>
+        <tr>
+          <td>permission denied ... docker.sock</td>
+          <td>Der Cron-Benutzer ist nicht in der Gruppe <code>docker</code>. <code>sudo usermod -aG docker &lt;user&gt;</code>, danach neu anmelden</td>
+        </tr>
+        <tr>
+          <td>pull schlägt fehl: rate limit</td>
+          <td>Docker Hub begrenzt anonyme Pulls. <code>docker login</code> für den Cron-Benutzer ausführen oder seltener aktualisieren</td>
+        </tr>
+        <tr>
+          <td>Cron-Job läuft nicht</td>
+          <td><code>grep CRON /var/log/syslog</code> bzw. <code>journalctl -u cron</code> prüfen. Häufig fehlt das Ausführungsrecht am Skript</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /doc-body -->
+
+<script>
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

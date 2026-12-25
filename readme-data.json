@@ -18,7 +18,7 @@
     "name": "ansible_uml",
     "description": "UML generator for ansible playbooks and inventories",
     "url": "https://github.com/wlanboy/ansible_uml",
-    "pushed_at": "2026-12-21T17:48:44Z",
+    "pushed_at": "2026-12-25T09:09:26Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -39,7 +39,7 @@
     "name": "ArduinoSketches",
     "description": "Sammlung meiner Arduino-Sketches",
     "url": "https://github.com/wlanboy/ArduinoSketches",
-    "pushed_at": "2026-12-24T11:56:53Z",
+    "pushed_at": "2026-12-25T12:28:29Z",
     "default_branch": "master",
     "readmes": [
       {
@@ -199,6 +199,18 @@
         "type": "text"
       },
       {
+        "path": "morse/morse-Erklaerung.md",
+        "title": "Morse: So funktioniert der Code",
+        "description": "Der Sketch übersetzt Text in Morsezeichen und umgekehrt. Bedienung und Verkabelung beschreibt morse.md.",
+        "type": "text"
+      },
+      {
+        "path": "morse/morse.md",
+        "title": "Morse",
+        "description": "Der Sketch funkt Morsezeichen in zwei Richtungen. Text aus der seriellen Konsole spielt er als Piepen und Blinken ab. Ein Taster ist die Morsetaste, die getasteten Zeichen erscheinen als Klartext in der Konsole.",
+        "type": "text"
+      },
+      {
         "path": "radio/lcd-radio/lcd-radio-Erklaerung.md",
         "title": "lcd-radio: So funktioniert der Code",
         "description": "Der Sketch steuert den UKW-Empfängerchip RDA5807 direkt über I2C und zeigt Frequenz und Lautstärke auf einem Grove-RGB-LCD (16x2). Bedient wird er über einen Taster, einen Drehregler und die serielle Konsole. Bedienung und Verkabelung beschreibt lcd-radio.md.",
@@ -255,13 +267,13 @@
       {
         "path": "umwelt/umwelt-Erklaerung.md",
         "title": "umwelt: So funktioniert der Code",
-        "description": "Der Sketch misst alle 10 Sekunden Temperatur, Luftdruck und Luftfeuchtigkeit und schickt die Werte an den PC. Bedienung und Verkabelung beschreibt umwelt.md.",
+        "description": "Der Sketch misst Temperatur, Luftdruck und Luftfeuchtigkeit, sobald der PC ein # schickt. Mit + speichert er eine Messung, mit - gibt er sie wieder aus. Bedienung und Verkabelung beschreibt umwelt.md.",
         "type": "text"
       },
       {
         "path": "umwelt/umwelt.md",
         "title": "umwelt",
-        "description": "Liest alle 10 Sekunden Temperatur, Luftdruck und Luftfeuchtigkeit und gibt die Werte über die serielle Konsole aus. Die erste Messung kommt etwa eine Sekunde nach dem Start.",
+        "description": "Misst auf Befehl Temperatur, Luftdruck und Luftfeuchtigkeit und gibt die Werte über die serielle Konsole aus. Eine Messung lässt sich speichern und später wieder anzeigen.",
         "type": "text"
       },
       {
@@ -358,6 +370,42 @@
         "path": "version18/waether-oled/waether-oled.md",
         "title": "waether-oled",
         "description": "Eine Wetterstation, die alle drei Sekunden drei Sensoren ausliest und die Werte seriell mit 9600 Baud ausgibt.",
+        "type": "text"
+      },
+      {
+        "path": "yun/light-alarm-mailbox/light-alarm-mailbox-Erklaerung.md",
+        "title": "light-alarm-mailbox: So funktioniert der Code",
+        "description": "Der Sketch erweitert light-alarm-web um einen Speicher für Nachrichten. Hotspot, Webseite und Bridge erklärt light-alarm-web-Erklaerung.md, den Alarm selbst light-alarm-Erklaerung.md. Die Bedienung beschreibt light-alarm-mailbox.md.",
+        "type": "text"
+      },
+      {
+        "path": "yun/light-alarm-mailbox/light-alarm-mailbox.md",
+        "title": "light-alarm-mailbox",
+        "description": "Lichtalarm für den Arduino Yún mit Hotspot und Webseite wie bei light-alarm-web. Zusätzlich ist der Yún ein kleiner Briefkasten. Auf der Webseite lassen sich Nachrichten speichern und später wieder abholen, auch von einem anderen Gerät aus.",
+        "type": "text"
+      },
+      {
+        "path": "yun/light-alarm-web/light-alarm-web-Erklaerung.md",
+        "title": "light-alarm-web: So funktioniert der Code",
+        "description": "Der Sketch erweitert den Lichtalarm um einen WLAN-Hotspot und eine Webseite. Die Zustände, die Lichtmessung und die LEDs erklärt light-alarm-Erklaerung.md. Hier geht es um die neuen Teile. Einrichtung und Bedienung beschreibt light-alarm-web.md.",
+        "type": "text"
+      },
+      {
+        "path": "yun/light-alarm-web/light-alarm-web.md",
+        "title": "light-alarm-web",
+        "description": "Lichtalarm für den Arduino Yún mit eigenem WLAN-Hotspot und Webseite. Taster, LEDs und Alarm arbeiten wie bei light-alarm. Zusätzlich lässt sich der Alarm mit dem Handy oder PC beobachten, einschalten und ausschalten.",
+        "type": "text"
+      },
+      {
+        "path": "yun/light-alarm/light-alarm-Erklaerung.md",
+        "title": "light-alarm: So funktioniert der Code",
+        "description": "Der Sketch überwacht die Helligkeit und löst Alarm aus, wenn es hell wird. Bedienung und Verkabelung beschreibt light-alarm.md.",
+        "type": "text"
+      },
+      {
+        "path": "yun/light-alarm/light-alarm.md",
+        "title": "light-alarm",
+        "description": "Lichtalarm für den Arduino Yún. Ein Taster schaltet die Überwachung scharf, ein zweiter schaltet sie aus. Der Sketch löst Alarm aus, sobald am Lichtsensor helles Licht ankommt. Als hell gilt ein Lichtwert ab 100.",
         "type": "text"
       }
     ]
@@ -1125,7 +1173,7 @@
     "name": "istio-usecases",
     "description": "Simple Istio usecases",
     "url": "https://github.com/wlanboy/istio-usecases",
-    "pushed_at": "2026-12-21T17:17:43Z",
+    "pushed_at": "2026-12-25T08:42:12Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1350,7 +1398,7 @@
     "name": "Java-within-kubernetes",
     "description": "Optimiertes Deployment einer JVM in Kubernetes",
     "url": "https://github.com/wlanboy/Java-within-kubernetes",
-    "pushed_at": "2026-12-22T11:16:21Z",
+    "pushed_at": "2026-12-25T09:09:33Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1602,7 +1650,7 @@
     "name": "kubeevent",
     "description": "Python based k8s event listener. Stores events in sqlite db.",
     "url": "https://github.com/wlanboy/kubeevent",
-    "pushed_at": "2026-12-21T17:17:51Z",
+    "pushed_at": "2026-12-25T09:12:14Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1695,13 +1743,13 @@
     "name": "lgtm",
     "description": "Docker compose for LGTM Stack (Loki, Grafana, Tempo, Mimir)",
     "url": "https://github.com/wlanboy/lgtm",
-    "pushed_at": "2026-12-20T05:32:11Z",
+    "pushed_at": "2026-12-25T10:11:14Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "config/config.md",
         "title": "Konfiguration in config/",
-        "description": "Diese Datei erklärt die Konfiguration von Loki, Tempo, Alertmanager und Logstash im Verzeichnis config/. Die Dateien für Prometheus, Alloy und Grafana liegen in shared/ und sind in shared/shared.md beschrieben.",
+        "description": "Diese Datei erklärt die Konfiguration von Loki, Tempo, Alertmanager, Logstash und dem Logstash-Exporter im Verzeichnis config/. Die Dateien für Prometheus, Alloy und Grafana liegen in shared/ und sind in shared/shared.md beschrieben.",
         "type": "text"
       },
       {
@@ -1731,13 +1779,13 @@
       {
         "path": "readme.md",
         "title": "LGTM Observability Stack",
-        "description": "Lokales Observability-Setup auf Basis des Grafana-Stacks. Kombiniert Metriken, Logs und Traces in einer einzigen Grafana-Oberfläche. Der Stack läuft vollständig mit Docker Compose und braucht keine Cloud-Dienste.",
+        "description": "Lokales Observability-Setup auf Basis des Grafana-Stacks. Kombiniert Metriken, Logs, Traces und Profile in einer einzigen Grafana-Oberfläche und verknüpft sie miteinander. Der Stack läuft vollständig mit Docker Compose und braucht keine Cloud-Dienste.",
         "type": "readme"
       },
       {
         "path": "shared/shared.md",
         "title": "Gemeinsame Konfiguration in shared/",
-        "description": "Diese Datei erklärt die Dateien im Verzeichnis shared/, also die Prometheus-Konfiguration, die Alloy-Pipeline, die Grafana-Datenquellen und die provisionierten Dashboards. Sie beschreibt außerdem, welche Teile des Repos (Docker Compose, Kubernetes-Manifeste, Helm-Chart) diese Dateien nutzen.",
+        "description": "Diese Datei erklärt die Dateien im Verzeichnis shared/, also die Prometheus-Konfiguration mit ihren Alert-Regeln, die Alloy-Pipeline, die Grafana-Datenquellen und die provisionierten Dashboards. Sie beschreibt außerdem, welche Teile des Repos (Docker Compose, Kubernetes-Manifeste, Helm-Chart) diese…",
         "type": "text"
       },
       {
@@ -1776,7 +1824,7 @@
     "name": "localports",
     "description": "Python based kubectl port forwarding",
     "url": "https://github.com/wlanboy/localports",
-    "pushed_at": "2026-12-21T17:17:59Z",
+    "pushed_at": "2026-12-25T08:42:15Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1806,7 +1854,7 @@
     "name": "mailserver_mock",
     "description": "python based mail server mock",
     "url": "https://github.com/wlanboy/mailserver_mock",
-    "pushed_at": "2026-12-13T17:11:55Z",
+    "pushed_at": "2026-12-25T08:42:17Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1866,7 +1914,7 @@
     "name": "me",
     "description": "GitHub Page über mich und meine Arbeit. Schwerpunkt ist DevSecOps mit Python, Go, Spring Boot, Ansible, libvirt, Podman, kind, k3s, k8s, Istio, Helm, ArgoCD, Tekton und Prometheus auf x86-64, arm64 und armhf.",
     "url": "https://github.com/wlanboy/me",
-    "pushed_at": "2026-12-23T19:19:54Z",
+    "pushed_at": "2026-12-25T18:03:12Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1896,7 +1944,7 @@
     "name": "mirrorapi",
     "description": "python based microservice to forward the requst as response. ",
     "url": "https://github.com/wlanboy/mirrorapi",
-    "pushed_at": "2026-12-21T17:18:02Z",
+    "pushed_at": "2026-12-25T08:42:21Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1965,7 +2013,7 @@
     "name": "MirrorService",
     "description": "Spring Framework based service mirroring requests with parameterized wait time and http response codes",
     "url": "https://github.com/wlanboy/MirrorService",
-    "pushed_at": "2026-12-23T17:59:13Z",
+    "pushed_at": "2026-12-25T09:10:53Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2199,123 +2247,6 @@
     ]
   },
   {
-    "name": "pi-container",
-    "description": "Pi container",
-    "url": "https://github.com/wlanboy/pi-container",
-    "pushed_at": "2026-12-24T09:46:28Z",
-    "default_branch": "main",
-    "readmes": [
-      {
-        "path": "docs/code-review.md",
-        "title": "Code-Review",
-        "description": "Der Ordner prompts/ enthält Prompt-Vorlagen für zwei Arten von Review.",
-        "type": "docs"
-      },
-      {
-        "path": "docs/helm-deployment.md",
-        "title": "Deployment mit Helm",
-        "description": "Das Chart liegt in chart/pi. pi ist ein Terminal-Programm ohne Netzwerk-Port. Der Pod wartet deshalb im Leerlauf (tini -- sleep infinity mit stdin und tty), pi startet per kubectl exec.",
-        "type": "docs"
-      },
-      {
-        "path": "docs/image.md",
-        "title": "Image",
-        "description": "Das Dockerfile baut auf node:24-bookworm-slim und installiert den pi coding agent (@earendil-works/pi-coding-agent) global per npm.",
-        "type": "docs"
-      },
-      {
-        "path": "docs/konfiguration.md",
-        "title": "Konfiguration",
-        "description": "Alle Konfigurationsdateien liegen im Agent-Verzeichnis /home/node/.pi/agent.",
-        "type": "docs"
-      },
-      {
-        "path": "docs/llama-server.md",
-        "title": "llama.cpp-Server",
-        "description": "pi nutzt einen llama.cpp-Server, der außerhalb des Containers läuft. Es gibt zwei Wege, ihn anzubinden.",
-        "type": "docs"
-      },
-      {
-        "path": "docs/sicherheit.md",
-        "title": "Sicherheit",
-        "description": "pi führt Shell-Befehle mit den Rechten des Containers aus. Alles, was der Pod erreichen kann (Netzwerk, gemountete Volumes, Umgebungsvariablen), kann auch das Modell erreichen.",
-        "type": "docs"
-      },
-      {
-        "path": "docs/skills.md",
-        "title": "Skills",
-        "description": "Der Ordner skills/ enthält Skills für pi. Jeder Skill ist ein Unterordner mit einer SKILL.md, die im Frontmatter name und description angibt.",
-        "type": "docs"
-      },
-      {
-        "path": "docs/speicher.md",
-        "title": "Speicher",
-        "description": "Größe, Storage-Class und Access-Mode stehen unter persistence.<name> in values.yaml. existingClaim nutzt eine vorhandene PVC, enabled: false ersetzt das Volume durch ein emptyDir.",
-        "type": "docs"
-      },
-      {
-        "path": "docs/start-skript.md",
-        "title": "start.sh und docker run",
-        "description": "start.sh startet den Container lokal für einen Projektordner. Das Skript fragt nach einem Basisordner (Standard ~/git), listet dessen Unterordner nach Änderungsdatum (neueste zuerst, versteckte Ordner ausgelassen) und startet den Container für den gewählten Ordner als /workspace.",
-        "type": "docs"
-      },
-      {
-        "path": "docs/terminal-und-shell.md",
-        "title": "Terminal und Shell",
-        "description": "pi nutzt das Theme light/nachtschicht. Auf einem hellen Terminal zeigt pi das eingebaute Theme light, auf einem dunklen das mitgelieferte nachtschicht mit Petrol als Akzentfarbe und Bernstein für Überschriften. /settings wechselt das Theme für die laufende Installation, pi --use-theme system nur…",
-        "type": "docs"
-      },
-      {
-        "path": "local/AGENTS.md",
-        "title": "Arbeitsumgebung",
-        "description": "Du läufst in einem Container. Das Projekt, um das es geht, liegt in /workspace. Das ist auch dein Arbeitsverzeichnis.",
-        "type": "text"
-      },
-      {
-        "path": "prompts/review-qualitaet.md",
-        "title": "Änderungen bestimmen",
-        "description": "Führe diese Befehle mit dem bash-Tool aus: Du prüfst alle Commits seit $base und dazu die gestagten und nicht gestagten Änderungen; Dateien mit ?? in git status sind neu und nicht versioniert. Lies sie mit read; Ist der Diff leer und keine Basis angegeben, prüfe den letzten Commit mit git show…",
-        "type": "text"
-      },
-      {
-        "path": "prompts/review-sicherheit.md",
-        "title": "Änderungen bestimmen",
-        "description": "Führe diese Befehle mit dem bash-Tool aus: Du prüfst alle Commits seit $base und dazu die gestagten und nicht gestagten Änderungen; Dateien mit ?? in git status sind neu und nicht versioniert. Lies sie mit read; Ist der Diff leer und keine Basis angegeben, prüfe den letzten Commit mit git show…",
-        "type": "text"
-      },
-      {
-        "path": "README.md",
-        "title": "pi-container",
-        "description": "Container-Image und Helm-Chart für den pi coding agent. pi nutzt dabei einen llama.cpp-Server, der woanders läuft.",
-        "type": "readme"
-      },
-      {
-        "path": "skills/maven-bauen/SKILL.md",
-        "title": "Maven bauen und testen",
-        "description": "Fehlt pom.xml: Antworte, dass das kein Maven-Projekt ist, und hör auf. Fehlt mvn-kurz: Antworte, dass der Agent das Image pi-java braucht, und hör auf. Installiere nichts.",
-        "type": "text"
-      },
-      {
-        "path": "skills/testfehler-beheben/SKILL.md",
-        "title": "Testfehler beheben",
-        "description": "Fehlt mvn-kurz: Antworte, dass der Agent das Image pi-java braucht, und hör auf. Ist alles grün: Sag das in einem Satz und hör auf. Gib dem bash-Tool ein Timeout von 900 Sekunden. Der erste Lauf lädt die Abhängigkeiten.",
-        "type": "text"
-      },
-      {
-        "path": "skills/umgebung/SKILL.md",
-        "title": "Umgebung",
-        "description": "Führe diese Befehle mit dem bash-Tool aus.",
-        "type": "text"
-      },
-      {
-        "path": "skills/unit-tests-ergaenzen/SKILL.md",
-        "title": "Fehlende Unit-Tests ergänzen",
-        "description": "Du schreibst reine Unit-Tests. Produktivcode und pom.xml änderst du nicht.",
-        "type": "text"
-      }
-    ]
-  },
-  {
     "name": "privatesync",
     "description": "Dateien verschlüsselt in ein Cloud-Sync-Verzeichnis kopieren",
     "url": "https://github.com/wlanboy/privatesync",
@@ -2334,7 +2265,7 @@
     "name": "prometheus_helper",
     "description": "Python based Prometheus health helper",
     "url": "https://github.com/wlanboy/prometheus_helper",
-    "pushed_at": "2026-12-21T17:18:07Z",
+    "pushed_at": "2026-12-25T08:42:24Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2436,7 +2367,7 @@
     "name": "randomfail",
     "description": "Ein absichtlich instabiler FastAPI-Service zur Simulation realer Ausfallszenarien in Kubernetes-Clustern.",
     "url": "https://github.com/wlanboy/randomfail",
-    "pushed_at": "2026-12-21T17:18:09Z",
+    "pushed_at": "2026-12-25T09:09:39Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2994,7 +2925,7 @@
     "name": "uhren",
     "description": "Statische Website meiner Uhrensammlung",
     "url": "https://github.com/wlanboy/uhren",
-    "pushed_at": "2026-12-19T11:52:17Z",
+    "pushed_at": "2026-12-24T18:45:42Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3072,7 +3003,7 @@
     "name": "vram-model-calculator",
     "description": "Python based calculator for total vram usage of you gguf models",
     "url": "https://github.com/wlanboy/vram-model-calculator",
-    "pushed_at": "2026-12-22T13:17:51Z",
+    "pushed_at": "2026-12-25T08:42:32Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3159,7 +3090,7 @@
     "name": "WebShell",
     "description": "Spring Boot Web Shell",
     "url": "https://github.com/wlanboy/WebShell",
-    "pushed_at": "2026-12-21T17:05:36Z",
+    "pushed_at": "2026-12-25T09:12:12Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3180,7 +3111,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-23T20:37:00Z",
+    "pushed_at": "2026-12-25T13:40:33Z",
     "default_branch": "main",
     "readmes": [
       {

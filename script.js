@@ -57,12 +57,28 @@ applyTheme();
 // -------------------------------
 // LOAD JSON
 // -------------------------------
+// Favoriten aus fav.json stehen in dieser Reihenfolge oben und tragen einen Stern.
+// Fehlt die Datei oder ist sie kaputt, bleibt es bei der Sortierung nach Datum.
+async function loadFavorites() {
+    try {
+        const response = await fetch("fav.json");
+        if (!response.ok) return new Map();
+        const names = await response.json();
+        if (!Array.isArray(names)) return new Map();
+        return new Map(names.map((name, rank) => [String(name).toLowerCase(), rank]));
+    } catch {
+        return new Map();
+    }
+}
+
 async function loadData() {
     let repos;
+    let favorites;
     try {
-        const response = await fetch("readme-data.json");
+        const [response, favs] = await Promise.all([fetch("readme-data.json"), loadFavorites()]);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         repos = await response.json();
+        favorites = favs;
     } catch (err) {
         loadFailed = true;
         grid.innerHTML = `<div class="error-msg">Daten konnten nicht geladen werden: ${err.message}</div>`;
@@ -70,9 +86,11 @@ async function loadData() {
     }
 
     // Flatten: jede README wird eine eigene Kachel
-    allItems = repos.flatMap(repo =>
-        repo.readmes.map((r, order) => ({
+    allItems = repos.flatMap(repo => {
+        const favRank = favorites.get(repo.name.toLowerCase());
+        return repo.readmes.map((r, order) => ({
             order,
+            favRank,
             repo: repo.name,
             title: r.title,
             description: r.description,
@@ -82,11 +100,11 @@ async function loadData() {
             branch: repo.default_branch || "main",
             fullText: `# ${r.title}\n\n${r.description}`,
             pushed_at: repo.pushed_at
-        }))
-    );
+        }));
+    });
 
     document.getElementById("repo-desc").textContent =
-        `${repos.length} Repositories mit ${allItems.length} READMEs, Modulen und Docs, neueste zuerst.`;
+        `${repos.length} Repositories mit ${allItems.length} READMEs, Modulen und Docs, Favoriten oben, sonst neueste zuerst.`;
 
     setupLazyLoading();
     applyFilters();
@@ -95,9 +113,12 @@ async function loadData() {
 // -------------------------------
 // SORTING
 // -------------------------------
-// Neueste Repos zuerst, Kacheln eines Repos bleiben zusammen und in JSON-Reihenfolge
+// Favoriten zuerst (Reihenfolge aus fav.json), danach neueste Repos zuerst.
+// Kacheln eines Repos bleiben zusammen und in JSON-Reihenfolge.
 function sortItems() {
+    const rank = item => item.favRank ?? Number.MAX_SAFE_INTEGER;
     filteredItems.sort((a, b) =>
+        rank(a) - rank(b) ||
         (Date.parse(b.pushed_at) || 0) - (Date.parse(a.pushed_at) || 0) ||
         a.repo.localeCompare(b.repo, "de") ||
         a.order - b.order);
@@ -119,12 +140,16 @@ function formatDate(iso) {
     return Number.isNaN(time) ? "" : dateFmt.format(time);
 }
 
+function favStar(item) {
+    return item.favRank === undefined ? "" : '<span class="fav-star" title="Favorit" aria-label="Favorit">★</span>';
+}
+
 function renderRepoHead(item) {
     const count = filteredItems.filter(i => i.repo === item.repo).length;
     const head = document.createElement("div");
     head.className = "repo-head";
     head.innerHTML = `
-      <a class="repo-head-name" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.repo)}</a>
+      <a class="repo-head-name" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${favStar(item)}${escapeHtml(item.repo)}</a>
       <span class="repo-head-meta">${count} ${count === 1 ? "Datei" : "Dateien"} · ${formatDate(item.pushed_at)}</span>
     `;
     return head;
@@ -136,7 +161,7 @@ function renderCard(item, badgeClass, badgeLabel) {
     card.dataset.type = item.type;
     card.innerHTML = `
       <div class="badge ${badgeClass}">${badgeLabel}</div>
-      <div class="repo-name">${escapeHtml(item.repo)}</div>
+      <div class="repo-name">${favStar(item)}${escapeHtml(item.repo)}</div>
       <div class="card-title">${escapeHtml(item.title)}</div>
       <div class="card-desc">${escapeHtml(item.description)}</div>
     `;

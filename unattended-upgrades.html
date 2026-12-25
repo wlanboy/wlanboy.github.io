@@ -404,17 +404,51 @@ APT::Periodic::Unattended-Upgrade "1";</pre>
     <div class="code-block">
       <div class="code-label file">/etc/apt/apt.conf.d/52unattended-upgrades-local</div>
       <pre class="code">Unattended-Upgrade::Origins-Pattern {
-        "origin=Docker,label=Docker CE";
+        "origin=Docker,archive=${distro_codename},label=Docker CE";
 };</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
-    <p>Listen wie <code>Origins-Pattern</code> werden über mehrere Dateien zusammengeführt. Der Eintrag oben kommt also zu den Standardquellen dazu und ersetzt sie nicht.</p>
+    <p>Listen wie <code>Origins-Pattern</code> werden über mehrere Dateien zusammengeführt. Der Eintrag oben kommt also zu den Standardquellen dazu und ersetzt sie nicht. <code>archive=${distro_codename}</code> beschränkt die Freigabe auf die Suite des installierten Release, also etwa <code>noble</code>. Im älteren Format sieht derselbe Eintrag so aus:</p>
+
+    <div class="code-block">
+      <div class="code-label file">Alternative mit Allowed-Origins</div>
+      <pre class="code">Unattended-Upgrade::Allowed-Origins:: "Docker:${distro_codename}";</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Ob die Freigabe greift, zeigen die zusammengeführte Konfiguration und ein Testlauf. Unter „Allowed origins“ muss jetzt <code>origin=Docker</code> stehen. Steht gerade ein Update an, tauchen <code>docker-ce</code> oder <code>containerd.io</code> als Pakete auf.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">apt-config dump | grep -i -A1 origins-pattern
+sudo unattended-upgrade --dry-run --debug 2&gt;&amp;1 | grep -iE 'docker|containerd|allowed origins'</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
 
     <div class="callout warn">
       <span class="callout-icon">⚠</span>
-      <span>Ein Update von <code>docker-ce</code> startet den Docker-Daemon neu und damit alle Container, sofern <code>live-restore</code> in <code>/etc/docker/daemon.json</code> nicht aktiv ist. Wer das nicht mitten am Tag will, legt den Timer in die Nacht (Schritt 4) oder lässt Docker aus den automatischen Updates heraus.</span>
+      <span>Ein Update von <code>docker-ce</code> startet den Docker-Daemon neu. Ohne <code>live-restore</code> stoppen dabei alle Container. Container mit <code>restart: unless-stopped</code> oder <code>always</code> starten danach wieder, sind aber kurz weg. Wer das nicht mitten am Tag will, legt den Timer in die Nacht (Schritt 4) oder lässt Docker aus den automatischen Updates heraus.</span>
     </div>
+
+    <p>Mit <code>live-restore</code> laufen die Container weiter, während der Daemon neu startet:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/docker/daemon.json</div>
+      <pre class="code">{
+  "live-restore": true
+}</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo systemctl reload docker
+docker info | grep -i 'live restore'</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><code>live-restore</code> ist für Neustarts des Docker-Daemons gedacht. Ob Container ein Update von <code>containerd.io</code> überstehen, hängt von der Version ab. Am besten einmal von Hand testen und dabei <code>docker ps</code> beobachten. Im Swarm-Modus wird die Option nicht unterstützt.</p>
   </div>
 
   <!-- Step 3 -->

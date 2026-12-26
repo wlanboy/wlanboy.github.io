@@ -3,7 +3,7 @@
     "name": "ansible-scrape-config",
     "description": "Ansible Playbook to generate scrape config for Prometheus",
     "url": "https://github.com/wlanboy/ansible-scrape-config",
-    "pushed_at": "2026-12-10T16:41:45Z",
+    "pushed_at": "2026-12-26T11:06:56Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -18,7 +18,7 @@
     "name": "ansible_uml",
     "description": "UML generator for ansible playbooks and inventories",
     "url": "https://github.com/wlanboy/ansible_uml",
-    "pushed_at": "2026-12-25T09:09:26Z",
+    "pushed_at": "2026-12-26T11:06:32Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -39,7 +39,7 @@
     "name": "ArduinoSketches",
     "description": "Sammlung meiner Arduino-Sketches",
     "url": "https://github.com/wlanboy/ArduinoSketches",
-    "pushed_at": "2026-12-25T12:28:29Z",
+    "pushed_at": "2026-12-26T11:15:52Z",
     "default_branch": "master",
     "readmes": [
       {
@@ -429,7 +429,7 @@
     "name": "blackbox",
     "description": "configs for blackbox exporter, prometheus and grafana",
     "url": "https://github.com/wlanboy/blackbox",
-    "pushed_at": "2026-11-27T09:12:27Z",
+    "pushed_at": "2026-12-26T11:27:49Z",
     "default_branch": "master",
     "readmes": [
       {
@@ -474,7 +474,7 @@
     "name": "CloudConfigPropertyGenerator",
     "description": "Spring based property generator - generated k8s ConfigMap from Spring Cloud Config Server",
     "url": "https://github.com/wlanboy/CloudConfigPropertyGenerator",
-    "pushed_at": "2026-11-19T19:05:41Z",
+    "pushed_at": "2026-12-26T11:23:32Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -489,7 +489,7 @@
     "name": "connectionpools",
     "description": "Spring based connection pool handling",
     "url": "https://github.com/wlanboy/connectionpools",
-    "pushed_at": "2026-11-28T08:16:06Z",
+    "pushed_at": "2026-12-26T11:23:33Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -558,7 +558,7 @@
     "name": "debian-cloud-init",
     "description": "Create libvirt  vm of debian 12 and 13 with cloud init - with amd64 and arm64 support",
     "url": "https://github.com/wlanboy/debian-cloud-init",
-    "pushed_at": "2026-11-29T18:45:25Z",
+    "pushed_at": "2026-12-26T11:25:16Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -768,7 +768,7 @@
     "name": "dotnet-container",
     "description": "Best practices dotnet core container",
     "url": "https://github.com/wlanboy/dotnet-container",
-    "pushed_at": "2026-12-20T08:22:42Z",
+    "pushed_at": "2026-12-26T11:07:11Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -861,7 +861,7 @@
     "name": "eurekaclient",
     "description": "Python based fake eureka client to register services in legacy eureka server instance",
     "url": "https://github.com/wlanboy/eurekaclient",
-    "pushed_at": "2026-11-18T11:37:04Z",
+    "pushed_at": "2026-12-26T11:25:17Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1011,7 +1011,7 @@
     "name": "haproxy-crds",
     "description": "HAProxy to CRDs",
     "url": "https://github.com/wlanboy/haproxy-crds",
-    "pushed_at": "2026-12-21T17:17:40Z",
+    "pushed_at": "2026-12-26T11:06:50Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1026,7 +1026,7 @@
     "name": "haproxy-monitoring",
     "description": "HA Proxy Monitoring",
     "url": "https://github.com/wlanboy/haproxy-monitoring",
-    "pushed_at": "2026-12-20T08:28:53Z",
+    "pushed_at": "2026-12-26T11:06:53Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1122,7 +1122,7 @@
     "name": "intel-arc-for-ubuntu",
     "description": "All drivers and Openvino, nvtop scripts for Ubuntu",
     "url": "https://github.com/wlanboy/intel-arc-for-ubuntu",
-    "pushed_at": "2026-12-14T08:03:31Z",
+    "pushed_at": "2026-12-26T11:06:43Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1173,7 +1173,7 @@
     "name": "istio-usecases",
     "description": "Simple Istio usecases",
     "url": "https://github.com/wlanboy/istio-usecases",
-    "pushed_at": "2026-12-25T08:42:12Z",
+    "pushed_at": "2026-12-26T11:07:16Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1398,7 +1398,7 @@
     "name": "Java-within-kubernetes",
     "description": "Optimiertes Deployment einer JVM in Kubernetes",
     "url": "https://github.com/wlanboy/Java-within-kubernetes",
-    "pushed_at": "2026-12-25T09:09:33Z",
+    "pushed_at": "2026-12-26T11:07:04Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1587,7 +1587,7 @@
     "name": "kanban",
     "description": "Python based tui for a kanban board",
     "url": "https://github.com/wlanboy/kanban",
-    "pushed_at": "2026-12-21T17:17:46Z",
+    "pushed_at": "2026-12-26T11:06:37Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1617,7 +1617,7 @@
     "name": "kubectl_analytics",
     "description": "A command-line tool for gathering and visualizing statistics about Kubernetes cluster resources",
     "url": "https://github.com/wlanboy/kubectl_analytics",
-    "pushed_at": "2026-12-21T17:17:49Z",
+    "pushed_at": "2026-12-26T11:06:58Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1650,7 +1650,7 @@
     "name": "kubeevent",
     "description": "Python based k8s event listener. Stores events in sqlite db.",
     "url": "https://github.com/wlanboy/kubeevent",
-    "pushed_at": "2026-12-25T09:12:14Z",
+    "pushed_at": "2026-12-26T11:06:35Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1677,7 +1677,7 @@
     "name": "kubernetes-crds",
     "description": "Python based kubernetes crd statistics",
     "url": "https://github.com/wlanboy/kubernetes-crds",
-    "pushed_at": "2026-12-21T17:17:53Z",
+    "pushed_at": "2026-12-26T11:06:41Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1692,7 +1692,7 @@
     "name": "kubernetes-volumes",
     "description": "Python based check for volume issues",
     "url": "https://github.com/wlanboy/kubernetes-volumes",
-    "pushed_at": "2026-12-21T17:17:54Z",
+    "pushed_at": "2026-12-26T11:07:06Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1707,7 +1707,7 @@
     "name": "kubestats",
     "description": "Python based kubectl crd statistic tool",
     "url": "https://github.com/wlanboy/kubestats",
-    "pushed_at": "2026-12-21T17:17:56Z",
+    "pushed_at": "2026-12-26T11:06:51Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1728,7 +1728,7 @@
     "name": "ldap-check",
     "description": "Python based ldap check",
     "url": "https://github.com/wlanboy/ldap-check",
-    "pushed_at": "2026-12-17T17:50:54Z",
+    "pushed_at": "2026-12-26T11:06:34Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1743,7 +1743,7 @@
     "name": "lgtm",
     "description": "Docker compose for LGTM Stack (Loki, Grafana, Tempo, Mimir)",
     "url": "https://github.com/wlanboy/lgtm",
-    "pushed_at": "2026-12-25T10:11:14Z",
+    "pushed_at": "2026-12-26T11:07:01Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1824,7 +1824,7 @@
     "name": "localports",
     "description": "Python based kubectl port forwarding",
     "url": "https://github.com/wlanboy/localports",
-    "pushed_at": "2026-12-25T08:42:15Z",
+    "pushed_at": "2026-12-26T11:06:45Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1839,7 +1839,7 @@
     "name": "logbacktest",
     "description": "Simple CLI tool to test logback on command line",
     "url": "https://github.com/wlanboy/logbacktest",
-    "pushed_at": "2026-08-09T07:20:41Z",
+    "pushed_at": "2026-12-26T11:25:38Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1854,7 +1854,7 @@
     "name": "mailserver_mock",
     "description": "python based mail server mock",
     "url": "https://github.com/wlanboy/mailserver_mock",
-    "pushed_at": "2026-12-25T08:42:17Z",
+    "pushed_at": "2026-12-26T11:07:12Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1887,7 +1887,7 @@
     "name": "md",
     "description": "GitHub-Pages-Testseite für A- und CAA-Record mit zwei 3D-Neon-Spielen",
     "url": "https://github.com/wlanboy/md",
-    "pushed_at": "2026-12-20T08:07:54Z",
+    "pushed_at": "2026-12-26T11:24:51Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1914,7 +1914,7 @@
     "name": "me",
     "description": "GitHub Page über mich und meine Arbeit. Schwerpunkt ist DevSecOps mit Python, Go, Spring Boot, Ansible, libvirt, Podman, kind, k3s, k8s, Istio, Helm, ArgoCD, Tekton und Prometheus auf x86-64, arm64 und armhf.",
     "url": "https://github.com/wlanboy/me",
-    "pushed_at": "2026-12-25T18:03:12Z",
+    "pushed_at": "2026-12-26T17:06:24Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1929,7 +1929,7 @@
     "name": "minioaccess",
     "description": "Minimal minio admin webpage to replace removed features of open source web frontend",
     "url": "https://github.com/wlanboy/minioaccess",
-    "pushed_at": "2026-11-28T08:16:10Z",
+    "pushed_at": "2026-12-26T11:25:19Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1944,7 +1944,7 @@
     "name": "mirrorapi",
     "description": "python based microservice to forward the requst as response. ",
     "url": "https://github.com/wlanboy/mirrorapi",
-    "pushed_at": "2026-12-25T08:42:21Z",
+    "pushed_at": "2026-12-26T11:07:14Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2013,7 +2013,7 @@
     "name": "MirrorService",
     "description": "Spring Framework based service mirroring requests with parameterized wait time and http response codes",
     "url": "https://github.com/wlanboy/MirrorService",
-    "pushed_at": "2026-12-25T09:10:53Z",
+    "pushed_at": "2026-12-26T11:07:00Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2130,7 +2130,7 @@
     "name": "mysqlrouter_metriccollector",
     "description": "Python based mysql router metric collector",
     "url": "https://github.com/wlanboy/mysqlrouter_metriccollector",
-    "pushed_at": "2026-12-21T17:18:04Z",
+    "pushed_at": "2026-12-26T11:07:03Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2160,7 +2160,7 @@
     "name": "Nodejs-within-kubernetes-",
     "description": "Optimiertes Deployment in Kubernetes",
     "url": "https://github.com/wlanboy/Nodejs-within-kubernetes-",
-    "pushed_at": "2026-12-20T18:33:09Z",
+    "pushed_at": "2026-12-26T11:06:48Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2265,7 +2265,7 @@
     "name": "prometheus_helper",
     "description": "Python based Prometheus health helper",
     "url": "https://github.com/wlanboy/prometheus_helper",
-    "pushed_at": "2026-12-25T08:42:24Z",
+    "pushed_at": "2026-12-26T11:07:09Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2277,7 +2277,7 @@
       {
         "path": "docs/docker.md",
         "title": "Docker-Image",
-        "description": "Das Image enthält main.py, server.py und spring-client.py. Standardmäßig startet es den Metrik-Endpunkt aus metrik-endpunkt.md.",
+        "description": "Das Image enthält main.py, server.py, spring-client.py und die llms.txt, die server.py unter /llms.txt ausliefert. Standardmäßig startet es den Metrik-Endpunkt aus metrik-endpunkt.md.",
         "type": "docs"
       },
       {
@@ -2346,7 +2346,7 @@
     "name": "python-sqlplus-checker",
     "description": "Python based pl/sql sqlplus checker for devs",
     "url": "https://github.com/wlanboy/python-sqlplus-checker",
-    "pushed_at": "2026-12-22T13:33:27Z",
+    "pushed_at": "2026-12-26T11:25:20Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2367,7 +2367,7 @@
     "name": "randomfail",
     "description": "Ein absichtlich instabiler FastAPI-Service zur Simulation realer Ausfallszenarien in Kubernetes-Clustern.",
     "url": "https://github.com/wlanboy/randomfail",
-    "pushed_at": "2026-12-25T09:09:39Z",
+    "pushed_at": "2026-12-26T11:06:38Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2511,7 +2511,7 @@
     "name": "redhat-helpers",
     "description": "redhat helper scripts",
     "url": "https://github.com/wlanboy/redhat-helpers",
-    "pushed_at": "2026-12-21T17:18:11Z",
+    "pushed_at": "2026-12-26T11:07:17Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2535,7 +2535,7 @@
       {
         "path": "hdfs/hadoop-policy.md",
         "title": "NameNode-Zugriff auf bestimmte Rechner beschränken (hadoop-policy.xml)",
-        "description": "Diese Anleitung zeigt, wie man den RPC-Zugriff auf die NameNodes mit der Service Level Authorization auf bestimmte Rechner beschränkt. Die DataNodes bleiben für alle Clients erreichbar. Grundlage ist Hadoop 3.4.2 (siehe versions.env).",
+        "description": "Diese Anleitung zeigt, wie man den RPC-Zugriff auf die NameNodes mit der Service Level Authorization auf bestimmte Rechner beschränkt. Die DataNodes bleiben für alle Clients erreichbar. Grundlage ist Hadoop 3.4.2 (Default von HADOOP_VERSION in lib.sh).",
         "type": "text"
       },
       {
@@ -2676,7 +2676,7 @@
     "name": "ServiceRegistry",
     "description": "Spring Framework based Service Registry",
     "url": "https://github.com/wlanboy/ServiceRegistry",
-    "pushed_at": "2026-11-28T08:15:47Z",
+    "pushed_at": "2026-12-26T11:25:36Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2691,7 +2691,7 @@
     "name": "socketfinder",
     "description": "Ansible-basierte Erkennung offener TCP-Sockets mit TLS-Scan",
     "url": "https://github.com/wlanboy/socketfinder",
-    "pushed_at": "2026-05-16T07:51:28Z",
+    "pushed_at": "2026-12-26T11:27:51Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2706,7 +2706,7 @@
     "name": "spring-ai-mcp",
     "description": "Spring Based Hello World MCP Server",
     "url": "https://github.com/wlanboy/spring-ai-mcp",
-    "pushed_at": "2026-12-21T17:07:58Z",
+    "pushed_at": "2026-12-26T11:06:30Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2769,7 +2769,7 @@
     "name": "spring-arrango",
     "description": "Sprinb Boot Arango Template",
     "url": "https://github.com/wlanboy/spring-arrango",
-    "pushed_at": "2026-11-28T08:15:49Z",
+    "pushed_at": "2026-12-26T11:23:35Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2784,13 +2784,13 @@
     "name": "spring-metric-bomb",
     "description": "Spring based matric generator",
     "url": "https://github.com/wlanboy/spring-metric-bomb",
-    "pushed_at": "2026-12-19T12:07:20Z",
+    "pushed_at": "2026-12-26T11:26:36Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "readme.md",
         "title": "metric",
-        "description": "Spring-Boot-Anwendung, die per Micrometer eine große Menge simulierter Metriken erzeugt und im Prometheus-Format ausliefert. Ein Teil der Metriken ist absichtlich fehlerhaft. Die Anwendung dient als Testdatenquelle für einen Metrik-Analysator. Neben den Metriken liefert sie unter /api/catalog die…",
+        "description": "Spring-Boot-Anwendung, die per Micrometer eine große Menge simulierter Metriken erzeugt und im Prometheus-Format ausliefert. Ein Teil der Metriken ist absichtlich fehlerhaft. Die Anwendung ist eine Testdatenquelle für einen Metrik-Analysator. Neben den Metriken liefert sie unter /api/catalog die…",
         "type": "readme"
       }
     ]
@@ -2799,7 +2799,7 @@
     "name": "spring-persistent-worker",
     "description": "Spring Boot based persistend worker",
     "url": "https://github.com/wlanboy/spring-persistent-worker",
-    "pushed_at": "2026-12-10T17:21:12Z",
+    "pushed_at": "2026-12-26T11:23:37Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2814,7 +2814,7 @@
     "name": "spring-worker",
     "description": "Spring boot worker",
     "url": "https://github.com/wlanboy/spring-worker",
-    "pushed_at": "2026-12-10T16:55:59Z",
+    "pushed_at": "2026-12-26T11:23:38Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2925,13 +2925,13 @@
     "name": "uhren",
     "description": "Statische Website meiner Uhrensammlung",
     "url": "https://github.com/wlanboy/uhren",
-    "pushed_at": "2026-12-24T18:45:42Z",
+    "pushed_at": "2026-12-26T11:24:54Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "readme.md",
         "title": "simple website for my watches",
-        "description": "Statische Website meiner Uhrensammlung: Galerie, Filter nach Hersteller und Tags.",
+        "description": "Statische Website meiner Uhrensammlung mit Galerie, Tag-Filter, Wunschliste, Detailansicht und einem Vergleich von bis zu vier Uhren.",
         "type": "readme"
       }
     ]
@@ -2940,7 +2940,7 @@
     "name": "valkey-compose",
     "description": "Valkey Compose",
     "url": "https://github.com/wlanboy/valkey-compose",
-    "pushed_at": "2026-12-18T18:02:59Z",
+    "pushed_at": "2026-12-26T11:06:31Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2988,7 +2988,7 @@
     "name": "volumen-events",
     "description": "Kubernetes volumen events",
     "url": "https://github.com/wlanboy/volumen-events",
-    "pushed_at": "2026-12-21T17:18:16Z",
+    "pushed_at": "2026-12-26T11:06:40Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3003,7 +3003,7 @@
     "name": "vram-model-calculator",
     "description": "Python based calculator for total vram usage of you gguf models",
     "url": "https://github.com/wlanboy/vram-model-calculator",
-    "pushed_at": "2026-12-25T08:42:32Z",
+    "pushed_at": "2026-12-26T16:49:21Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3027,7 +3027,13 @@
       {
         "path": "modell-familien/gemma4.md",
         "title": "Gemma 4",
-        "description": "Google DeepMind · Release 31.03.2026 (12B: 03.06.2026) · Apache 2.0 · Trainings-Cutoff Januar 2025 · 140+ Sprachen · 262k Vokabular · Stand Dezember 2026",
+        "description": "Google DeepMind · Release 31.03.2026 (Google-Release-Notes; öffentlicher Launch 02.04.) (12B: 03.06.2026) · Apache 2.0 · Trainings-Cutoff Januar 2025 · 140+ Sprachen · 262k Vokabular · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/glm.md",
+        "title": "GLM (Z.ai)",
+        "description": "Z.ai (zai-org) · MoE, Sparse Attention, Agentic Coding · GLM-4.7-Flash bis GLM-5.4 (2026) · Stand Dezember 2026",
         "type": "text"
       },
       {
@@ -3051,7 +3057,13 @@
       {
         "path": "modell-familien/ling.md",
         "title": "Ling / Ring (inclusionAI)",
-        "description": "Ant Group · MIT-Lizenz · Ling 3.x: 128k–256k Kontext (Ling-3.1-flash und 3.2-flash: 1M) · Ling 2.0: 32k nativ, 128k per YaRN · Bailing-MoE, ab Ling 2.5 mit Hybrid-Linear-Attention · Stand Dezember 2026",
+        "description": "Ant Group · MIT-Lizenz · Ling 3.x: 128k–256k Kontext (Ling-3.1-flash, 3.2-flash und 3.3-flash: 1M) · Ling 2.0: 32k nativ, 128k per YaRN · Bailing-MoE, ab Ling 2.5 mit Hybrid-Linear-Attention · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/minicpm5.md",
+        "title": "MiniCPM5 (OpenBMB)",
+        "description": "OpenBMB (ModelBest) · Apache 2.0 · 15B-A2.5B-MoE mit Gated GQA sowie 2B und 1B als Standard-Llama · bis 512k Kontext · On-Device-Agenten, Thinking und Tool Calling · Stand Dezember 2026",
         "type": "text"
       },
       {
@@ -3069,7 +3081,7 @@
       {
         "path": "modell-familien/nemotron.md",
         "title": "NVIDIA Nemotron",
-        "description": "NVIDIA · NVIDIA Nemotron Open Model License (Nano, Super) bzw. OpenMDW-1.1 (Ultra, Bolt, Dory, Decision) · Hybrid Mamba-2 + Transformer, ab Nemotron 3 mit MoE · bis 1 Mio. Token Kontext · Reasoning schaltbar · Stand Dezember 2026",
+        "description": "NVIDIA · NVIDIA Nemotron Open Model License (Nano, Super) bzw. OpenMDW-1.1 (Ultra, Lightning, Cascade, Bolt, Dory, Decision) · Hybrid Mamba-2 + Transformer, ab Nemotron 3 mit MoE · bis 1 Mio. Token Kontext · Reasoning schaltbar · Stand 26. Dezember 2026",
         "type": "text"
       },
       {
@@ -3090,7 +3102,7 @@
     "name": "WebShell",
     "description": "Spring Boot Web Shell",
     "url": "https://github.com/wlanboy/WebShell",
-    "pushed_at": "2026-12-25T09:12:12Z",
+    "pushed_at": "2026-12-26T11:06:47Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3111,7 +3123,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-25T13:40:33Z",
+    "pushed_at": "2026-12-25T18:27:20Z",
     "default_branch": "main",
     "readmes": [
       {

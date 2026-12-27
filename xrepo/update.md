@@ -237,3 +237,18 @@ In der Spec beschreibt das neue Schema `Fehler` das XML-Dokument. Die Antwort `N
    uvx --from openapi-spec-validator openapi-spec-validator xrepo/openapi-swagger2.json
    ```
 3. `info.version` in der `openapi.yml` hochsetzen.
+
+## Redoc aktualisieren
+
+Die drei Redoc-Bundles liegen in `xrepo/vendor/`, die Versionen stehen in `xrepo/vendor/VERSIONS`. Die Seiten
+laden nichts von einem CDN. Die Bundles selbst wollen trotzdem Dateien von außen holen, Redoc 1 die Google
+Fonts, Redoc 2 und 3 das Redocly-Logo und Redoc 3 zusätzlich die Telemetrie. Das blockiert eine
+Content-Security-Policy in jeder `redoc-v*.html`.
+
+```
+./vendorupdate.sh --check    # zeigt, welche Versionen neuer sind
+./vendorupdate.sh            # lädt sie, prüft den sha512-Hash aus der npm-Registry und committet
+```
+
+Das Skript bleibt in der jeweiligen Major-Version und zieht die Versionsanzeige in den Tabs von
+`xrepo/index.html` nach. Nach einem Update die drei Tabs im Browser ansehen.

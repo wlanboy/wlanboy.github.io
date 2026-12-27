@@ -3,11 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self' blob:">
   <title>XRepository REST API – Redoc 2</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <!--
     Redoc 2 rendert openapi.yml (OpenAPI 3.0) nur zur Ansicht. Es gibt keine
     "Try it out"-Funktion, die Seite schickt also keine Anfragen an die XRepository-API.
+    Redoc kommt aus vendor/ (vendorupdate.sh). Die CSP oben blockiert alles, was das Bundle
+    von außen nachladen will (Google Fonts, Redocly-Logo, Telemetrie).
   -->
   <style>
     body { margin: 0; }
@@ -15,7 +18,7 @@
 </head>
 <body>
   <div id="api"></div>
-  <script src="https://cdn.jsdelivr.net/npm/redoc@2.5.4/bundles/redoc.standalone.js"></script>
+  <script src="vendor/redoc-2.standalone.js"></script>
   <script>
     Redoc.init("openapi.yml", {
       expandResponses: "200",

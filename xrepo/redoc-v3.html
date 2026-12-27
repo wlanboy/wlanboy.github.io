@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; worker-src 'self' blob:">
   <title>XRepository REST API – Redoc 3</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <!--
@@ -12,6 +13,8 @@
 
     Bewusst kein <redoc spec-url="...">-Tag: Das Bundle initialisiert solche Tags
     automatisch und dann ohne disableTelemetry.
+    Redoc kommt aus vendor/ (vendorupdate.sh). Die CSP oben blockiert alles, was das Bundle
+    von außen nachladen will (Google Fonts, Redocly-Logo, Telemetrie).
   -->
   <style>
     body { margin: 0; }
@@ -20,7 +23,7 @@
 <body>
   <div id="api"></div>
   <script type="module">
-    import { init } from "https://cdn.jsdelivr.net/npm/redoc@3.2.0/bundles/redoc.standalone.js";
+    import { init } from "./vendor/redoc-3.standalone.js";
 
     init("openapi.yml", {
       disableTelemetry: true,

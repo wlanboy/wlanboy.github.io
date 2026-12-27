@@ -18,7 +18,7 @@
     "name": "ansible_uml",
     "description": "UML generator for ansible playbooks and inventories",
     "url": "https://github.com/wlanboy/ansible_uml",
-    "pushed_at": "2026-12-26T11:06:32Z",
+    "pushed_at": "2026-12-27T16:54:57Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -429,13 +429,13 @@
     "name": "blackbox",
     "description": "configs for blackbox exporter, prometheus and grafana",
     "url": "https://github.com/wlanboy/blackbox",
-    "pushed_at": "2026-12-26T11:27:49Z",
+    "pushed_at": "2026-12-27T16:55:00Z",
     "default_branch": "master",
     "readmes": [
       {
         "path": "readme.md",
         "title": "Lokaler Monitoring Stack",
-        "description": "Blackbox Exporter, Prometheus und Grafana für die Überwachung externer Dienste.",
+        "description": "Blackbox Exporter, Prometheus und Grafana für die Überwachung externer Dienste, dazu eine Web-UI zum Pflegen der Module und Targets.",
         "type": "readme"
       }
     ]
@@ -1011,7 +1011,7 @@
     "name": "haproxy-crds",
     "description": "HAProxy to CRDs",
     "url": "https://github.com/wlanboy/haproxy-crds",
-    "pushed_at": "2026-12-26T11:06:50Z",
+    "pushed_at": "2026-12-27T07:55:44Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1173,7 +1173,7 @@
     "name": "istio-usecases",
     "description": "Simple Istio usecases",
     "url": "https://github.com/wlanboy/istio-usecases",
-    "pushed_at": "2026-12-26T11:07:16Z",
+    "pushed_at": "2026-12-27T10:09:31Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1361,6 +1361,12 @@
         "title": "Istio Usecases",
         "description": "Sammlung praktischer Istio-Beispiele, jeweils als eigenständiges Verzeichnis mit Manifesten, Install-/Test-Skripten und eigener readme.md.",
         "type": "readme"
+      },
+      {
+        "path": "resilience/readme.md",
+        "title": "Resilience Usecase: Timeouts, Retries, Circuit Breaking",
+        "description": "Dieser Use-Case ist das Gegenstück zu faultInjection/. Dort erzeugt Istio Fehler, hier fängt der Sidecar des Aufrufers sie ab. Neben der Baseline ohne Regel zeigt er vier Mechanismen, jeden an einem eigenen Service-Namen.",
+        "type": "module"
       },
       {
         "path": "vs/readme.md",
@@ -1587,7 +1593,7 @@
     "name": "kanban",
     "description": "Python based tui for a kanban board",
     "url": "https://github.com/wlanboy/kanban",
-    "pushed_at": "2026-12-26T11:06:37Z",
+    "pushed_at": "2026-12-27T07:55:47Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1617,7 +1623,7 @@
     "name": "kubectl_analytics",
     "description": "A command-line tool for gathering and visualizing statistics about Kubernetes cluster resources",
     "url": "https://github.com/wlanboy/kubectl_analytics",
-    "pushed_at": "2026-12-26T11:06:58Z",
+    "pushed_at": "2026-12-27T07:55:49Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1650,7 +1656,7 @@
     "name": "kubeevent",
     "description": "Python based k8s event listener. Stores events in sqlite db.",
     "url": "https://github.com/wlanboy/kubeevent",
-    "pushed_at": "2026-12-26T11:06:35Z",
+    "pushed_at": "2026-12-27T16:55:06Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1677,7 +1683,7 @@
     "name": "kubernetes-crds",
     "description": "Python based kubernetes crd statistics",
     "url": "https://github.com/wlanboy/kubernetes-crds",
-    "pushed_at": "2026-12-26T11:06:41Z",
+    "pushed_at": "2026-12-27T07:55:52Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1692,7 +1698,7 @@
     "name": "kubernetes-volumes",
     "description": "Python based check for volume issues",
     "url": "https://github.com/wlanboy/kubernetes-volumes",
-    "pushed_at": "2026-12-26T11:07:06Z",
+    "pushed_at": "2026-12-27T07:55:53Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1707,7 +1713,7 @@
     "name": "kubestats",
     "description": "Python based kubectl crd statistic tool",
     "url": "https://github.com/wlanboy/kubestats",
-    "pushed_at": "2026-12-26T11:06:51Z",
+    "pushed_at": "2026-12-27T07:55:55Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1728,7 +1734,7 @@
     "name": "ldap-check",
     "description": "Python based ldap check",
     "url": "https://github.com/wlanboy/ldap-check",
-    "pushed_at": "2026-12-26T11:06:34Z",
+    "pushed_at": "2026-12-27T07:55:57Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1887,7 +1893,7 @@
     "name": "md",
     "description": "GitHub-Pages-Testseite für A- und CAA-Record mit zwei 3D-Neon-Spielen",
     "url": "https://github.com/wlanboy/md",
-    "pushed_at": "2026-12-26T11:24:51Z",
+    "pushed_at": "2026-12-27T10:56:08Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1914,7 +1920,7 @@
     "name": "me",
     "description": "GitHub Page über mich und meine Arbeit. Schwerpunkt ist DevSecOps mit Python, Go, Spring Boot, Ansible, libvirt, Podman, kind, k3s, k8s, Istio, Helm, ArgoCD, Tekton und Prometheus auf x86-64, arm64 und armhf.",
     "url": "https://github.com/wlanboy/me",
-    "pushed_at": "2026-12-26T17:06:24Z",
+    "pushed_at": "2026-12-27T17:37:19Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1929,7 +1935,7 @@
     "name": "minioaccess",
     "description": "Minimal minio admin webpage to replace removed features of open source web frontend",
     "url": "https://github.com/wlanboy/minioaccess",
-    "pushed_at": "2026-12-26T11:25:19Z",
+    "pushed_at": "2026-12-27T16:55:10Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1944,7 +1950,7 @@
     "name": "mirrorapi",
     "description": "python based microservice to forward the requst as response. ",
     "url": "https://github.com/wlanboy/mirrorapi",
-    "pushed_at": "2026-12-26T11:07:14Z",
+    "pushed_at": "2026-12-27T16:55:11Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2130,7 +2136,7 @@
     "name": "mysqlrouter_metriccollector",
     "description": "Python based mysql router metric collector",
     "url": "https://github.com/wlanboy/mysqlrouter_metriccollector",
-    "pushed_at": "2026-12-26T11:07:03Z",
+    "pushed_at": "2026-12-27T07:56:02Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2265,7 +2271,7 @@
     "name": "prometheus_helper",
     "description": "Python based Prometheus health helper",
     "url": "https://github.com/wlanboy/prometheus_helper",
-    "pushed_at": "2026-12-26T11:07:09Z",
+    "pushed_at": "2026-12-27T07:56:05Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2367,7 +2373,7 @@
     "name": "randomfail",
     "description": "Ein absichtlich instabiler FastAPI-Service zur Simulation realer Ausfallszenarien in Kubernetes-Clustern.",
     "url": "https://github.com/wlanboy/randomfail",
-    "pushed_at": "2026-12-26T11:06:38Z",
+    "pushed_at": "2026-12-27T16:55:14Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2511,7 +2517,7 @@
     "name": "redhat-helpers",
     "description": "redhat helper scripts",
     "url": "https://github.com/wlanboy/redhat-helpers",
-    "pushed_at": "2026-12-26T11:07:17Z",
+    "pushed_at": "2026-12-27T07:56:08Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2829,7 +2835,7 @@
     "name": "testing",
     "description": "My personal testing ground.",
     "url": "https://github.com/wlanboy/testing",
-    "pushed_at": "2026-12-20T14:22:02Z",
+    "pushed_at": "2026-12-27T10:49:44Z",
     "default_branch": "gh-pages",
     "readmes": [
       {
@@ -2901,7 +2907,7 @@
       {
         "path": "README.md",
         "title": "testing",
-        "description": "GitHub Pages Site mit kleinen Browser-Experimenten in HTML, CSS und JavaScript. Es gibt keinen Build-Schritt und keine eigenen Abhängigkeiten. Nur der Markdown Converter lädt zwei Bibliotheken per CDN.",
+        "description": "GitHub Pages Site mit kleinen Browser-Experimenten in HTML, CSS und JavaScript. Es gibt keinen Build-Schritt und keine eigenen Abhängigkeiten. Nur der Markdown Converter nutzt zwei Bibliotheken, die lokal in vendor/ liegen und mit vendorupdate.sh aktualisiert werden.",
         "type": "readme"
       }
     ]
@@ -2988,7 +2994,7 @@
     "name": "volumen-events",
     "description": "Kubernetes volumen events",
     "url": "https://github.com/wlanboy/volumen-events",
-    "pushed_at": "2026-12-26T11:06:40Z",
+    "pushed_at": "2026-12-27T07:56:15Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3003,7 +3009,7 @@
     "name": "vram-model-calculator",
     "description": "Python based calculator for total vram usage of you gguf models",
     "url": "https://github.com/wlanboy/vram-model-calculator",
-    "pushed_at": "2026-12-26T16:49:21Z",
+    "pushed_at": "2026-12-27T16:25:42Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3123,7 +3129,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-25T18:27:20Z",
+    "pushed_at": "2026-12-27T10:52:22Z",
     "default_branch": "main",
     "readmes": [
       {

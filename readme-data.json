@@ -18,7 +18,7 @@
     "name": "ansible_uml",
     "description": "UML generator for ansible playbooks and inventories",
     "url": "https://github.com/wlanboy/ansible_uml",
-    "pushed_at": "2026-12-27T16:54:57Z",
+    "pushed_at": "2026-12-27T20:42:01Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -39,7 +39,7 @@
     "name": "ArduinoSketches",
     "description": "Sammlung meiner Arduino-Sketches",
     "url": "https://github.com/wlanboy/ArduinoSketches",
-    "pushed_at": "2026-12-26T11:15:52Z",
+    "pushed_at": "2026-12-27T18:28:02Z",
     "default_branch": "master",
     "readmes": [
       {
@@ -91,6 +91,18 @@
         "type": "text"
       },
       {
+        "path": "clock/stopwatch/stopwatch-Erklaerung.md",
+        "title": "stopwatch: So funktioniert der Code",
+        "description": "Der Sketch ist eine Stoppuhr mit zwei Tastern. Verkabelung und Bedienung beschreibt stopwatch.md.",
+        "type": "text"
+      },
+      {
+        "path": "clock/stopwatch/stopwatch.md",
+        "title": "stopwatch",
+        "description": "Eine Stoppuhr für den Seeeduino Lotus mit einem Grove 4-Digit Display (TM1637) und zwei Grove-Tastern.",
+        "type": "text"
+      },
+      {
         "path": "clock/time/time-Erklaerung.md",
         "title": "time: So funktioniert der Code",
         "description": "Der Sketch liest die Uhrzeit aus einer Echtzeituhr (RTC) und zeigt Stunde und Minute auf einem 4-stelligen 7-Segment-Display. Bedienung und Verkabelung beschreibt time.md.",
@@ -139,6 +151,18 @@
         "type": "text"
       },
       {
+        "path": "games/lucky-wheel/lucky-wheel-Erklaerung.md",
+        "title": "lucky-wheel: So funktioniert der Code",
+        "description": "Der Sketch spielt Glücksrad auf dem RGB-LED-Stick. Verkabelung und Bedienung beschreibt lucky-wheel.md. Wie der Stick und die Farbtöne funktionieren, erklärt rgb-stick-rainbow-Erklaerung.md.",
+        "type": "text"
+      },
+      {
+        "path": "games/lucky-wheel/lucky-wheel.md",
+        "title": "lucky-wheel",
+        "description": "Ein Glücksrad auf dem Grove RGB LED Stick. Ein Licht kreist über die 10 LEDs, ein Druck auf den Grove LED Button bremst es, bis es auf einem Feld stehen bleibt.",
+        "type": "text"
+      },
+      {
         "path": "games/matrix-dice/matrix-dice-Erklaerung.md",
         "title": "matrix-dice: So funktioniert der Code",
         "description": "Der Sketch würfelt, wirft eine Münze oder zieht Lottozahlen und zeigt das Ergebnis auf einer 8x8-LED-Matrix und einem LCD. Bedienung und Verkabelung beschreibt matrix-dice.md.",
@@ -163,6 +187,54 @@
         "type": "text"
       },
       {
+        "path": "grove/led-button/led-button-Erklaerung.md",
+        "title": "led-button: So funktioniert der Code",
+        "description": "Der Sketch macht aus einem LED-Taster einen Lichtschalter. Verkabelung und Bedienung beschreibt led-button.md.",
+        "type": "text"
+      },
+      {
+        "path": "grove/led-button/led-button.md",
+        "title": "led-button",
+        "description": "Ein Grove LED Button arbeitet als Lichtschalter. Jeder Druck schaltet die LED im Taster ein oder aus.",
+        "type": "text"
+      },
+      {
+        "path": "grove/rgb-stick-light/rgb-stick-light-Erklaerung.md",
+        "title": "rgb-stick-light: So funktioniert der Code",
+        "description": "Der Sketch zeigt die Helligkeit als Balken auf dem RGB-LED-Stick. Verkabelung und Bibliothek beschreibt rgb-stick-light.md. Wie der Stick und die Farbtöne funktionieren, erklärt rgb-stick-rainbow-Erklaerung.md ausführlicher.",
+        "type": "text"
+      },
+      {
+        "path": "grove/rgb-stick-light/rgb-stick-light.md",
+        "title": "rgb-stick-light",
+        "description": "Ein Grove-Lichtsensor misst die Helligkeit, ein Grove RGB LED Stick zeigt sie als farbigen Balken. Je heller es ist, desto mehr LEDs leuchten.",
+        "type": "text"
+      },
+      {
+        "path": "grove/rgb-stick-rainbow/rgb-stick-rainbow-Erklaerung.md",
+        "title": "rgb-stick-rainbow: So funktioniert der Code",
+        "description": "Der Sketch lässt einen Regenbogen über den RGB-LED-Stick laufen. Verkabelung und Bibliothek beschreibt rgb-stick-rainbow.md.",
+        "type": "text"
+      },
+      {
+        "path": "grove/rgb-stick-rainbow/rgb-stick-rainbow.md",
+        "title": "rgb-stick-rainbow",
+        "description": "Die Farben des Regenbogens wandern über einen Grove RGB LED Stick mit 10 LEDs (WS2813).",
+        "type": "text"
+      },
+      {
+        "path": "grove/rgb-stick-sound/rgb-stick-sound-Erklaerung.md",
+        "title": "rgb-stick-sound: So funktioniert der Code",
+        "description": "Der Sketch zeigt die Lautstärke als Balken auf dem RGB-LED-Stick. Verkabelung und Bibliothek beschreibt rgb-stick-sound.md. Wie der Stick und die Farbtöne funktionieren, erklärt rgb-stick-rainbow-Erklaerung.md ausführlicher.",
+        "type": "text"
+      },
+      {
+        "path": "grove/rgb-stick-sound/rgb-stick-sound.md",
+        "title": "rgb-stick-sound",
+        "description": "Ein Grove-Geräuschsensor misst die Lautstärke, ein Grove RGB LED Stick zeigt sie als Balken von Grün über Gelb nach Rot.",
+        "type": "text"
+      },
+      {
         "path": "i2c_eeprom/i2c_eeprom-Erklaerung.md",
         "title": "i2c_eeprom: So funktioniert der Code",
         "description": "Der Sketch testet ein externes EEPROM am I2C-Bus. Er ermittelt die Größe, gibt die ersten 320 Bytes aus, überschreibt sie mit Nullen und gibt sie noch einmal aus. Bedienung und Verkabelung beschreibt i2c_eeprom.md.",
@@ -172,6 +244,18 @@
         "path": "i2c_eeprom/i2c_eeprom.md",
         "title": "i2c_eeprom",
         "description": "Testprogramm für ein externes I2C-EEPROM (z. B. 24LC256) an Adresse 0x50.",
+        "type": "text"
+      },
+      {
+        "path": "i2c_eeprom_counter/i2c_eeprom_counter-Erklaerung.md",
+        "title": "i2c_eeprom_counter: So funktioniert der Code",
+        "description": "Der Sketch zählt die Starts des Arduino und merkt sich einen Namen in einem externen EEPROM. Verkabelung und Bedienung beschreibt i2c_eeprom_counter.md.",
+        "type": "text"
+      },
+      {
+        "path": "i2c_eeprom_counter/i2c_eeprom_counter.md",
+        "title": "i2c_eeprom_counter",
+        "description": "Ein externes I2C-EEPROM (z. B. 24LC256) an Adresse 0x50 zählt, wie oft der Arduino gestartet wurde, und merkt sich einen Namen. Beides bleibt auch ohne Strom erhalten.",
         "type": "text"
       },
       {
@@ -237,7 +321,7 @@
       {
         "path": "README.md",
         "title": "ArduinoSketches",
-        "description": "Sammlung von Arduino-Sketches für verschiedene Sensoren, Displays und Funkmodule. Die meisten Sketches sind für den Arduino Uno geschrieben, die Sketches unter version18 nutzen überwiegend Grove-Module.",
+        "description": "Sammlung von Arduino-Sketches für verschiedene Sensoren, Displays und Funkmodule. Die meisten Sketches sind für den Arduino Uno geschrieben, die Sketches unter version18 und grove nutzen überwiegend Grove-Module.",
         "type": "readme"
       },
       {
@@ -429,7 +513,7 @@
     "name": "blackbox",
     "description": "configs for blackbox exporter, prometheus and grafana",
     "url": "https://github.com/wlanboy/blackbox",
-    "pushed_at": "2026-12-27T16:55:00Z",
+    "pushed_at": "2026-12-27T20:42:05Z",
     "default_branch": "master",
     "readmes": [
       {
@@ -1656,7 +1740,7 @@
     "name": "kubeevent",
     "description": "Python based k8s event listener. Stores events in sqlite db.",
     "url": "https://github.com/wlanboy/kubeevent",
-    "pushed_at": "2026-12-27T16:55:06Z",
+    "pushed_at": "2026-12-27T20:42:20Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1749,7 +1833,7 @@
     "name": "lgtm",
     "description": "Docker compose for LGTM Stack (Loki, Grafana, Tempo, Mimir)",
     "url": "https://github.com/wlanboy/lgtm",
-    "pushed_at": "2026-12-26T11:07:01Z",
+    "pushed_at": "2026-12-28T08:12:43Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1920,7 +2004,7 @@
     "name": "me",
     "description": "GitHub Page über mich und meine Arbeit. Schwerpunkt ist DevSecOps mit Python, Go, Spring Boot, Ansible, libvirt, Podman, kind, k3s, k8s, Istio, Helm, ArgoCD, Tekton und Prometheus auf x86-64, arm64 und armhf.",
     "url": "https://github.com/wlanboy/me",
-    "pushed_at": "2026-12-27T17:37:19Z",
+    "pushed_at": "2026-12-28T21:47:30Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1935,7 +2019,7 @@
     "name": "minioaccess",
     "description": "Minimal minio admin webpage to replace removed features of open source web frontend",
     "url": "https://github.com/wlanboy/minioaccess",
-    "pushed_at": "2026-12-27T16:55:10Z",
+    "pushed_at": "2026-12-27T20:42:12Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2019,7 +2103,7 @@
     "name": "MirrorService",
     "description": "Spring Framework based service mirroring requests with parameterized wait time and http response codes",
     "url": "https://github.com/wlanboy/MirrorService",
-    "pushed_at": "2026-12-26T11:07:00Z",
+    "pushed_at": "2026-12-27T20:53:16Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2373,7 +2457,7 @@
     "name": "randomfail",
     "description": "Ein absichtlich instabiler FastAPI-Service zur Simulation realer Ausfallszenarien in Kubernetes-Clustern.",
     "url": "https://github.com/wlanboy/randomfail",
-    "pushed_at": "2026-12-27T16:55:14Z",
+    "pushed_at": "2026-12-27T20:42:16Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3108,7 +3192,7 @@
     "name": "WebShell",
     "description": "Spring Boot Web Shell",
     "url": "https://github.com/wlanboy/WebShell",
-    "pushed_at": "2026-12-26T11:06:47Z",
+    "pushed_at": "2026-12-27T20:53:07Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3129,7 +3213,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-27T10:52:22Z",
+    "pushed_at": "2026-12-27T17:52:49Z",
     "default_branch": "main",
     "readmes": [
       {

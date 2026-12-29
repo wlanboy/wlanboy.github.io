@@ -151,6 +151,7 @@ const asteroiden = (() => {
   const punkte = new THREE.Points(g, new THREE.PointsMaterial({
     size: 1.6, sizeAttenuation: false, color: 0x9a8f80, transparent: true, opacity: 0.8,
   }));
+  punkte.visible = false; // Gürtel standardmäßig ausgeblendet
   scene.add(punkte);
   return { liste, punkte, au: new Float32Array(n * 3) };
 })();
@@ -197,7 +198,7 @@ const ui = {
   play: $("btn-play"), zurueck: $("btn-zurueck"), vor: $("btn-vor"), heute: $("btn-heute"),
   tempo: $("tempo"), datum: $("datum"), eingabe: $("datum-eingabe"), springen: $("btn-springen"),
   massstab: $("btn-massstab"), bahnen: $("btn-bahnen"), namen: $("btn-namen"), hinweis: $("hinweis"),
-  asteroiden: $("btn-asteroiden"),
+  asteroiden: $("btn-asteroiden"), guertel: $("btn-guertel"),
   info: $("info"), infoTitel: $("info-titel"), infoText: $("info-text"), infoWerte: $("info-werte"),
   infoZu: $("info-zu"), infoArt: $("info-art"),
 };
@@ -286,6 +287,10 @@ ui.asteroiden.addEventListener("click", () => {
   zeigeBahnen();
   ui.asteroiden.classList.toggle("aktiv", kleineSichtbar);
   if (!kleineSichtbar && fokus?.klein) waehle(null);
+});
+ui.guertel.addEventListener("click", () => {
+  asteroiden.punkte.visible = !asteroiden.punkte.visible;
+  ui.guertel.classList.toggle("aktiv", asteroiden.punkte.visible);
 });
 ui.namen.addEventListener("click", () => {
   namenSichtbar = !namenSichtbar;
@@ -443,14 +448,16 @@ function aktualisierePositionen() {
   const f = MOND_ABSTAND / 0.002569; // 0,002569 AE = mittlerer Mondabstand
   mond.gruppe.position.set(erde.gruppe.position.x + m[0] * f, erde.gruppe.position.y + m[2] * f, erde.gruppe.position.z - m[1] * f);
 
-  // Asteroiden
-  const attr = asteroiden.punkte.geometry.attributes.position;
-  asteroiden.liste.forEach((a, i) => {
-    asteroidPosition(a, jd, asteroiden.au, i * 3);
-    skaliere([asteroiden.au[i * 3], asteroiden.au[i * 3 + 1], asteroiden.au[i * 3 + 2]], tmp);
-    attr.setXYZ(i, tmp.x, tmp.y, tmp.z);
-  });
-  attr.needsUpdate = true;
+  // Asteroidengürtel, nur wenn eingeblendet
+  if (asteroiden.punkte.visible) {
+    const attr = asteroiden.punkte.geometry.attributes.position;
+    asteroiden.liste.forEach((a, i) => {
+      asteroidPosition(a, jd, asteroiden.au, i * 3);
+      skaliere([asteroiden.au[i * 3], asteroiden.au[i * 3 + 1], asteroiden.au[i * 3 + 2]], tmp);
+      attr.setXYZ(i, tmp.x, tmp.y, tmp.z);
+    });
+    attr.needsUpdate = true;
+  }
 
   // Sonne
   const rs = sonnenRadius();

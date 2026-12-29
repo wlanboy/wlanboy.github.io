@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sternumgebung der Sonne 3D</title>
+  <meta name="description" content="Alle bekannten Sterne bis 50 Lichtjahre an ihren echten 3D-Positionen, eingefärbt nach Spektralklasse, dazu die Sternbilder, wie man sie von der Erde aus sieht.">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="sternumgebung.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+
+<canvas id="szene" aria-label="3D-Ansicht der Sterne in der Umgebung der Sonne"></canvas>
+<div id="labels"></div>
+<div id="markierung" hidden></div>
+
+<div id="kopf" class="glas">
+  <a href="../index.html" class="knopf klein">← Übersicht</a>
+  <div>
+    <h1>Sternumgebung der Sonne</h1>
+    <p id="standort">Blick von der Erde</p>
+  </div>
+</div>
+
+<aside id="info" class="glas" hidden>
+  <button id="info-zu" class="knopf klein" type="button" aria-label="Schließen">✕</button>
+  <h2 id="info-titel"></h2>
+  <p id="info-art"></p>
+  <p id="info-text"></p>
+  <dl id="info-werte"></dl>
+  <div class="zeile links">
+    <button id="btn-hinfliegen" class="knopf klein" type="button">Hinfliegen</button>
+    <button id="btn-anschauen" class="knopf klein" type="button" title="Von der Erde aus in Richtung dieses Sterns schauen">Von der Erde ansehen</button>
+  </div>
+</aside>
+
+<div id="steuerung" class="glas">
+  <div class="zeile">
+    <button id="btn-erde" class="knopf klein aktiv" type="button" title="Zurück zur Sonne und von dort in den Himmel schauen">Von der Erde</button>
+    <button id="btn-ueberblick" class="knopf klein" type="button" title="Aus 120 Lichtjahren Abstand auf die Sternumgebung schauen">Überblick</button>
+    <span class="trenner"></span>
+    <form id="suche" class="eingabe" role="search">
+      <input id="suche-eingabe" type="search" list="suche-liste" placeholder="Stern oder Sternbild" aria-label="Stern oder Sternbild suchen" autocomplete="off">
+      <datalist id="suche-liste"></datalist>
+      <button class="knopf klein" type="submit">Los</button>
+    </form>
+    <span class="trenner"></span>
+    <button id="btn-sternbilder" class="knopf klein aktiv" type="button">Sternbilder</button>
+    <button id="btn-namen" class="knopf klein aktiv" type="button">Namen</button>
+    <button id="btn-raster" class="knopf klein aktiv" type="button" title="Ringe alle 10 Lichtjahre in der Ebene des Himmelsäquators, dazu Lote der nahen Sterne auf diese Ebene">Raster</button>
+    <button id="btn-hintergrund" class="knopf klein aktiv" type="button" title="Sterne jenseits von 50 Lichtjahren (bis 5 mag und alle Sternbild-Sterne)">Ferne Sterne</button>
+    <button id="btn-alle" class="knopf klein aktiv" type="button" title="Auch nahe Sterne zeigen, die von der Kamera aus zu lichtschwach für das bloße Auge wären">Lichtschwache zeigen</button>
+  </div>
+  <div class="zeile" id="legende" aria-label="Spektralklassen ein- und ausblenden"></div>
+</div>
+
+<p id="hilfe">Ziehen: drehen · Rad: zoomen · Rechte Maustaste: verschieben · Klick auf einen Stern: Details · Esc: Auswahl aufheben</p>
+<p id="quelle">Daten: <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG-Datenbank</a> · Sternbilder: <a href="https://github.com/Stellarium/stellarium" target="_blank" rel="noopener">Stellarium</a> · CC BY-SA 4.0</p>
+
+<noscript><p class="noscript">Für das 3D-Modell wird JavaScript benötigt.</p></noscript>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

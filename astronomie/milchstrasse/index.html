@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Die Milchstraße 3D</title>
+  <meta name="description" content="Die Milchstraße als Partikelmodell: Spiralarme nach Maser-Parallaxen, Balken, galaktisches Zentrum, die Position der Sonne und alle bekannten Kugelsternhaufen im Halo.">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="milchstrasse.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+
+<canvas id="szene" aria-label="3D-Partikelmodell der Milchstraße"></canvas>
+<div id="labels"></div>
+<div id="markierung" hidden></div>
+
+<div id="kopf" class="glas">
+  <a href="../index.html" class="knopf klein">← Übersicht</a>
+  <div>
+    <h1>Die Milchstraße</h1>
+    <p id="standort">Spiralarme nach Reid et al. 2019, Kugelsternhaufen nach Harris 2010</p>
+  </div>
+</div>
+
+<aside id="info" class="glas" hidden>
+  <button id="info-zu" class="knopf klein" type="button" aria-label="Schließen">✕</button>
+  <h2 id="info-titel"></h2>
+  <p id="info-art"></p>
+  <p id="info-text"></p>
+  <dl id="info-werte"></dl>
+</aside>
+
+<div id="steuerung" class="glas">
+  <div class="zeile">
+    <button id="ansicht-schraeg" class="knopf klein ansicht aktiv" type="button">Schräg</button>
+    <button id="ansicht-oben" class="knopf klein ansicht" type="button" title="Senkrecht auf die Scheibe, vom galaktischen Nordpol aus">Von oben</button>
+    <button id="ansicht-seite" class="knopf klein ansicht" type="button" title="Genau in der Ebene der Scheibe">Von der Seite</button>
+    <button id="ansicht-sonne" class="knopf klein ansicht" type="button" title="Die Umgebung der Sonne">Sonne</button>
+    <button id="ansicht-zentrum" class="knopf klein ansicht" type="button" title="Balken und galaktisches Zentrum">Zentrum</button>
+    <button id="ansicht-halo" class="knopf klein ansicht" type="button" title="Weit hinaus: Die Kugelsternhaufen bilden einen kugelförmigen Halo">Halo</button>
+  </div>
+  <div class="zeile">
+    <button id="btn-namen" class="knopf klein aktiv" type="button">Namen</button>
+    <button id="btn-raster" class="knopf klein aktiv" type="button" title="Ringe alle 10.000 Lichtjahre um das Zentrum und die Bahn der Sonne">Raster</button>
+    <button id="btn-haufen" class="knopf klein aktiv" type="button" title="Die 157 Kugelsternhaufen aus dem Harris-Katalog">Kugelsternhaufen</button>
+    <button id="btn-shapley" class="knopf klein" type="button" title="Schwerpunkt aller Kugelsternhaufen, wie ihn Harlow Shapley 1918 bestimmte">Shapleys Schwerpunkt</button>
+    <button id="btn-staub" class="knopf klein aktiv" type="button" title="Dunkle Staubbänder an den Innenkanten der Arme">Staub</button>
+    <button id="btn-drehen" class="knopf klein" type="button" title="Kamera langsam um das Zentrum kreisen lassen">Kreisen</button>
+    <span class="trenner"></span>
+    <button id="btn-menge" class="knopf klein" type="button" title="Zahl der Teilchen wechseln. Weniger Teilchen entlasten schwache Grafikchips."></button>
+  </div>
+</div>
+
+<p id="hilfe">Ziehen: drehen · Rad: zoomen · Rechte Maustaste: verschieben · Klick auf einen Kugelsternhaufen: Details</p>
+<p id="quelle">Spiralarme: Reid et al. 2019 · Balken: Wegg et al. 2015 · Kugelsternhaufen: Harris 2010 · Arme jenseits der Messungen fortgesetzt</p>
+
+<noscript><p class="noscript">Für das 3D-Modell wird JavaScript benötigt.</p></noscript>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

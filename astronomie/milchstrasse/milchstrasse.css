@@ -197,3 +197,8 @@ body {
 .label.ring { pointer-events: none; background: none; font-size: 0.62rem; color: var(--text-muted); font-weight: 400; }
 .label.shapley { color: #ff9f6b; pointer-events: none; }
 #quelle { max-width: 50vw; text-align: right; }
+.menge { display: inline-flex; align-items: center; gap: 0.4rem; }
+.menge .knopf { min-width: 2.1rem; padding: 0; font-size: 1.05rem; }
+.menge .knopf:disabled { opacity: 0.35; cursor: default; }
+.menge .knopf:disabled:hover { background: rgba(255, 255, 255, 0.05); border-color: var(--rand); }
+#menge { font-size: 0.8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 7.6rem; text-align: center; }

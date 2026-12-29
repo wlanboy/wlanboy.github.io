@@ -267,7 +267,7 @@ const ui = {
   eingabe: $("datum-eingabe"), springen: $("btn-springen"), heute: $("btn-heute"),
   finZurueck: $("btn-fin-zurueck"), finVor: $("btn-fin-vor"), neumond: $("btn-neumond"), vollmond: $("btn-vollmond"),
   sonnefest: $("btn-sonnefest"), schatten: $("btn-schatten"), namen: $("btn-namen"),
-  werte: $("werte"), liste: $("liste"), erklaerung: $("erklaerung"),
+  werte: $("werte"), liste: $("liste"),
   blickSonne: $("blick-sonne"), blickSchatten: $("blick-schatten"),
 };
 
@@ -655,7 +655,6 @@ function groesse() {
 }
 window.addEventListener("resize", groesse);
 groesse();
-if (window.innerWidth < 700) ui.erklaerung.open = false;
 
 const glaett = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 let letzteZeit = performance.now(), letztesDatum = "";

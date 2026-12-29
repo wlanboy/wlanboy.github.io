@@ -10,8 +10,9 @@ const vek = (x, y, z, out = new THREE.Vector3()) => out.set(x, z, -y);
 // Auf Geräten mit Touch-Bedienung (meist schwächere Grafik) wird weniger erzeugt. Die Teilchen werden in
 // zufälliger Reihenfolge erzeugt, deshalb ist jeder Anfangsabschnitt ein verkleinertes Abbild des Ganzen.
 const MOBIL = matchMedia("(pointer: coarse)").matches || window.innerWidth < 700;
-const STUFEN = MOBIL ? [40000, 80000, 120000] : [70000, 150000, 280000];
-let stufe = MOBIL ? 1 : 2;
+// Start mit 10.000 Teilchen, mit + und − in Stufen bis zum Maximum
+const STUFEN = MOBIL ? [10000, 20000, 40000, 80000, 120000] : [10000, 20000, 40000, 80000, 150000, 280000];
+let stufe = 0;
 const N = STUFEN.at(-1);
 const N_STAUB = MOBIL ? 12000 : 30000;
 
@@ -123,19 +124,19 @@ controls.autoRotateSpeed = 0.35;
 // wird es dunkler statt kleiner, damit es nicht flimmert.
 function teilchenMaterial(blending, maxPx) {
   return new THREE.ShaderMaterial({
-    uniforms: { skala: { value: 1 }, maxPx: { value: maxPx } },
+    uniforms: { skala: { value: 1 }, maxPx: { value: maxPx }, hell: { value: 1 }, faktor: { value: 1 } },
     vertexShader: /* glsl */ `
       attribute vec3 farbe;
       attribute float groesse;
-      uniform float skala, maxPx;
+      uniform float skala, maxPx, hell, faktor;
       varying vec3 vFarbe;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        float px = groesse * skala / max(-mv.z, 0.001);
+        float px = groesse * faktor * skala / max(-mv.z, 0.001);
         float a = 1.0;
         if (px < 1.5) { a = px / 1.5; px = 1.5; }
-        gl_PointSize = min(px, maxPx);
-        vFarbe = farbe * a;
+        gl_PointSize = min(px, maxPx * faktor);
+        vFarbe = farbe * a * hell;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
@@ -317,7 +318,7 @@ const markierung = document.getElementById("markierung");
 const $ = id => document.getElementById(id);
 const ui = {
   info: $("info"), infoTitel: $("info-titel"), infoArt: $("info-art"), infoText: $("info-text"), infoWerte: $("info-werte"),
-  infoZu: $("info-zu"), menge: $("btn-menge"),
+  infoZu: $("info-zu"), menge: $("menge"), weniger: $("btn-weniger"), mehr: $("btn-mehr"),
 };
 let neuZeichnen = true;
 const zeichnen = () => { neuZeichnen = true; };
@@ -333,12 +334,23 @@ umschalter("btn-shapley", v => { an.shapley = v; });
 umschalter("btn-staub", v => { staub.visible = v; });
 umschalter("btn-drehen", v => { controls.autoRotate = v; });
 
+// Bei weniger Teilchen werden sie größer und heller, damit die Arme zusammenhängend bleiben und die Galaxis
+// nicht verblasst. Die Gesamthelligkeit (Zahl × Fläche × Helligkeit) bleibt ungefähr gleich, die Helligkeit
+// je Teilchen ist begrenzt, damit einzelne nicht grell werden. Der Staub wird im gleichen Verhältnis verringert.
 function zeigeMenge() {
-  ui.menge.textContent = `${STUFEN[stufe].toLocaleString("de-DE")} Teilchen`;
-  sterne.geometry.setDrawRange(0, STUFEN[stufe]);
+  const n = STUFEN[stufe];
+  ui.menge.textContent = `${n.toLocaleString("de-DE")} Teilchen`;
+  ui.weniger.disabled = stufe === 0;
+  ui.mehr.disabled = stufe === STUFEN.length - 1;
+  sterne.geometry.setDrawRange(0, n);
+  const verhaeltnis = 280000 / n, faktor = Math.pow(verhaeltnis, 0.3);
+  sterne.material.uniforms.faktor.value = faktor;
+  sterne.material.uniforms.hell.value = Math.min(verhaeltnis / (faktor * faktor), 3);
+  staub.geometry.setDrawRange(0, Math.max(Math.round(N_STAUB * n / N), 2000));
   zeichnen();
 }
-ui.menge.addEventListener("click", () => { stufe = (stufe + 1) % STUFEN.length; zeigeMenge(); });
+ui.weniger.addEventListener("click", () => { stufe = Math.max(stufe - 1, 0); zeigeMenge(); });
+ui.mehr.addEventListener("click", () => { stufe = Math.min(stufe + 1, STUFEN.length - 1); zeigeMenge(); });
 zeigeMenge();
 
 // ─── Ansichten ───

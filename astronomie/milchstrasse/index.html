@@ -50,7 +50,11 @@
     <button id="btn-staub" class="knopf klein aktiv" type="button" title="Dunkle Staubbänder an den Innenkanten der Arme">Staub</button>
     <button id="btn-drehen" class="knopf klein" type="button" title="Kamera langsam um das Zentrum kreisen lassen">Kreisen</button>
     <span class="trenner"></span>
-    <button id="btn-menge" class="knopf klein" type="button" title="Zahl der Teilchen wechseln. Weniger Teilchen entlasten schwache Grafikchips."></button>
+    <div class="menge" role="group" aria-label="Zahl der Teilchen">
+      <button id="btn-weniger" class="knopf klein" type="button" aria-label="Weniger Teilchen" title="Weniger Teilchen">−</button>
+      <span id="menge" aria-live="polite"></span>
+      <button id="btn-mehr" class="knopf klein" type="button" aria-label="Mehr Teilchen" title="Mehr Teilchen, braucht eine stärkere Grafik">+</button>
+    </div>
   </div>
 </div>
 

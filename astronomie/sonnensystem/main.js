@@ -1,8 +1,15 @@
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
-import { position, bahnLinie, elementeZu, mondGeozentrisch, asteroidPosition, jdAusMs, msAusJd, J2000 } from "./bahnen.js";
+import {
+  elementeZu, elementeKlein, epochenBereich, positionAusElementen, linieAusElementen, mondGeozentrisch,
+  asteroidPosition, jdAusMs, msAusJd, J2000,
+} from "./bahnen.js";
 import { SONNE, PLANETEN, MOND } from "./planeten.js";
-import { erzeugeTexturen, ringTextur, scheinTextur, RING_INNEN, RING_AUSSEN } from "./texturen.js";
+import { ASTEROIDEN } from "./asteroiden.js";
+import { ASTEROIDEN_EPOCHEN } from "./asteroiden-daten.js";
+import {
+  erzeugeTexturen, ringTextur, scheinTextur, asteroidTextur, asteroidGeometrie, RING_INNEN, RING_AUSSEN,
+} from "./texturen.js";
 
 const DEG = Math.PI / 180;
 const AE_KM = 149597870.7;
@@ -42,7 +49,7 @@ camera.position.set(0, 55, 95);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.minDistance = 0.3;
+controls.minDistance = 0.08;
 controls.maxDistance = 3000;
 
 scene.add(new THREE.AmbientLight(0xffffff, 0.12));
@@ -68,11 +75,13 @@ const tex = erzeugeTexturen();
 const kugel = new THREE.SphereGeometry(1, 64, 32);
 const koerper = []; // alle anklickbaren Himmelskörper
 
-function baueKoerper(daten, material, radius) {
+const EKLIPTIKPOL = [270, 66.560709];
+
+function baueKoerper(daten, material, radius, geometrie = kugel) {
   const gruppe = new THREE.Group();           // Position
   const achse = new THREE.Group();            // Ausrichtung der Rotationsachse
-  achse.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), polVektor(daten.pol));
-  const mesh = new THREE.Mesh(kugel, material);
+  achse.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), polVektor(daten.pol ?? EKLIPTIKPOL));
+  const mesh = new THREE.Mesh(geometrie, material);
   mesh.scale.setScalar(radius);
   mesh.userData.koerper = daten;
   achse.add(mesh);
@@ -89,15 +98,19 @@ const schein = new THREE.Sprite(new THREE.SpriteMaterial({
 }));
 sonne.gruppe.add(schein);
 
-const planeten = PLANETEN.map(p => {
-  const k = baueKoerper(p, new THREE.MeshLambertMaterial({ map: tex[p.id] }), planetRadius(p.durchmesser));
-  // Bahnlinie
+function setzeBahn(k, elemente, deckkraft) {
+  k.elemente = elemente;
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(257 * 3), 3));
-  k.bahn = new THREE.Line(g, new THREE.LineBasicMaterial({ color: p.farbe, transparent: true, opacity: 0.35 }));
+  k.bahn = new THREE.Line(g, new THREE.LineBasicMaterial({ color: k.daten.farbe, transparent: true, opacity: deckkraft }));
   k.bahnAu = null;
   k.bahnJd = -Infinity;
   scene.add(k.bahn);
+}
+
+const planeten = PLANETEN.map(p => {
+  const k = baueKoerper(p, new THREE.MeshLambertMaterial({ map: tex[p.id] }), planetRadius(p.durchmesser));
+  setzeBahn(k, jdWert => elementeZu(p.id, jdWert), 0.35);
   return k;
 });
 const erde = planeten.find(p => p.daten.id === "erde");
@@ -142,11 +155,23 @@ const asteroiden = (() => {
   return { liste, punkte, au: new Float32Array(n * 3) };
 })();
 
+// Benannte Asteroiden mit eigener Gestalt, Bahnen aus den Horizons-Epochen
+const kleine = ASTEROIDEN.map((a, i) => {
+  const epochen = ASTEROIDEN_EPOCHEN[a.id];
+  const k = baueKoerper(a, new THREE.MeshLambertMaterial({ map: asteroidTextur(a.hell, a.dunkel, 31 + i * 7) }),
+    Math.max(planetRadius(a.durchmesser), 0.045), asteroidGeometrie(a, i * 13.7));
+  setzeBahn(k, jdWert => elementeKlein(epochen, jdWert), 0.22);
+  k.klein = true;
+  k.bereich = epochenBereich(epochen);
+  return k;
+});
+const bahnKoerper = [...planeten, ...kleine];
+
 // ─── Beschriftungen ───
 const labelEbene = document.getElementById("labels");
 for (const k of koerper) {
   const el = document.createElement("button");
-  el.className = "label";
+  el.className = k.klein ? "label klein" : "label";
   el.type = "button";
   el.textContent = k.daten.name;
   el.style.setProperty("--farbe", k.daten.farbe);
@@ -172,8 +197,9 @@ const ui = {
   play: $("btn-play"), zurueck: $("btn-zurueck"), vor: $("btn-vor"), heute: $("btn-heute"),
   tempo: $("tempo"), datum: $("datum"), eingabe: $("datum-eingabe"), springen: $("btn-springen"),
   massstab: $("btn-massstab"), bahnen: $("btn-bahnen"), namen: $("btn-namen"), hinweis: $("hinweis"),
+  asteroiden: $("btn-asteroiden"),
   info: $("info"), infoTitel: $("info-titel"), infoText: $("info-text"), infoWerte: $("info-werte"),
-  infoZu: $("info-zu"),
+  infoZu: $("info-zu"), infoArt: $("info-art"),
 };
 
 function zeigeSteuerung() {
@@ -237,7 +263,7 @@ ui.springen.addEventListener("click", springe);
 ui.eingabe.addEventListener("keydown", e => { if (e.key === "Enter") springe(); });
 
 // Ansicht
-let bahnenSichtbar = true, namenSichtbar = true;
+let bahnenSichtbar = true, namenSichtbar = true, kleineSichtbar = true;
 ui.massstab.addEventListener("click", () => {
   mixZiel = mixZiel ? 0 : 1;
   ui.massstab.textContent = mixZiel ? "Echte Abstände" : "Gestaucht";
@@ -246,10 +272,20 @@ ui.massstab.addEventListener("click", () => {
     ? "Abstände maßstabsgetreu, Größen vergrößert"
     : "Abstände gestaucht (Wurzel), Größen vergrößert";
 });
+function zeigeBahnen() {
+  bahnKoerper.forEach(k => { k.bahn.visible = bahnenSichtbar && (!k.klein || kleineSichtbar); });
+}
 ui.bahnen.addEventListener("click", () => {
   bahnenSichtbar = !bahnenSichtbar;
-  planeten.forEach(p => { p.bahn.visible = bahnenSichtbar; });
+  zeigeBahnen();
   ui.bahnen.classList.toggle("aktiv", bahnenSichtbar);
+});
+ui.asteroiden.addEventListener("click", () => {
+  kleineSichtbar = !kleineSichtbar;
+  kleine.forEach(k => { k.gruppe.visible = kleineSichtbar; if (!kleineSichtbar) k.label.hidden = true; });
+  zeigeBahnen();
+  ui.asteroiden.classList.toggle("aktiv", kleineSichtbar);
+  if (!kleineSichtbar && fokus?.klein) waehle(null);
 });
 ui.namen.addEventListener("click", () => {
   namenSichtbar = !namenSichtbar;
@@ -272,7 +308,7 @@ const letztePos = new THREE.Vector3();
 function waehle(k) {
   fokus = k;
   const ziel = k ? k.gruppe.position : new THREE.Vector3();
-  const dist = k ? Math.max(k.mesh.scale.x * (k === saturn ? 9 : 6), 1.2) : null;
+  const dist = k ? Math.max(k.mesh.scale.x * (k === saturn ? 9 : 6), k.klein ? 0.35 : 1.2) : null;
   const richtungKamera = camera.position.clone().sub(ziel).normalize();
   if (k) richtungKamera.y += 0.45;
   else richtungKamera.set(0, 0.5, 0.86);
@@ -293,7 +329,7 @@ canvas.addEventListener("pointerup", e => {
   if (!druck || Math.hypot(e.clientX - druck.x, e.clientY - druck.y) > 5) return;
   const r = canvas.getBoundingClientRect();
   raycaster.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-  const treffer = raycaster.intersectObjects(koerper.map(k => k.mesh), false)[0];
+  const treffer = raycaster.intersectObjects(koerper.filter(k => k.gruppe.visible).map(k => k.mesh), false)[0];
   if (treffer) waehle(koerper.find(k => k.mesh === treffer.object));
 });
 ui.infoZu.addEventListener("click", () => waehle(null));
@@ -320,6 +356,7 @@ function zeigeInfo() {
   ui.info.hidden = !fokus;
   if (!fokus) return;
   ui.infoTitel.textContent = fokus.daten.name;
+  ui.infoArt.textContent = fokus.daten.art ?? "";
   ui.infoTitel.style.setProperty("--farbe", fokus.daten.farbe);
   ui.infoText.textContent = fokus.daten.text;
   aktualisiereInfoWerte();
@@ -336,16 +373,23 @@ function aktualisiereInfoWerte() {
   }
   if (fokus !== erde) {
     const km = dist(fokus.au, erdeAu) * AE_KM;
-    zeilen.push(["Abstand zur Erde", fokus === mond ? `${zahl(km)} km` : `${zahl(km / AE_KM, 3)} AE · ${zahl(km / 1e6, 1)} Mio. km`]);
+    zeilen.push(["Abstand zur Erde", km < 1.5e6 ? `${zahl(km)} km` : `${zahl(km / AE_KM, 3)} AE · ${zahl(km / 1e6, 1)} Mio. km`]);
     zeilen.push(["Licht braucht von dort", lichtzeit(km)]);
   }
-  zeilen.push(["Durchmesser", `${zahl(d.durchmesser)} km`]);
-  if (d.umlauf) zeilen.push([fokus === mond ? "Umlauf um die Erde" : "Umlauf um die Sonne", umlaufText(d.umlauf)]);
+  const km = v => v < 10 ? `${zahl(v * 1000)} m` : `${zahl(v)} km`;
+  zeilen.push(["Durchmesser", km(d.durchmesser)]);
+  const el = fokus.elemente?.(jd);
+  const umlauf = d.umlauf ?? (el && 365.25 * Math.pow(el.a, 1.5));
+  if (umlauf) zeilen.push([fokus === mond ? "Umlauf um die Erde" : "Umlauf um die Sonne", umlaufText(umlauf)]);
   zeilen.push(["Rotation", dauerText(d.rotation)]);
-  if (fokus.bahn) {
-    const el = elementeZu(d.id, jd);
+  if (el) {
     zeilen.push(["Exzentrizität", zahl(el.e, 4)]);
     zeilen.push(["Bahnneigung zur Ekliptik", `${zahl(Math.abs(el.I / DEG), 2)}°`]);
+  }
+  if (fokus.klein) {
+    const [von, bis] = fokus.bereich.map(j => new Date(msAusJd(j)).getUTCFullYear());
+    const drin = jd >= fokus.bereich[0] - 3650 && jd <= fokus.bereich[1] + 3650;
+    zeilen.push(["Bahndaten", drin ? `${von} bis ${bis}` : `${von} bis ${bis}, Position nur grob`]);
   }
   ui.infoWerte.replaceChildren(...zeilen.flatMap(([k, v]) => {
     const dt = document.createElement("dt"); dt.textContent = k;
@@ -359,19 +403,22 @@ const tmp = new THREE.Vector3();
 let letzterMix = -1;
 
 function aktualisiereBahnen(erzwingen = false) {
-  for (const p of planeten) {
-    // Die Elemente ändern sich langsam, die Bahnform wird nur jedes Jahr Simulationszeit neu berechnet
-    if (erzwingen || Math.abs(jd - p.bahnJd) > 365) {
-      p.bahnAu = bahnLinie(p.daten.id, jd, 256);
+  for (const p of bahnKoerper) {
+    // Die Elemente ändern sich langsam. Planetenbahnen werden jedes Jahr Simulationszeit neu gezeichnet,
+    // Asteroidenbahnen jeden Monat, weil nahe Begegnungen sie schneller verändern (Apophis 2029).
+    if (erzwingen || Math.abs(jd - p.bahnJd) > (p.klein ? 30 : 365)) {
+      p.bahnAu = linieAusElementen(p.elemente(jd), 256);
       p.bahnJd = jd;
       p.bahnNeu = true;
     }
   }
 }
 
+const geo = new THREE.Vector3();
+
 function aktualisierePositionen() {
-  for (const p of planeten) {
-    p.au = position(p.daten.id, jd);
+  for (const p of bahnKoerper) {
+    p.au = positionAusElementen(p.elemente(jd));
     skaliere(p.au, p.gruppe.position);
     if (p.bahnNeu || mix !== letzterMix) {
       const attr = p.bahn.geometry.attributes.position;
@@ -381,6 +428,15 @@ function aktualisierePositionen() {
       p.bahnNeu = false;
     }
   }
+  // Asteroiden dicht an der Erde (Apophis 2029) aus der vergrößerten Erdkugel herausschieben:
+  // Abstand d wird zu √(d² + r²), weit weg ändert sich praktisch nichts
+  const rFrei = erde.mesh.scale.x * 1.3;
+  for (const k of kleine) {
+    geo.subVectors(k.gruppe.position, erde.gruppe.position);
+    const d = geo.length();
+    if (d > 0 && d < 20) k.gruppe.position.copy(erde.gruppe.position).addScaledVector(geo, Math.sqrt(d * d + rFrei * rFrei) / d);
+  }
+
   // Mond: echte Richtung, Abstand für die Darstellung vergrößert
   const m = mondGeozentrisch(jd);
   mond.au = [erde.au[0] + m[0], erde.au[1] + m[1], erde.au[2] + m[2]];
@@ -421,12 +477,12 @@ function setzeLabels() {
   const schirm = koerper.map(k => {
     const p = tmp.copy(k.gruppe.position).project(camera);
     const dist = camera.position.distanceTo(k.gruppe.position);
-    return { x: (p.x + 1) / 2 * b, y: (1 - p.y) / 2 * h, vorne: p.z < 1, dist, r: k.mesh.scale.x / dist * proPixel };
+    return { x: (p.x + 1) / 2 * b, y: (1 - p.y) / 2 * h, vorne: p.z < 1 && k.gruppe.visible, dist, r: k.mesh.scale.x / dist * proPixel };
   });
   const erdeS = schirm[koerper.indexOf(erde)];
   koerper.forEach((k, i) => {
     const s = schirm[i];
-    let sichtbar = s.vorne;
+    let sichtbar = s.vorne && k.gruppe.visible;
     // Name ausblenden, wenn ein näherer Körper davor steht
     sichtbar &&= !schirm.some((o, j) => j !== i && o.vorne && o.dist < s.dist && Math.hypot(o.x - s.x, o.y - s.y) < o.r);
     // Mondname nur zeigen, wenn er auf dem Bildschirm genug Abstand zur Erde hat

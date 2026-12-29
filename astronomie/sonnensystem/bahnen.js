@@ -113,7 +113,45 @@ export function bahnLinie(name, jd, n = 256) {
   return punkte;
 }
 
-// Asteroiden: eigene Elemente, mittlere Bewegung nach Kepler (n = 0,9856076686°/Tag / a^1,5)
+// Benannte Asteroiden: oskulierende Elemente aus mehreren Epochen (sortiert). Zwischen zwei Epochen werden die
+// Elemente linear gemischt, die mittlere Länge wird von beiden Seiten als Keplerbahn fortgeschrieben und ebenfalls
+// gemischt. Außerhalb des Epochenbereichs geht es von der letzten Epoche als reine Keplerbahn weiter, die Position
+// wird dann mit wachsendem Abstand ungenau.
+const laenge = (ep, jd) => ep[4] + ep[5] + ep[6] + ep[7] * (jd - ep[0]); // Ω + ω + M in Grad
+
+export function epochenBereich(epochen) {
+  return [epochen[0][0], epochen[epochen.length - 1][0]];
+}
+
+export function elementeKlein(epochen, jd) {
+  let lo = 0, hi = epochen.length - 1;
+  let A, B, t;
+  if (jd <= epochen[lo][0]) { A = B = epochen[lo]; t = 0; }
+  else if (jd >= epochen[hi][0]) { A = B = epochen[hi]; t = 0; }
+  else {
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (epochen[mid][0] <= jd) lo = mid; else hi = mid; }
+    A = epochen[lo]; B = epochen[hi]; t = (jd - A[0]) / (B[0] - A[0]);
+    // Sprung in der Bahn (nahe Begegnung wie Apophis 2029): nicht mischen, in der Mitte umschalten
+    if (Math.abs(B[1] - A[1]) / A[1] > 0.01) { if (t >= 0.5) A = B; B = A; t = 0; }
+  }
+  const mischW = (x, y) => x + normWinkel(y - x) * t; // Winkel über den kürzeren Weg mischen
+  const O = mischW(A[4], B[4]), w = mischW(A[5], B[5]);
+  const L = mischW(laenge(A, jd), laenge(B, jd));
+  return {
+    a: A[1] + (B[1] - A[1]) * t, e: A[2] + (B[2] - A[2]) * t, I: (A[3] + (B[3] - A[3]) * t) * DEG,
+    O: O * DEG, w: w * DEG, M: normWinkel(L - O - w) * DEG,
+  };
+}
+
+export const positionAusElementen = el => bahnPunkt(el, loeseKepler(el.M, el.e));
+
+export function linieAusElementen(el, n = 256) {
+  const punkte = [];
+  for (let i = 0; i <= n; i++) punkte.push(bahnPunkt(el, (i / n) * 2 * Math.PI));
+  return punkte;
+}
+
+// Asteroidengürtel: eigene Elemente, mittlere Bewegung nach Kepler (n = 0,9856076686°/Tag / a^1,5)
 export function asteroidPosition(ast, jd, ziel, offset) {
   const M = ast.M0 + (0.9856076686 * DEG / Math.pow(ast.a, 1.5)) * (jd - J2000);
   const p = bahnPunkt(ast, loeseKepler(M % (2 * Math.PI), ast.e));

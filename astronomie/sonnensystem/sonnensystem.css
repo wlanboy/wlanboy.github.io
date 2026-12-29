@@ -104,6 +104,7 @@ body {
   will-change: transform;
 }
 .label:hover { background: rgba(255, 255, 255, 0.12); }
+.label.klein { font-size: 0.64rem; font-weight: 500; opacity: 0.8; background: none; }
 .label[hidden], #labels[hidden] { display: none; }
 
 /* ─── Infobox ─── */
@@ -124,6 +125,8 @@ body {
   background: var(--farbe, #fff); box-shadow: 0 0 10px var(--farbe, #fff);
 }
 #info p { font-size: 0.85rem; line-height: 1.5; color: #cbd2dc; margin-bottom: 0.8rem; }
+#info #info-art { font-size: 0.75rem; color: var(--text-muted); margin: -0.35rem 0 0.6rem; }
+#info #info-art:empty { display: none; }
 #info dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.8rem; font-size: 0.8rem; }
 #info dt { color: var(--text-muted); }
 #info dd { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

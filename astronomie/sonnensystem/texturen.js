@@ -22,7 +22,7 @@ function rauschen(x, y, z) {
     lerp(lerp(ecke(0, 0, 1), ecke(1, 0, 1), u), lerp(ecke(0, 1, 1), ecke(1, 1, 1), u), v), w);
 }
 
-function fbm(x, y, z, oktaven = 5) {
+export function fbm(x, y, z, oktaven = 5) {
   let s = 0, a = 0.5, f = 1, norm = 0;
   for (let i = 0; i < oktaven; i++) {
     s += a * rauschen(x * f, y * f, z * f);
@@ -218,4 +218,26 @@ export function scheinTextur() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+// ─── Asteroiden ───
+
+export const asteroidTextur = (hell, dunkel, seed) => gestein(hell, dunkel, seed, 90);
+
+// Unregelmäßige Gestalt: Kugel, auf die Abmessungen gestreckt, mit Rauschen verbeult. Optional eine Taille
+// (Erdnuss wie Eros) oder ein Äquatorwulst (Kreisel wie Ryugu und Bennu). Größte Ausdehnung = 1.
+export function asteroidGeometrie(d, seed) {
+  const g = new THREE.SphereGeometry(1, 48, 24);
+  const pos = g.attributes.position;
+  const max = Math.max(...d.form);
+  const [sx, sy, sz] = d.form.map(v => v / max);
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    let f = 1 + d.rauh * (fbm(x * 1.8 + seed, y * 1.8, z * 1.8, 4) - 0.5) * 2;
+    if (d.taille) f *= 1 - d.taille * Math.exp(-(x * x) / 0.08); // Einschnürung in der Mitte der Längsachse
+    if (d.kreisel) f *= 1 - d.kreisel * Math.abs(y) * (1 - Math.abs(y)) * 2;          // spitzer Äquator
+    pos.setXYZ(i, x * sx * f, y * sy * f, z * sz * f);
+  }
+  g.computeVertexNormals();
+  return g;
 }

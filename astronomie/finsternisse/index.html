@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Erde, Mond und Finsternisse 3D</title>
+  <meta name="description" content="Erde-Mond-System in 3D: Die um 5° geneigte Mondbahn und ihre Knotenlinie zeigen, warum nicht bei jedem Neumond eine Sonnenfinsternis stattfindet.">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="finsternisse.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+
+<canvas id="szene" aria-label="3D-Ansicht von Erde, Mond und Sonne"></canvas>
+<div id="labels"></div>
+
+<div id="kopf" class="glas">
+  <a href="../index.html" class="knopf klein">← Übersicht</a>
+  <div>
+    <h1>Erde, Mond und Finsternisse</h1>
+    <p>Erde und Mond maßstabsgetreu, die Sonne nicht</p>
+  </div>
+</div>
+
+<aside id="himmel-box" class="glas" aria-label="Himmelsausschnitte">
+  <div id="himmel">
+    <figure>
+      <canvas id="blick-sonne" width="180" height="180"></canvas>
+      <figcaption>Mond vor der Sonne</figcaption>
+    </figure>
+    <figure>
+      <canvas id="blick-schatten" width="180" height="180"></canvas>
+      <figcaption>Mond im Erdschatten</figcaption>
+    </figure>
+  </div>
+  <p class="fussnote">Ausschnitte 5° × 5°, vom Erdmittelpunkt aus. Von der Erdoberfläche aus verschiebt sich der Mond
+    um bis zu 1° (Parallaxe). Deshalb kann eine Sonnenfinsternis irgendwo auf der Erde total sein, auch wenn sich
+    die Scheiben hier nicht ganz decken.</p>
+</aside>
+
+<aside id="info" class="glas">
+  <details id="erklaerung" open>
+    <summary>Warum nicht jeden Monat eine Finsternis?</summary>
+    <p>Die Mondbahn ist um gut 5° gegen die Erdbahn, die Ekliptik, geneigt. Bei den meisten Neumonden zieht der Mond deshalb über oder unter der Sonne vorbei, und sein Schatten verfehlt die Erde. Bei den meisten Vollmonden läuft er am Erdschatten vorbei.</p>
+    <p>Die Mondbahn schneidet die Ekliptik in zwei Punkten, den Knoten. Nur wenn Neu- oder Vollmond nahe einem Knoten stattfindet, stehen Sonne, Erde und Mond in einer Linie. Das ist etwa alle sechs Monate der Fall, in den Finsternis-Saisons.</p>
+    <p>Mit „Sonne fest“ bleibt die Sonne links. Dann sieht man, wie sich die Knotenlinie im Lauf des Jahres gegen die Sonnenrichtung dreht.</p>
+  </details>
+  <dl id="werte"></dl>
+  <details id="liste-box">
+    <summary>Die nächsten Finsternisse</summary>
+    <ol id="liste"></ol>
+  </details>
+</aside>
+
+<div id="steuerung" class="glas">
+  <div class="zeile">
+    <button id="btn-zurueck" class="knopf" type="button" aria-label="Rückwärts" title="Rückwärts (mehrfach drücken = schneller)">⏪</button>
+    <button id="btn-play" class="knopf gross" type="button" aria-label="Anhalten" title="Anhalten / Abspielen (Leertaste)">⏸</button>
+    <button id="btn-vor" class="knopf" type="button" aria-label="Vorwärts" title="Vorwärts (mehrfach drücken = schneller)">⏩</button>
+    <button id="tempo" class="knopf tempo" type="button" title="Tempo wechseln"></button>
+    <div id="datum" aria-live="off"></div>
+  </div>
+  <div class="zeile">
+    <button id="btn-fin-zurueck" class="knopf klein" type="button" title="Zur vorigen Finsternis springen">⏮ Finsternis</button>
+    <button id="btn-fin-vor" class="knopf klein" type="button" title="Zur nächsten Finsternis springen">Finsternis ⏭</button>
+    <button id="btn-neumond" class="knopf klein" type="button" title="Zum nächsten Neumond springen">Neumond</button>
+    <button id="btn-vollmond" class="knopf klein" type="button" title="Zum nächsten Vollmond springen">Vollmond</button>
+    <span class="trenner"></span>
+    <label class="eingabe">
+      <span>Datum</span>
+      <input type="date" id="datum-eingabe" min="1000-01-01" max="3000-12-31">
+    </label>
+    <button id="btn-springen" class="knopf klein" type="button">Springen</button>
+    <button id="btn-heute" class="knopf klein" type="button">Heute</button>
+  </div>
+  <div class="zeile">
+    <button id="ansicht-seite" class="knopf klein ansicht" type="button" title="Von der Seite auf die Ekliptik. Der Mond zieht über oder unter der Linie Sonne–Erde vorbei">Seite</button>
+    <button id="ansicht-oben" class="knopf klein ansicht" type="button" title="Von oben auf die Ekliptik">Oben</button>
+    <button id="ansicht-hinten" class="knopf klein ansicht" type="button" title="Hinter der Erde, mit Blick zur Sonne">Blick zur Sonne</button>
+    <button id="ansicht-erde" class="knopf klein ansicht" type="button" title="Nah an der Erde, von der Sonne aus. Hier sieht man den Mondschatten auf der Erde">Erde nah</button>
+    <button id="ansicht-mond" class="knopf klein ansicht" type="button" title="Nah am Mond. Hier sieht man ihn in den Erdschatten laufen">Mond nah</button>
+    <span class="trenner"></span>
+    <button id="btn-sonnefest" class="knopf klein aktiv" type="button" title="Kamera dreht mit der Sonnenrichtung mit, die Sonne bleibt an derselben Stelle">Sonne fest</button>
+    <button id="btn-schatten" class="knopf klein aktiv" type="button" title="Kern- und Halbschatten von Erde und Mond">Schattenkegel</button>
+    <button id="btn-namen" class="knopf klein aktiv" type="button">Namen</button>
+  </div>
+</div>
+
+<p id="hilfe">Ziehen: drehen · Rad: zoomen · Rechte Maustaste: verschieben · Leertaste: Start/Stopp</p>
+
+<noscript><p class="noscript">Für das 3D-Modell wird JavaScript benötigt.</p></noscript>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

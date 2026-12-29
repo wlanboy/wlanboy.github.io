@@ -1,0 +1,178 @@
+:root {
+  --bg: #05050a;
+  --text: #f1f5f9;
+  --text-muted: #8892a4;
+  --glas: rgba(17, 17, 25, 0.72);
+  --rand: rgba(255, 255, 255, 0.09);
+  --rand-hover: rgba(255, 255, 255, 0.22);
+  --akzent: #f59e0b;
+  --radius: 12px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+#szene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#szene:active { cursor: grabbing; }
+
+.glas {
+  background: var(--glas);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* ─── Kopf ─── */
+#kopf {
+  position: fixed; top: 1rem; left: 1rem;
+  display: flex; align-items: center; gap: 0.9rem;
+  padding: 0.6rem 0.9rem;
+}
+#kopf h1 { font-size: 1.05rem; font-weight: 650; letter-spacing: 0.02em; }
+#kopf p { font-size: 0.75rem; color: var(--text-muted); }
+
+/* ─── Knöpfe ─── */
+.knopf {
+  font: inherit; color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  min-width: 2.5rem; height: 2.5rem; padding: 0 0.7rem;
+  font-size: 1.05rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.knopf:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--rand-hover); }
+.knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.knopf.aktiv { border-color: var(--akzent); color: #fde7b0; background: rgba(245, 158, 11, 0.14); }
+.knopf.gross { min-width: 3rem; height: 3rem; font-size: 1.25rem; border-radius: 50%; }
+.knopf.klein { height: 2.1rem; font-size: 0.82rem; }
+.knopf.tempo { font-size: 0.8rem; min-width: 6.5rem; color: var(--text-muted); }
+
+/* ─── Steuerung ─── */
+#steuerung {
+  position: fixed; left: 50%; bottom: 1.4rem; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 0.55rem;
+  padding: 0.7rem 0.9rem;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+}
+.zeile { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; justify-content: center; }
+#datum {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.05rem; font-weight: 600;
+  min-width: 15.5rem; text-align: center;
+  padding: 0 0.4rem;
+}
+.eingabe { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--text-muted); }
+.eingabe input {
+  font: inherit; font-size: 0.85rem; color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--rand); border-radius: 8px;
+  height: 2.1rem; padding: 0 0.5rem;
+  color-scheme: dark;
+}
+.eingabe input:focus { outline: 2px solid var(--akzent); outline-offset: 1px; }
+.trenner { width: 1px; height: 1.5rem; background: var(--rand); margin: 0 0.25rem; }
+
+/* ─── Beschriftungen ─── */
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.label {
+  position: absolute; left: 0; top: 0;
+  pointer-events: auto;
+  font: inherit; font-size: 0.72rem; font-weight: 550; letter-spacing: 0.03em;
+  color: var(--farbe, #fff);
+  background: rgba(5, 5, 10, 0.45);
+  border: none; border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+  cursor: pointer;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #000;
+  will-change: transform;
+}
+.label:hover { background: rgba(255, 255, 255, 0.12); }
+.label.klein { font-size: 0.64rem; font-weight: 500; opacity: 0.8; background: none; }
+.label[hidden], #labels[hidden] { display: none; }
+
+/* ─── Infobox ─── */
+#info {
+  position: fixed; top: 1rem; right: 1rem;
+  width: min(360px, calc(100vw - 2rem));
+  max-height: calc(100vh - 15rem); overflow-y: auto;
+  padding: 1rem 1.1rem 1.1rem;
+}
+#info summary {
+  cursor: pointer; font-weight: 650; font-size: 0.92rem; margin-bottom: 0.5rem;
+  list-style-position: outside; margin-left: 1rem;
+}
+#info summary:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+#info p { font-size: 0.82rem; line-height: 1.5; color: #cbd2dc; margin-bottom: 0.6rem; }
+#info details + dl { margin-top: 0.4rem; }
+#info dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.8rem; font-size: 0.8rem; }
+#info dt { color: var(--text-muted); }
+#info dd { text-align: right; font-variant-numeric: tabular-nums; }
+
+#hilfe {
+  position: fixed; left: 1rem; bottom: 0.4rem;
+  font-size: 0.7rem; color: var(--text-muted); opacity: 0.8;
+  pointer-events: none;
+}
+/* ─── Himmelsausschnitte ─── */
+#himmel-box {
+  position: fixed; left: 1rem; top: 6rem; width: 340px; padding: 0.8rem;
+}
+#himmel { display: flex; gap: 0.6rem; justify-content: center; }
+#himmel figure { text-align: center; }
+#himmel canvas {
+  width: 150px; height: 150px; border-radius: 8px; display: block;
+  background: #02030a; border: 1px solid var(--rand);
+}
+#himmel figcaption { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.25rem; }
+#himmel-box .fussnote { font-size: 0.68rem; line-height: 1.45; color: var(--text-muted); margin-top: 0.5rem; }
+#liste-box { margin-top: 0.8rem; }
+.label.sonnenrichtung { color: #f5c46b; }
+#liste { list-style: none; display: grid; gap: 0.25rem; }
+#liste button {
+  font: inherit; font-size: 0.78rem; color: var(--text); text-align: left; width: 100%;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--rand); border-radius: 6px;
+  padding: 0.3rem 0.5rem; cursor: pointer; display: flex; justify-content: space-between; gap: 0.6rem;
+}
+#liste button:hover { border-color: var(--rand-hover); }
+#liste button span:last-child { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#werte dd.saison { color: var(--akzent); }
+.label.knoten { color: #9fb4ff; background: none; font-size: 0.7rem; pointer-events: none; }
+.label { pointer-events: none; }
+
+.noscript { position: fixed; top: 45%; width: 100%; text-align: center; }
+
+@media (max-width: 900px) {
+  #himmel-box { top: auto; bottom: 12.5rem; width: 300px; }
+  #himmel canvas { width: 130px; height: 130px; }
+  #himmel-box .fussnote { display: none; }
+  #hilfe { display: none; }
+  #steuerung { bottom: 0.6rem; }
+}
+
+@media (max-width: 600px) {
+  #kopf { top: 0.5rem; left: 0.5rem; }
+  #kopf p { display: none; }
+  #steuerung { left: 0.5rem; right: 0.5rem; width: auto; max-width: none; transform: none; padding: 0.6rem; }
+  #datum { min-width: 0; font-size: 0.9rem; flex-basis: 100%; order: -1; }
+  .trenner { display: none; }
+  #info { top: 4.2rem; right: 0.5rem; width: calc(100vw - 1rem); max-height: calc(100vh - 22rem); }
+  #himmel-box { display: none; }
+  #info p { font-size: 0.8rem; }
+}

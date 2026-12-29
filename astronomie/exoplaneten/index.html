@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exoplanetensysteme 3D</title>
+  <meta name="description" content="Bekannte Exoplanetensysteme wie TRAPPIST-1, Kepler-90 und 55 Cancri in 3D, mit habitabler Zone und der Merkurbahn zum Vergleich. Daten aus dem NASA Exoplanet Archive.">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../sonnensystem/sonnensystem.css">
+  <link rel="stylesheet" href="exoplaneten.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+
+<canvas id="szene" aria-label="3D-Ansicht eines Exoplanetensystems"></canvas>
+<div id="labels"></div>
+
+<div id="kopf" class="glas">
+  <a href="../index.html" class="knopf klein">← Übersicht</a>
+  <div>
+    <h1><label for="system-wahl" class="unsichtbar">System</label><select id="system-wahl"></select></h1>
+    <p id="hinweis">Abstände gestaucht (Wurzel), Größen vergrößert</p>
+    <p class="legende">
+      <span class="feld hz-kons"></span>Habitable Zone
+      <span class="feld hz-opt"></span>erweitert
+    </p>
+  </div>
+</div>
+
+<aside id="info" class="glas" hidden>
+  <button id="info-zu" class="knopf klein" type="button" aria-label="Schließen">✕</button>
+  <h2 id="info-titel"></h2>
+  <p id="info-art"></p>
+  <p id="info-text"></p>
+  <dl id="info-werte"></dl>
+  <p id="info-quelle">Daten: <a href="https://exoplanetarchive.ipac.caltech.edu/" target="_blank" rel="noopener">NASA Exoplanet Archive</a></p>
+</aside>
+
+<div id="steuerung" class="glas">
+  <div class="zeile">
+    <button id="btn-zurueck" class="knopf" type="button" aria-label="Rückwärts" title="Rückwärts (mehrfach drücken = schneller)">⏪</button>
+    <button id="btn-play" class="knopf gross" type="button" aria-label="Anhalten" title="Anhalten / Abspielen (Leertaste)">⏸</button>
+    <button id="btn-vor" class="knopf" type="button" aria-label="Vorwärts" title="Vorwärts (mehrfach drücken = schneller)">⏩</button>
+    <button id="tempo" class="knopf tempo" type="button" title="Tempo wechseln"></button>
+    <div id="datum" aria-live="off"></div>
+  </div>
+  <div class="zeile">
+    <label class="eingabe">
+      <span>Datum</span>
+      <input type="date" id="datum-eingabe" min="1900-01-01" max="2100-12-31">
+    </label>
+    <button id="btn-springen" class="knopf klein" type="button">Springen</button>
+    <button id="btn-heute" class="knopf klein" type="button">Heute</button>
+    <span class="trenner"></span>
+    <button id="btn-massstab" class="knopf klein" type="button" title="Zwischen gestauchten und maßstabsgetreuen Abständen wechseln">Gestaucht</button>
+    <button id="btn-bahnen" class="knopf klein aktiv" type="button">Bahnen</button>
+    <button id="btn-hz" class="knopf klein aktiv" type="button" title="Habitable Zone ein- und ausblenden">Habitable Zone</button>
+    <button id="btn-merkur" class="knopf klein" type="button" title="Merkurbahn zum Vergleich einblenden">Merkurbahn</button>
+    <button id="btn-namen" class="knopf klein aktiv" type="button">Namen</button>
+  </div>
+</div>
+
+<p id="hilfe">Ziehen: drehen · Rad: zoomen · Rechte Maustaste: verschieben · Klick auf einen Körper: Details · Esc: Übersicht</p>
+
+<noscript><p class="noscript">Für das 3D-Modell wird JavaScript benötigt.</p></noscript>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

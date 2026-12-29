@@ -60,12 +60,12 @@ export const ELEMENTE = {
 export const jdAusMs = ms => ms / 86400000 + 2440587.5;
 export const msAusJd = jd => (jd - 2440587.5) * 86400000;
 
-function normWinkel(grad) {
+export function normWinkel(grad) {
   const r = grad % 360;
   return r > 180 ? r - 360 : r < -180 ? r + 360 : r;
 }
 
-function loeseKepler(M, e) { // M in rad, Ergebnis E in rad
+export function loeseKepler(M, e) { // M in rad, Ergebnis E in rad
   let E = M + e * Math.sin(M);
   for (let i = 0; i < 12; i++) {
     const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));

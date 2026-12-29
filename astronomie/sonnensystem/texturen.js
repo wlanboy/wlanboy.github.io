@@ -10,7 +10,7 @@ function hash(x, y, z) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 
-const glatt = t => t * t * (3 - 2 * t);
+export const glatt = t => t * t * (3 - 2 * t);
 const lerp = (a, b, t) => a + (b - a) * t;
 
 function rauschen(x, y, z) {
@@ -31,9 +31,9 @@ export function fbm(x, y, z, oktaven = 5) {
   return s / norm;
 }
 
-const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const misch = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-const klemm = (t, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, t));
+export const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+export const misch = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+export const klemm = (t, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, t));
 
 // Farbtabelle von Süd- (t=0) nach Nordpol (t=1), weich interpoliert
 function band(tabelle, t) {
@@ -61,7 +61,7 @@ function kraterFaktor(liste, x, y, z) {
   return f;
 }
 
-function zeichne(fn, breite = B, hoehe = H) {
+export function zeichne(fn, breite = B, hoehe = H) {
   const canvas = document.createElement("canvas");
   canvas.width = breite; canvas.height = hoehe;
   const ctx = canvas.getContext("2d");
@@ -85,7 +85,7 @@ function zeichne(fn, breite = B, hoehe = H) {
   return tex;
 }
 
-function gestein(hell, dunkel, seed, kraterAnzahl, extra) {
+export function gestein(hell, dunkel, seed, kraterAnzahl, extra) {
   const k = krater(kraterAnzahl, seed, 0.22);
   const c1 = hex(hell), c2 = hex(dunkel);
   return zeichne((x, y, z, lat, lon) => {
@@ -97,7 +97,7 @@ function gestein(hell, dunkel, seed, kraterAnzahl, extra) {
   });
 }
 
-function gasriese(tabelle, seed, wirbel, flecken = []) {
+export function gasriese(tabelle, seed, wirbel, flecken = []) {
   const t = tabelle.map(hex);
   return zeichne((x, y, z, lat, lon) => {
     const warp = (fbm(x * 3 + seed, y * 12, z * 3, 4) - 0.5) * wirbel;

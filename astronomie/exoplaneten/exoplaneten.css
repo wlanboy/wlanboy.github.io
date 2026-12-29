@@ -1,0 +1,42 @@
+/* Ergänzungen zu ../sonnensystem/sonnensystem.css */
+
+:root {
+  --hz: #4ade80;
+}
+
+.unsichtbar {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+#system-wahl {
+  font: inherit; font-size: 1.05rem; font-weight: 650; letter-spacing: 0.02em;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--rand); border-radius: 8px;
+  padding: 0.15rem 0.4rem;
+  color-scheme: dark;
+  cursor: pointer;
+}
+#system-wahl:hover { border-color: var(--rand-hover); }
+#system-wahl:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+
+#kopf .legende { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.2rem; }
+.legende .feld { width: 0.85rem; height: 0.55rem; border-radius: 2px; display: inline-block; }
+.legende .feld + .feld, .legende .hz-opt { margin-left: 0.5rem; }
+.legende .hz-kons { background: rgba(74, 222, 128, 0.55); }
+.legende .hz-opt { background: rgba(74, 222, 128, 0.22); }
+
+.label.markierung {
+  pointer-events: none; cursor: default;
+  font-size: 0.64rem; font-weight: 500; background: none; opacity: 0.75;
+}
+
+#info #info-quelle { font-size: 0.7rem; color: var(--text-muted); margin: 0.9rem 0 0; }
+#info #info-quelle a { color: inherit; }
+
+@media (max-width: 600px) {
+  #kopf .legende { display: none; }
+}
+
+/* Lange Werte (Abstand in AE und km) dürfen umbrechen, statt aus dem Panel zu laufen */
+#info dd { white-space: normal; }

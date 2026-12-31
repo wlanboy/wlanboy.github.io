@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Die MTU-Abweichung: Docker, Podman, kind und k3s</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">MTU-Abweichung</span>
+  <a href="#problem">Problem</a>
+  <a href="#folgen">Folgen</a>
+  <a href="#defaults">Standardwerte</a>
+  <a href="#matrix">Kombinationen</a>
+  <a href="#diagnose">Diagnose</a>
+  <a href="#docker">Docker</a>
+  <a href="#podman">Podman</a>
+  <a href="#kind">kind</a>
+  <a href="#k3s">k3s</a>
+  <a href="#mss">MSS-Clamping</a>
+  <a href="#quellen">Quellen</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">Container-Netze · Stand: Dezember 2026</div>
+  <h1>Die MTU-Abweichung</h1>
+  <p>Ein Container kündigt Pakete mit 1500 Byte an, das Netz darunter transportiert aber nur 1450. Welche Kombinationen
+     aus Docker, Podman, kind und k3s davon betroffen sind, wie ihr die Abweichung nachweist und wo ihr sie behebt.</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. PROBLEM ═══════════════════ -->
+<section id="problem">
+  <h2><span class="num">1</span> Was nicht zusammenpasst</h2>
+
+  <p>Die <strong>MTU</strong> (Maximum Transmission Unit) ist die Größe des größten IP-Pakets, das ein Interface
+     verschickt. Im Ethernet sind das 1500 Byte. Ein Overlay-Netz wie VXLAN verpackt jedes Paket noch einmal und braucht
+     dafür 50 Byte. Für die Pods bleiben 1450 Byte übrig.</p>
+
+  <p>Startet in einem solchen Pod ein weiterer Docker-Daemon (Docker-in-Docker, kurz dind), weiß dieser Daemon davon
+     nichts. Er legt seine Netze mit 1500 Byte an:</p>
+
+  <div class="stack">
+    <div class="layer"><strong>Host, <code>eth0</code></strong><span>MTU 1500</span></div>
+    <div class="layer l-ok"><strong>k3s-Pod, <code>eth0</code></strong><span>MTU 1450, Flannel zieht 50 Byte für VXLAN ab</span></div>
+    <div class="layer l-bad"><strong>dind im Pod, <code>docker0</code></strong><span>MTU 1500, größer als das Netz darunter</span></div>
+    <div class="layer l-bad"><strong>Job-Container, <code>eth0</code></strong><span>MTU 1500, vom Docker-Netz übernommen</span></div>
+  </div>
+
+  <p>Daraus folgt die Regel für alle Kombinationen auf dieser Seite. Die MTU eines inneren Netzes darf höchstens so groß
+     sein wie die MTU des Interface, über das der Verkehr nach außen läuft. Eine kleinere MTU schadet nicht, sie kostet
+     nur etwas Durchsatz, weil mehr Header übertragen werden.</p>
+
+  <p class="callout">Innerhalb eines Netzes, also auf derselben Bridge, brauchen alle Teilnehmer dieselbe MTU. Zwischen
+     ihnen sitzt kein Router, der ein zu großes Paket melden könnte.</p>
+</section>
+
+<!-- ═══════════════════ 2. FOLGEN ═══════════════════ -->
+<section id="folgen">
+  <h2><span class="num">2</span> Warum es oft gut geht und manchmal hängt</h2>
+
+  <p>Eine Abweichung führt nicht zwangsläufig zu Fehlern. Linux erkennt sie normalerweise mit <strong>Path MTU
+     Discovery</strong> (PMTUD). Der Absender setzt das Bit „Don't Fragment“. Passt ein Paket nicht durch, verwirft es
+     der Router und schickt eine ICMP-Meldung „fragmentation needed“ mit der passenden Größe zurück. Der Absender
+     verkleinert daraufhin seine Pakete.</p>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Upload aus dem Container</h3>
+      <p>Der Container schickt ein Paket mit 1500 Byte. Der Übergang zum kleineren Interface liegt im Netz-Namespace
+         direkt darüber, die ICMP-Meldung legt also nur einen Hop zurück. Sie kommt fast immer an, und der Container
+         verkleinert seine Pakete.</p>
+    </div>
+    <div class="card risk">
+      <h3>Download in den Container</h3>
+      <p>Beim Verbindungsaufbau nennt der Container seine <strong>MSS</strong>, die größte Nutzlast pro TCP-Segment. Sie
+         ist die MTU minus 40 Byte, hier also 1460. Der Server schickt deshalb Pakete mit 1500 Byte. Zu groß sind sie
+         erst kurz vor dem Pod, und die ICMP-Meldung muss den ganzen Weg zurück zum Server.</p>
+    </div>
+  </div>
+
+  <p>Filtert eine Firewall auf diesem Weg ICMP, erfährt der Server nie, dass seine Pakete zu groß sind. Er wiederholt sie
+     in derselben Größe. RFC 2923 nennt das ein <strong>PMTUD Black Hole</strong>. Typische Anzeichen:</p>
+  <ul>
+    <li>DNS, <code>ping</code> und der TCP-Verbindungsaufbau funktionieren, weil diese Pakete klein sind.</li>
+    <li>Der TLS-Handshake bleibt stehen, sobald der Server seine Zertifikatskette schickt.</li>
+    <li>Kleine API-Antworten kommen an, Image-Pulls und Paket-Downloads bleiben hängen.</li>
+    <li>Derselbe Download läuft auf dem Host und im Pod, aber nicht im Container innerhalb des Pods.</li>
+    <li>Betroffen sind nur einzelne Server, je nachdem, wer auf dem Weg ICMP filtert.</li>
+  </ul>
+
+  <p class="callout">Langsame Downloads haben viele Ursachen. Unterschiedliche MTU-Werte belegen nur, dass die Abweichung
+     existiert. Ob sie auch die Ursache ist, zeigt der Vergleich in <a href="#diagnose">Abschnitt 5</a>.</p>
+</section>
+
+<!-- ═══════════════════ 3. DEFAULTS ═══════════════════ -->
+<section id="defaults">
+  <h2><span class="num">3</span> Woher jedes Werkzeug seine MTU nimmt</h2>
+
+  <p>Ob eine Kombination passt, hängt davon ab, ob das innere Werkzeug das Interface unter sich ausliest oder einen festen
+     Wert verwendet.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Werkzeug</th><th>MTU im Container oder Pod</th><th>Passt sich an?</th></tr></thead>
+    <tbody>
+      <tr><td>Docker, Default-Bridge</td><td>fest 1500, Einstellung <code>mtu</code></td><td><span class="badge b-risk">nein</span></td></tr>
+      <tr><td>Docker, eigene Netze und Compose</td><td>1500, unabhängig von <code>mtu</code>. Einstellung <code>default-network-opts</code> ab Docker 24.0</td><td><span class="badge b-risk">nein</span></td></tr>
+      <tr><td>Docker Swarm, Overlay</td><td>1450, gerechnet als 1500 − 50. Die MTU des Hosts geht nicht ein</td><td><span class="badge b-risk">nein</span></td></tr>
+      <tr><td>Docker rootless</td><td>1500 auf der Bridge, 65520 auf dem Interface zum Host (slirp4netns, pasta, gvisor-tap-vsock)</td><td>meist unnötig, siehe unten</td></tr>
+      <tr><td>Podman rootful, netavark ab 1.16</td><td>MTU des Interface mit der Default-Route</td><td><span class="badge b-server">ja</span></td></tr>
+      <tr><td>Podman rootful, netavark vor 1.16</td><td>1500</td><td><span class="badge b-risk">nein</span></td></tr>
+      <tr><td>Podman rootless mit pasta</td><td>65520</td><td>meist unnötig, siehe unten</td></tr>
+      <tr><td>kind auf Docker</td><td>Das Netz <code>kind</code> kopiert beim Anlegen die MTU der Default-Bridge. Die Pods bekommen die MTU ihres Nodes</td><td><span class="badge b-disk">nur an docker0</span></td></tr>
+      <tr><td>kind auf Podman</td><td>kind gibt keine MTU vor, es gilt das Verhalten von netavark</td><td>wie Podman</td></tr>
+      <tr><td>k3s mit Flannel VXLAN (Default)</td><td>Interface des Nodes − 50</td><td><span class="badge b-server">ja</span></td></tr>
+      <tr><td>k3s mit <code>wireguard-native</code></td><td>Interface des Nodes − 80</td><td><span class="badge b-server">ja</span></td></tr>
+      <tr><td>k3s mit <code>host-gw</code></td><td>Interface des Nodes ohne Abzug</td><td><span class="badge b-server">ja</span></td></tr>
+      <tr><td>k3d (k3s in Docker)</td><td>Nodes wie ein eigenes Docker-Netz, also 1500. Pods 50 weniger</td><td><span class="badge b-risk">nein</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="card backup">
+    <h3>Warum 65520 bei rootless kein Fehler ist</h3>
+    <p>pasta reicht keine TCP-Pakete weiter. Es nimmt die Daten im Container an und schreibt sie in einen normalen Socket auf
+       dem Host. Der Kernel des Hosts baut daraus neue Segmente, die zu seinem eigenen Interface passen. Die große MTU gilt
+       nur zwischen Container und pasta. Zwei Einschränkungen bleiben. Hat schon der Host ein PMTUD-Problem, hat es auch der
+       Container. UDP-Datagramme teilt pasta nicht neu auf, das kann Anwendungen treffen, die ihre Paketgröße aus der MTU
+       ableiten.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 4. MATRIX ═══════════════════ -->
+<section id="matrix">
+  <h2><span class="num">4</span> Alle Kombinationen</h2>
+
+  <p>Die Zeilen sind die äußere Umgebung, die Spalten das Werkzeug, das darin läuft. Die Zahl ist die MTU, die im innersten
+     Container oder Pod ankommt, wenn niemand etwas einstellt. „Podman“ meint rootful mit netavark ab 1.16, „kind“ meint
+     kind auf Docker.</p>
+
+  <div class="legend">
+    <span><i style="background:var(--c-server)"></i>passt</span>
+    <span><i style="background:var(--c-disk)"></i>passt teilweise</span>
+    <span><i style="background:var(--c-risk)"></i>zu groß</span>
+  </div>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Außen</th><th>MTU außen</th><th>Docker</th><th>Podman</th><th>kind</th><th>k3s</th><th>k3d</th></tr></thead>
+    <tbody>
+      <tr><td>Host mit normalem Ethernet</td><td>1500</td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1450</span></td><td><span class="badge b-server">1450</span></td></tr>
+      <tr><td>VM in einem Cloud-Overlay, Beispiel 1450</td><td>1450</td><td><span class="badge b-risk">1500</span></td><td><span class="badge b-server">1450</span></td><td><span class="badge b-risk">1500</span></td><td><span class="badge b-server">1400</span></td><td><span class="badge b-disk">1450, Nodes 1500</span></td></tr>
+      <tr><td>Host, dessen Default-Route über WireGuard läuft</td><td>1420</td><td><span class="badge b-risk">1500</span></td><td><span class="badge b-server">1420</span></td><td><span class="badge b-risk">1500</span></td><td><span class="badge b-server">1370</span></td><td><span class="badge b-risk">1450, Nodes 1500</span></td></tr>
+      <tr><td>Docker-Container</td><td>1500</td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1450</span></td><td><span class="badge b-server">1450</span></td></tr>
+      <tr><td>Podman-Container, rootful</td><td>1500</td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1450</span></td><td><span class="badge b-server">1450</span></td></tr>
+      <tr><td>Podman-Container, rootless mit pasta</td><td>65520</td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">65520</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">65470</span></td><td><span class="badge b-server">1450</span></td></tr>
+      <tr><td>Pod in kind</td><td>1500</td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1450</span></td><td><span class="badge b-server">1450</span></td></tr>
+      <tr><td>Pod in k3s oder k3d mit VXLAN</td><td>1450</td><td><span class="badge b-risk">1500</span></td><td><span class="badge b-server">1450</span></td><td><span class="badge b-risk">1500</span></td><td><span class="badge b-server">1400</span></td><td><span class="badge b-disk">1450, Nodes 1500</span></td></tr>
+      <tr><td>Pod in k3s mit <code>wireguard-native</code></td><td>1420</td><td><span class="badge b-risk">1500</span></td><td><span class="badge b-server">1420</span></td><td><span class="badge b-risk">1500</span></td><td><span class="badge b-server">1370</span></td><td><span class="badge b-risk">1450, Nodes 1500</span></td></tr>
+      <tr><td>Pod in k3s mit <code>host-gw</code></td><td>1500</td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1500</span></td><td><span class="badge b-server">1450</span></td><td><span class="badge b-server">1450</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="callout">Die Zeilen für Docker, Podman rootful und kind setzen einen Host mit 1500 Byte voraus. Gemessen wurden
+     Docker 29, Podman 6.2.1 (netavark 2.1.0) und k3s jeweils in einem Netz mit MTU 1450, dazu Podman rootless und Docker
+     in einem k3s-Pod. Die übrigen Werte folgen aus Doku und Quellcode der Werkzeuge.</p>
+
+  <div class="grid-2">
+    <div class="card disk">
+      <h3>k3d in einem k3s-Pod</h3>
+      <p>Die Pods in k3d kommen auf 1450 und passen damit zufällig zum äußeren Pod. Die k3d-Nodes selbst haben 1500.
+         Betroffen sind deshalb die Image-Pulls, denn die macht containerd auf dem Node.</p>
+    </div>
+    <div class="card risk">
+      <h3>Älteres Podman</h3>
+      <p>Mit netavark vor 1.16 verhält sich Podman wie Docker und kommt überall auf 1500. Die Version zeigt
+         <code>podman info</code> unter <code>networkBackendInfo</code>.</p>
+    </div>
+    <div class="card job">
+      <h3>kind auf Podman</h3>
+      <p>Hier gelten die Werte der Spalte „Podman“. In einem rootless betriebenen Podman bekommt auch das Netz
+         <code>kind</code> 65520, weil eigene Netze dort über pasta nach außen gehen.</p>
+    </div>
+    <div class="card backup">
+      <h3>Docker und k3s nebeneinander</h3>
+      <p>Laufen beide direkt auf demselben Host, ist nichts verschachtelt. k3s nutzt <code>cni0</code> mit 1450, Docker
+         nutzt <code>docker0</code> mit 1500, und beide gehen über das Interface des Hosts. Bei einem Host mit 1500 Byte
+         ist nichts zu tun.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 5. DIAGNOSE ═══════════════════ -->
+<section id="diagnose">
+  <h2><span class="num">5</span> Diagnose</h2>
+
+  <h3>1. MTU auf jeder Ebene ablesen</h3>
+<pre><code><span class="cm"># Host, Pod oder Container: MTU aller Interfaces</span>
+<span class="kw">ip</span> -o link | <span class="kw">awk</span> <span class="str">'{print $2, $5}'</span>
+
+<span class="cm"># ohne ip im Image</span>
+<span class="kw">cat</span> /sys/class/net/eth0/mtu
+
+<span class="cm"># Pod mit dind: Pod-Interface und Docker-Bridge vergleichen</span>
+<span class="kw">kubectl</span> exec deploy/runner -c dind -- <span class="kw">sh</span> -c <span class="str">'cat /sys/class/net/eth0/mtu /sys/class/net/docker0/mtu'</span></code></pre>
+
+  <h3>2. Größte Paketgröße messen</h3>
+  <p><code>ping</code> bekommt die Nutzlast ohne Header, also MTU minus 28 Byte. Die BusyBox-Variante in Alpine kennt
+     <code>-M do</code> nicht, dort hilft <code>apk add iputils-ping iputils-tracepath</code>.</p>
+<pre><code><span class="kw">ping</span> -c 2 -M do -s <span class="val">1472</span> 1.1.1.1   <span class="cm"># prüft 1500</span>
+<span class="kw">ping</span> -c 2 -M do -s <span class="val">1422</span> 1.1.1.1   <span class="cm"># prüft 1450</span>
+<span class="kw">tracepath</span> -n 1.1.1.1</code></pre>
+
+  <p>So sieht <code>tracepath</code> in einem Container mit Abweichung aus. Der zweite Hop meldet die kleinere MTU:</p>
+<pre><code> 1?: [LOCALHOST]                      pmtu <span class="val">1500</span>
+ 1:  172.17.0.1                                            0.064ms
+ 2:  172.17.0.1                                            0.036ms pmtu <span class="val">1450</span>
+ 2:  172.18.0.1                                            0.109ms</code></pre>
+
+  <p class="callout"><code>ping</code> und <code>tracepath</code> prüfen den Weg vom Container zum Server. Den Rückweg, auf dem
+     Downloads hängen bleiben, sehen sie nicht. Dafür ist Schritt 3 da.</p>
+
+  <h3>3. Denselben Download mit beiden Werten vergleichen</h3>
+  <p>Dieser Test zeigt, ob die Abweichung wirklich die Ursache ist. Ihr ruft dieselbe URL einmal mit 1500 und einmal mit 1450 ab:</p>
+<pre><code><span class="kw">docker</span> network create -o com.docker.network.driver.mtu=<span class="val">1500</span> mtu1500
+<span class="kw">docker</span> network create -o com.docker.network.driver.mtu=<span class="val">1450</span> mtu1450
+
+<span class="kw">for</span> n <span class="kw">in</span> mtu1500 mtu1450; <span class="kw">do</span>
+  <span class="kw">docker</span> run --rm --network $n curlimages/curl -sSL --max-time 60 -o /dev/null \
+    -w <span class="str">"$n: %{speed_download} Byte/s, %{time_total} s\n"</span> <span class="val">https://example.org/grosse-datei</span>
+<span class="kw">done</span>
+
+<span class="kw">docker</span> network rm mtu1500 mtu1450</code></pre>
+  <p>Sind beide Läufe gleich schnell, liegt es nicht an der MTU. Wiederholt den Test mehrmals, damit ein Cache auf dem Weg das
+     Ergebnis nicht verfälscht.</p>
+
+  <h3>4. Auf dem Node mitlesen</h3>
+<pre><code><span class="cm"># ICMP „fragmentation needed“ (Typ 3, Code 4)</span>
+<span class="kw">tcpdump</span> -ni any <span class="str">'icmp[0] == 3 and icmp[1] == 4'</span>
+
+<span class="cm"># angekündigte MSS beim Verbindungsaufbau: 1460 gehört zu MTU 1500, 1410 zu MTU 1450</span>
+<span class="kw">tcpdump</span> -ni any <span class="str">'tcp[tcpflags] &amp; tcp-syn != 0'</span></code></pre>
+  <p>Schickt der Node während eines hängenden Downloads immer wieder ICMP-Meldungen an denselben Server, kommen sie dort
+     nicht an.</p>
+</section>
+
+<!-- ═══════════════════ 6. DOCKER ═══════════════════ -->
+<section id="docker">
+  <h2><span class="num">6</span> Docker einstellen</h2>
+
+  <p>Docker braucht zwei Einstellungen. <code>mtu</code> gilt nur für die Default-Bridge. Netze von Compose, von CI-Runnern und
+     aus <code>docker network create</code> richten sich nach <code>default-network-opts</code>.</p>
+
+  <div class="grid-2">
+    <div>
+      <h3>Host: <code>/etc/docker/daemon.json</code></h3>
+<pre><code>{
+  <span class="key">"mtu"</span>: <span class="val">1450</span>,
+  <span class="key">"default-network-opts"</span>: {
+    <span class="key">"bridge"</span>: {
+      <span class="key">"com.docker.network.driver.mtu"</span>: <span class="str">"1450"</span>
+    }
+  }
+}</code></pre>
+    </div>
+    <div>
+      <h3>dind im Kubernetes-Pod</h3>
+<pre><code><span class="key">containers</span>:
+  - <span class="key">name</span>: dind
+    <span class="key">image</span>: docker:29-dind
+    <span class="key">args</span>:
+      - dockerd
+      - --mtu=<span class="val">1450</span>
+      - --default-network-opt=bridge=com.docker.network.driver.mtu=<span class="val">1450</span></code></pre>
+    </div>
+  </div>
+
+  <p>Beide Einstellungen wirken nach einem Neustart des Daemons. Bestehende eigene Netze behalten ihren alten Wert, ihr müsst
+     sie löschen und neu anlegen. Bei Compose reicht dafür <code>docker compose down</code> und
+     <code>docker compose up -d</code>.</p>
+
+  <h3>Nur ein einzelnes Compose-Projekt</h3>
+<pre><code><span class="key">networks</span>:
+  <span class="key">default</span>:
+    <span class="key">driver_opts</span>:
+      <span class="key">com.docker.network.driver.mtu</span>: <span class="str">"1450"</span></code></pre>
+
+  <div class="grid-2">
+    <div class="card client">
+      <h3>docker build und buildx</h3>
+      <p>Der buildx-Treiber <code>docker-container</code> startet BuildKit als Container auf der Default-Bridge. Die
+         <code>RUN</code>-Schritte teilen sich dessen Netz, deshalb reicht hier <code>mtu</code>. Einen vorhandenen Builder
+         legt ihr danach neu an.</p>
+    </div>
+    <div class="card disk">
+      <h3>Swarm</h3>
+      <p>Overlay-Netze brauchen auf Hosts mit kleinerer MTU einen eigenen Wert:
+         <code>docker network create -d overlay -o com.docker.network.driver.mtu=1450</code>. Hier ist die Zahl die
+         äußere MTU, die Container bekommen 1400.</p>
+    </div>
+  </div>
+
+  <h3>CI-Runner</h3>
+  <p>GitLab weist in der Runner-Doku darauf hin, dass der Dienst <code>docker:dind</code> immer mit 1500 startet, und empfiehlt
+     dort <code>command: ["--mtu=…"]</code>. Der ältere Betriebsmodus des Actions Runner Controller hat dafür
+     <code>dockerMTU</code> und <code>ARC_DOCKER_MTU_PROPAGATION</code>. Forgejo Runner legt ohne feste Netzangabe pro Job
+     ein eigenes Netz an, deshalb braucht der Daemon dort beide Einstellungen.</p>
+</section>
+
+<!-- ═══════════════════ 7. PODMAN ═══════════════════ -->
+<section id="podman">
+  <h2><span class="num">7</span> Podman einstellen</h2>
+
+  <p>Mit netavark ab 1.16 ist meist nichts zu tun. Einen globalen Schalter für die MTU gibt es in
+     <code>containers.conf</code> nicht, ihr setzt den Wert pro Netz.</p>
+
+<pre><code><span class="cm"># eigenes Netz</span>
+<span class="kw">podman</span> network create --opt mtu=<span class="val">1450</span> meinnetz
+
+<span class="cm"># Default-Netz „podman“ (rootful): Definition in eine Datei schreiben und "mtu" ergänzen</span>
+<span class="kw">podman</span> network inspect podman | <span class="kw">jq</span> <span class="str">'.[] | .options.mtu = "1450"'</span> \
+  &gt; /etc/containers/networks/podman.json
+
+<span class="cm"># rootless: MTU des pasta-Interface für einen Container senken</span>
+<span class="kw">podman</span> run --rm --network pasta:--mtu,<span class="val">1500</span> alpine cat /sys/class/net/eth0/mtu</code></pre>
+
+  <p>Für alle rootless Container setzt ihr den Wert in <code>containers.conf</code>. Nötig ist das nur, wenn eine Anwendung mit
+     der großen MTU nicht zurechtkommt.</p>
+<pre><code><span class="key">[network]</span>
+<span class="key">pasta_options</span> = [<span class="str">"--mtu"</span>, <span class="str">"1500"</span>]</code></pre>
+
+  <p class="callout">Podman 6 unterstützt slirp4netns nicht mehr. Ältere Anleitungen mit <code>slirp4netns:mtu=…</code> gelten
+     nur für Podman bis Version 5.</p>
+</section>
+
+<!-- ═══════════════════ 8. KIND ═══════════════════ -->
+<section id="kind">
+  <h2><span class="num">8</span> kind einstellen</h2>
+
+  <p>kind liest die MTU der Default-Bridge aus und legt damit sein Netz <code>kind</code> an. Es reicht also, wenn
+     <code>mtu</code> in der <code>daemon.json</code> stimmt, bevor der erste Cluster entsteht. Gibt es das Netz schon, verwendet
+     kind es unverändert weiter, auch nach <code>kind delete cluster</code>.</p>
+
+<pre><code><span class="cm"># nach der Änderung an daemon.json und dem Neustart von Docker</span>
+<span class="kw">kind</span> delete cluster
+<span class="kw">docker</span> network rm kind
+<span class="kw">kind</span> create cluster
+
+<span class="cm"># prüfen: Node und Netz</span>
+<span class="kw">docker</span> exec kind-control-plane cat /sys/class/net/eth0/mtu
+<span class="kw">docker</span> network inspect kind -f <span class="str">'{{ index .Options "com.docker.network.driver.mtu" }}'</span></code></pre>
+
+  <p>Soll nur kind eine andere MTU bekommen, legt ihr das Netz vorher selbst an. <code>--ipv6</code> gehört dazu, wenn der Host
+     IPv6 hat, denn kind setzt es sonst ebenfalls:</p>
+<pre><code><span class="kw">docker</span> network create -d bridge --ipv6 \
+  -o com.docker.network.bridge.enable_ip_masquerade=true \
+  -o com.docker.network.driver.mtu=<span class="val">1450</span> kind</code></pre>
+
+  <p>Die Pods brauchen keine eigene Einstellung. Das mitgelieferte CNI-Plugin kindnet liest die MTU von <code>eth0</code> des Nodes
+     und gibt sie weiter. Für kind auf Podman heißt der Befehl
+     <code>podman network create --opt mtu=1450 kind</code>.</p>
+</section>
+
+<!-- ═══════════════════ 9. K3S ═══════════════════ -->
+<section id="k3s">
+  <h2><span class="num">9</span> k3s und k3d einstellen</h2>
+
+  <p>k3s rechnet selbst richtig, solange Flannel das passende Interface wählt. Das Ergebnis steht auf jedem Node in
+     <code>/run/flannel/subnet.env</code>. Eingreifen müsst ihr in zwei Fällen.</p>
+
+  <h3>Flannel nimmt das falsche Interface</h3>
+  <p>Das passiert auf Nodes mit mehreren Netzen, etwa wenn die Nodes über ein VPN miteinander sprechen. Tragt das Interface in
+     <code>/etc/rancher/k3s/config.yaml</code> ein:</p>
+<pre><code><span class="key">flannel-iface</span>: <span class="val">wg0</span>   <span class="cm"># MTU 1420, Pods bekommen 1370</span></code></pre>
+
+  <h3>Der Weg zwischen den Nodes ist kleiner als ihr Interface</h3>
+  <p>Einen Schalter für die MTU hat k3s nicht. Ihr übergebt mit <code>flannel-conf</code> eine eigene Flannel-Konfiguration. k3s
+     übernimmt sie unverändert, sie muss also vollständig sein und zum Cluster-CIDR passen:</p>
+<pre><code>{
+  <span class="key">"Network"</span>: <span class="str">"10.42.0.0/16"</span>,
+  <span class="key">"EnableIPv4"</span>: <span class="val">true</span>,
+  <span class="key">"EnableIPv6"</span>: <span class="val">false</span>,
+  <span class="key">"Backend"</span>: { <span class="key">"Type"</span>: <span class="str">"vxlan"</span>, <span class="key">"MTU"</span>: <span class="val">1450</span> }
+}</code></pre>
+  <p>Der Wert ist die äußere MTU. Flannel zieht davon 50 Byte ab, die Pods bekommen 1400. Laufende Pods behalten ihre MTU, bis
+     sie neu erstellt werden.</p>
+
+  <div class="grid-2">
+    <div class="card disk">
+      <h3>VXLAN über IPv6</h3>
+      <p>Verbinden sich die Nodes über IPv6, braucht VXLAN 70 statt 50 Byte. Flannel zieht trotzdem nur 50 ab. In diesem Fall
+         setzt ihr <code>MTU</code> im Backend 20 Byte niedriger als das Interface, bei 1500 also auf 1480.</p>
+    </div>
+    <div class="card backup">
+      <h3>Calico und Cilium</h3>
+      <p>Beide ermitteln die MTU des Hosts selbst. Calico zieht 50 Byte für VXLAN ab, 20 für IPIP und 60 für WireGuard.
+         Für dind in diesen Pods gilt dieselbe Regel, nur mit anderen Zahlen.</p>
+    </div>
+  </div>
+
+  <h3>k3d</h3>
+  <p>k3d legt sein Docker-Netz ohne MTU an. Es folgt also <code>default-network-opts</code>, aber nicht <code>mtu</code>. Bei kind ist
+     es umgekehrt. Alternativ gebt ihr ein fertiges Netz an:</p>
+<pre><code><span class="kw">docker</span> network create -o com.docker.network.driver.mtu=<span class="val">1450</span> k3dnetz
+<span class="kw">k3d</span> cluster create test --network k3dnetz</code></pre>
+</section>
+
+<!-- ═══════════════════ 10. MSS ═══════════════════ -->
+<section id="mss">
+  <h2><span class="num">10</span> Wenn ihr die MTU nicht ändern könnt</h2>
+
+  <p>Mit MSS-Clamping korrigiert der Router die angekündigte MSS beim Verbindungsaufbau. Der Server schickt dann von Anfang an
+     passende Segmente und braucht keine ICMP-Meldung. Die Regel gehört in den Netz-Namespace, der zwischen den beiden
+     MTU-Werten weiterleitet. Bei dind ist das der Pod.</p>
+<pre><code><span class="kw">iptables</span> -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN \
+  -j TCPMSS --clamp-mss-to-pmtu</code></pre>
+
+  <p>Die Regel hilft nur bei TCP. UDP und damit QUIC haben keine MSS. Außerdem ist sie nach einem Neustart des Pods weg, wenn
+     sie niemand neu setzt. Die richtige MTU ist deshalb die bessere Lösung.</p>
+
+  <p class="callout">Der Kernel-Parameter <code>net.ipv4.tcp_mtu_probing=1</code> erkennt ein Black Hole ohne ICMP. Er wirkt
+     aber nur beim Absender. Bei Downloads müsste ihn der Server setzen.</p>
+</section>
+
+<!-- ═══════════════════ 11. QUELLEN ═══════════════════ -->
+<section id="quellen">
+  <h2><span class="num">11</span> Quellen</h2>
+  <ul>
+    <li>Docker: <a href="https://docs.docker.com/engine/network/drivers/bridge/" target="_blank" rel="noopener">Bridge-Treiber</a>,
+        <a href="https://docs.docker.com/engine/release-notes/24.0/" target="_blank" rel="noopener">Release Notes 24.0</a>,
+        <a href="https://github.com/moby/moby/blob/master/contrib/dockerd-rootless.sh" target="_blank" rel="noopener">dockerd-rootless.sh</a></li>
+    <li>Podman: <a href="https://github.com/containers/netavark/blob/main/RELEASE_NOTES.md" target="_blank" rel="noopener">Release Notes von netavark</a>,
+        <a href="https://passt.top/passt/plain/passt.1" target="_blank" rel="noopener">Manpage von pasta</a></li>
+    <li>kind: <a href="https://github.com/kubernetes-sigs/kind/blob/main/pkg/cluster/internal/providers/docker/network.go" target="_blank" rel="noopener">network.go</a>,
+        <a href="https://github.com/kubernetes-sigs/kind/blob/main/images/kindnetd/cmd/kindnetd/cni.go" target="_blank" rel="noopener">MTU in kindnet</a></li>
+    <li>k3s: <a href="https://github.com/flannel-io/flannel/blob/master/Documentation/backends.md" target="_blank" rel="noopener">Flannel-Backends</a>,
+        <a href="https://github.com/k3s-io/k3s/blob/main/pkg/agent/flannel/flannel.go" target="_blank" rel="noopener">flannel.go in k3s</a>,
+        <a href="https://github.com/k3d-io/k3d/blob/main/pkg/runtimes/docker/network.go" target="_blank" rel="noopener">network.go in k3d</a></li>
+    <li>Calico: <a href="https://docs.tigera.io/calico/latest/networking/configuring/mtu" target="_blank" rel="noopener">MTU konfigurieren</a></li>
+    <li>CI: <a href="https://docs.gitlab.com/runner/executors/docker/" target="_blank" rel="noopener">GitLab Docker Executor</a>,
+        <a href="https://github.com/actions/actions-runner-controller/blob/master/TROUBLESHOOTING.md" target="_blank" rel="noopener">Actions Runner Controller</a></li>
+    <li>Grundlagen: <a href="https://www.rfc-editor.org/rfc/rfc1191" target="_blank" rel="noopener">RFC 1191</a> (PMTUD),
+        <a href="https://www.rfc-editor.org/rfc/rfc2923" target="_blank" rel="noopener">RFC 2923</a> (Black Hole),
+        <a href="https://docs.kernel.org/networking/ip-sysctl.html" target="_blank" rel="noopener">ip-sysctl</a>,
+        <a href="https://man7.org/linux/man-pages/man8/iptables-extensions.8.html" target="_blank" rel="noopener">iptables-extensions</a></li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

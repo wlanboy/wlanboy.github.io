@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kubernetes Storage: PV, PVC, StorageClass, CSI, Access Modes und hängende Volumes</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">K8s Storage</span>
+  <a href="#objekte">PV &amp; PVC</a>
+  <a href="#storageclass">StorageClass</a>
+  <a href="#accessmodes">Access Modes</a>
+  <a href="#csi">CSI</a>
+  <a href="#reclaim">Löschen</a>
+  <a href="#resize">Vergrößern</a>
+  <a href="#statefulset">StatefulSet</a>
+  <a href="#haengt">Hängende Volumes</a>
+  <a href="#nodeausfall">Node-Ausfall</a>
+  <a href="#diagnose">Diagnose</a>
+  <a href="#quellen">Quellen</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">Kubernetes 1.38 · CSI · Stand: Dezember 2026</div>
+  <h1>Kubernetes Storage</h1>
+  <p>Wie aus einer Anforderung ein gemountetes Volume wird, was Access Modes zusichern und was nicht, und warum Volumes in
+     <code>Pending</code>, <code>Terminating</code> oder <code>Released</code> hängen bleiben.</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. OBJEKTE ═══════════════════ -->
+<section id="objekte">
+  <h2><span class="num">1</span> PV und PVC</h2>
+
+  <p>Ein <strong>PersistentVolumeClaim</strong> (PVC) ist die Anforderung einer Anwendung, etwa „10 Gi, von einem Node
+     beschreibbar“. Ein <strong>PersistentVolume</strong> (PV) beschreibt den echten Speicher dahinter. Kubernetes verbindet
+     beide eins zu eins.</p>
+
+  <div class="stack">
+    <div class="layer"><strong>Pod</strong><span>nennt den PVC unter <code>volumes</code></span></div>
+    <div class="layer"><strong>PVC</strong><span>liegt im Namespace, fordert Größe, Access Mode und StorageClass</span></div>
+    <div class="layer"><strong>PV</strong><span>gilt clusterweit, verweist über <code>claimRef</code> zurück auf den PVC</span></div>
+    <div class="layer l-ok"><strong>Speicher</strong><span>Cloud-Disk, Ceph-Image, NFS-Export oder Verzeichnis auf dem Node</span></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Dynamisch</h3>
+      <p>Der PVC nennt eine StorageClass. Deren Provisioner legt Speicher und PV automatisch an. Das ist der übliche Weg.</p>
+    </div>
+    <div class="card client">
+      <h3>Statisch</h3>
+      <p>Jemand legt das PV von Hand an. Der PVC setzt <code>storageClassName: ""</code>, sonst greift die Default-StorageClass.
+         Mit <code>volumeName</code> im PVC und <code>claimRef</code> im PV reserviert ihr beide füreinander.</p>
+    </div>
+  </div>
+
+<pre><code><span class="key">apiVersion</span>: <span class="str">v1</span>
+<span class="key">kind</span>: <span class="str">PersistentVolumeClaim</span>
+<span class="key">metadata</span>:
+  <span class="key">name</span>: <span class="str">daten</span>
+<span class="key">spec</span>:
+  <span class="key">accessModes</span>: [<span class="str">ReadWriteOnce</span>]
+  <span class="key">resources</span>:
+    <span class="key">requests</span>:
+      <span class="key">storage</span>: <span class="val">10Gi</span>
+  <span class="cm"># ohne storageClassName gilt die Default-StorageClass</span></code></pre>
+
+  <p class="callout">Ein statisch gebundener PVC bekommt mindestens die geforderte Größe, eventuell mehr. Fordert er 10 Gi und
+     es gibt nur ein PV mit 50 Gi, belegt er das ganze PV.</p>
+</section>
+
+<!-- ═══════════════════ 2. STORAGECLASS ═══════════════════ -->
+<section id="storageclass">
+  <h2><span class="num">2</span> StorageClass</h2>
+
+<pre><code><span class="key">apiVersion</span>: <span class="str">storage.k8s.io/v1</span>
+<span class="key">kind</span>: <span class="str">StorageClass</span>
+<span class="key">metadata</span>:
+  <span class="key">name</span>: <span class="str">datenbank</span>
+<span class="key">provisioner</span>: <span class="str">csi.example.com</span>              <span class="cm"># Name des CSI-Treibers</span>
+<span class="key">reclaimPolicy</span>: <span class="str">Retain</span>                     <span class="cm"># Default: Delete</span>
+<span class="key">volumeBindingMode</span>: <span class="str">WaitForFirstConsumer</span>   <span class="cm"># Default: Immediate</span>
+<span class="key">allowVolumeExpansion</span>: <span class="val">true</span></code></pre>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Feld</th><th>Bedeutung</th></tr></thead>
+    <tbody>
+      <tr><td><code>provisioner</code></td><td>Treiber, der den Speicher anlegt</td></tr>
+      <tr><td><code>parameters</code></td><td>Optionen des Treibers, zum Beispiel Disk-Typ oder Ceph-Pool</td></tr>
+      <tr><td><code>reclaimPolicy</code></td><td>was nach dem Löschen des PVC mit den Daten geschieht. Das PV übernimmt den Wert beim Anlegen.</td></tr>
+      <tr><td><code>volumeBindingMode</code></td><td>wann das Volume entsteht</td></tr>
+      <tr><td><code>allowVolumeExpansion</code></td><td>ob ein PVC später wachsen darf</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card disk">
+      <h3><code>Immediate</code></h3>
+      <p>Das Volume entsteht sofort, bevor feststeht, wo der Pod läuft. Liegt die Disk in Zone A und passt der Pod nur in Zone
+         B, startet er nie.</p>
+    </div>
+    <div class="card server">
+      <h3><code>WaitForFirstConsumer</code></h3>
+      <p>Der Scheduler wählt zuerst den Node, danach entsteht das Volume passend dazu. Bis ein Pod den PVC nutzt, bleibt er
+         <code>Pending</code>. Das ist kein Fehler. Mit fest gesetztem <code>nodeName</code> funktioniert der Modus nicht, weil
+         der Pod am Scheduler vorbeigeht.</p>
+    </div>
+  </div>
+
+  <p class="callout">Sind mehrere StorageClasses als Default markiert, nimmt Kubernetes die zuletzt angelegte. Ein PVC ohne Klasse
+     wartet, bis es einen Default gibt, und bekommt ihn dann nachgetragen. Ein PVC mit <code>""</code> bleibt unverändert.</p>
+
+  <h3>local-path in k3s und kind</h3>
+  <p>Beide bringen den Provisioner <code>rancher.io/local-path</code> mit. Er legt ein Verzeichnis auf dem Node an. Daraus folgen
+     drei Einschränkungen:</p>
+  <ul>
+    <li>Das PV ist per <code>nodeAffinity</code> an einen Node gebunden. Fällt dieser aus, kann der Pod nicht umziehen.</li>
+    <li>Die Größe im PVC ist nur eine Angabe. Der Provisioner setzt sie nicht durch, ein Pod kann die Platte des Nodes füllen.</li>
+    <li>Die mitgelieferte Klasse in kind hat <code>allowVolumeExpansion</code> nicht aktiviert und unterstützt kein
+        <code>ReadWriteMany</code>.</li>
+  </ul>
+</section>
+
+<!-- ═══════════════════ 3. ACCESS MODES ═══════════════════ -->
+<section id="accessmodes">
+  <h2><span class="num">3</span> Access Modes</h2>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Modus</th><th>Kürzel</th><th>Mount</th><th>Typischer Speicher</th></tr></thead>
+    <tbody>
+      <tr><td><code>ReadWriteOnce</code></td><td>RWO</td><td>lesend und schreibend auf <strong>einem Node</strong></td><td>Cloud-Disk, Ceph RBD, iSCSI</td></tr>
+      <tr><td><code>ReadWriteOncePod</code></td><td>RWOP</td><td>lesend und schreibend in <strong>einem Pod</strong></td><td>CSI-Treiber mit Unterstützung, stabil seit 1.29</td></tr>
+      <tr><td><code>ReadOnlyMany</code></td><td>ROX</td><td>lesend auf vielen Nodes</td><td>NFS, CephFS, manche Disks</td></tr>
+      <tr><td><code>ReadWriteMany</code></td><td>RWX</td><td>lesend und schreibend auf vielen Nodes</td><td>NFS, CephFS, Azure Files</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card risk">
+      <h3>RWO schützt nicht vor zwei Schreibern</h3>
+      <p>Der Modus zählt Nodes, nicht Pods. Im Test liefen zwei Pods auf demselben Node gleichzeitig mit demselben RWO-Volume.
+         Darf nur ein Pod schreiben, braucht ihr <code>ReadWriteOncePod</code>. Dort blieb der zweite Pod
+         <code>Pending</code>.</p>
+    </div>
+    <div class="card disk">
+      <h3>Kein Schreibschutz</h3>
+      <p>Access Modes dienen dem Abgleich von PVC und PV. <code>ReadOnlyMany</code> verhindert nach dem Mounten keine
+         Schreibzugriffe. Dafür setzt ihr <code>readOnly: true</code> am <code>volumeMount</code>.</p>
+    </div>
+  </div>
+
+  <h3>RWO und Rolling Updates</h3>
+  <p>Ein Deployment startet beim Update den neuen Pod, bevor der alte endet. Landet der neue auf einem anderen Node, wartet er auf
+     das Volume, das der alte noch hält. Der alte wartet darauf, dass der neue bereit wird. Mit RWO-Volumes setzt ihr deshalb
+     <code>strategy.type: Recreate</code> oder verwendet ein StatefulSet.</p>
+</section>
+
+<!-- ═══════════════════ 4. CSI ═══════════════════ -->
+<section id="csi">
+  <h2><span class="num">4</span> CSI: Was zwischen PVC und Mount passiert</h2>
+
+  <p>Das <strong>Container Storage Interface</strong> trennt Kubernetes vom Speichersystem. Ein Treiber besteht meist aus einem
+     Controller, der mit dem Speichersystem spricht, und einem DaemonSet, das auf jedem Node mountet. Hilfscontainer des
+     Kubernetes-Projekts beobachten die API und rufen den Treiber auf.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Schritt</th><th>Auslöser</th><th>CSI-Aufruf</th><th>Event bei Fehlern</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-job">1 Provision</span></td><td><code>external-provisioner</code></td><td><code>CreateVolume</code></td><td><code>ProvisioningFailed</code> am PVC</td></tr>
+      <tr><td><span class="badge b-backup">2 Attach</span></td><td><code>external-attacher</code>, Objekt <code>VolumeAttachment</code></td><td><code>ControllerPublishVolume</code></td><td><code>FailedAttachVolume</code> am Pod</td></tr>
+      <tr><td><span class="badge b-client">3 Stage</span></td><td>Kubelet, einmal pro Node</td><td><code>NodeStageVolume</code></td><td><code>FailedMount</code> am Pod</td></tr>
+      <tr><td><span class="badge b-client">4 Publish</span></td><td>Kubelet, pro Pod</td><td><code>NodePublishVolume</code></td><td><code>FailedMount</code> am Pod</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Beim Abbau läuft die Kette rückwärts. Erst wenn der Kubelet das Volume ausgehängt hat, darf der Controller es vom Node
+     lösen. Antwortet der Kubelet nicht, bleibt das Volume deshalb am alten Node angehängt.</p>
+
+  <p>Wie viele Volumes ein Node aufnehmen kann, meldet der Treiber. Der Scheduler beachtet die Grenze. Snapshots gehören nicht zum
+     Kern von Kubernetes. Sie brauchen den Snapshot-Controller, seine CRDs und einen Treiber mit Unterstützung.</p>
+</section>
+
+<!-- ═══════════════════ 5. RECLAIM ═══════════════════ -->
+<section id="reclaim">
+  <h2><span class="num">5</span> Was beim Löschen passiert</h2>
+
+  <div class="grid-2">
+    <div class="card risk">
+      <h3><code>Delete</code></h3>
+      <p>Mit dem PVC verschwinden PV und Daten. Das ist der Default für dynamisch angelegte Volumes. Ein gelöschter Namespace
+         nimmt seine PVCs und damit auch die Daten mit.</p>
+    </div>
+    <div class="card server">
+      <h3><code>Retain</code></h3>
+      <p>PV und Daten bleiben, das PV steht auf <code>Released</code>. Kein neuer PVC kann es binden, solange
+         <code>claimRef</code> auf den alten zeigt.</p>
+    </div>
+  </div>
+
+  <p>Die Policy eines vorhandenen PV lässt sich jederzeit ändern. Vor Wartungsarbeiten an wichtigen Daten lohnt sich das:</p>
+<pre><code><span class="kw">kubectl</span> patch pv <span class="str">&lt;pv&gt;</span> -p <span class="str">'{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'</span></code></pre>
+
+  <h3>Ein Released-PV wieder verwenden</h3>
+<pre><code><span class="cm"># alten Verweis entfernen, das PV wird Available</span>
+<span class="kw">kubectl</span> patch pv <span class="str">&lt;pv&gt;</span> --type=json -p <span class="str">'[{"op":"remove","path":"/spec/claimRef"}]'</span></code></pre>
+  <p>Danach legt ihr einen PVC mit <code>volumeName: &lt;pv&gt;</code> und derselben StorageClass an. Die alten Daten sind weiter auf
+     dem Volume. Ohne <code>volumeName</code> könnte ein fremder PVC das PV binden und die Daten lesen.</p>
+</section>
+
+<!-- ═══════════════════ 6. RESIZE ═══════════════════ -->
+<section id="resize">
+  <h2><span class="num">6</span> Volumes vergrößern</h2>
+
+  <p>Ihr erhöht <code>spec.resources.requests.storage</code> im PVC. Der Treiber vergrößert zuerst den Speicher und danach das
+     Dateisystem, bei vielen Treibern im laufenden Betrieb. Die StorageClass muss <code>allowVolumeExpansion: true</code> haben.
+     Verkleinern unterstützt Kubernetes nicht.</p>
+
+  <div class="grid-2">
+    <div class="card risk">
+      <h3>Nicht das PV ändern</h3>
+      <p>Tragt ihr die neue Größe im PV ein und zieht den PVC nach, sieht Kubernetes zwei gleiche Werte und vergrößert nichts. Der
+         Speicher bleibt klein, obwohl beide Objekte die neue Größe zeigen.</p>
+    </div>
+    <div class="card disk">
+      <h3>Zu groß angefordert</h3>
+      <p>Kann der Speicher die Größe nicht liefern, versucht Kubernetes es endlos weiter. Seit 1.34 ist stabil, dass ihr den Wert im
+         PVC wieder senken dürft. Er muss über <code>status.capacity</code> bleiben. Den Stand zeigt
+         <code>status.allocatedResourceStatuses</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 7. STATEFULSET ═══════════════════ -->
+<section id="statefulset">
+  <h2><span class="num">7</span> StatefulSet und Dateirechte</h2>
+
+  <p>Mit <code>volumeClaimTemplates</code> bekommt jeder Pod eines StatefulSet einen eigenen PVC, etwa <code>daten-db-0</code>. Startet
+     <code>db-0</code> neu, bekommt er dasselbe Volume. Löscht oder verkleinert ihr das StatefulSet, bleiben die PVCs standardmäßig
+     bestehen. Ändern lässt sich das so:</p>
+<pre><code><span class="key">spec</span>:
+  <span class="key">persistentVolumeClaimRetentionPolicy</span>:
+    <span class="key">whenDeleted</span>: <span class="str">Retain</span>
+    <span class="key">whenScaled</span>: <span class="str">Delete</span></code></pre>
+
+  <h3>fsGroup und langsame Starts</h3>
+  <p>Läuft die Anwendung nicht als root, sorgt <code>fsGroup</code> für passende Gruppenrechte. Kubernetes ändert dazu bei jedem Mount
+     die Rechte aller Dateien. Bei Millionen Dateien dauert das Minuten, und der Pod steht so lange auf
+     <code>ContainerCreating</code>. Mit <code>OnRootMismatch</code> prüft Kubernetes nur das Wurzelverzeichnis:</p>
+<pre><code><span class="key">securityContext</span>:
+  <span class="key">fsGroup</span>: <span class="val">185</span>
+  <span class="key">fsGroupChangePolicy</span>: <span class="str">OnRootMismatch</span></code></pre>
+</section>
+
+<!-- ═══════════════════ 8. HÄNGENDE VOLUMES ═══════════════════ -->
+<section id="haengt">
+  <h2><span class="num">8</span> Hängende Volumes</h2>
+
+  <h3>PVC bleibt <code>Pending</code></h3>
+  <p>Der Grund steht in den Events des PVC. Diese Meldungen stammen aus einem kind-Cluster mit Kubernetes 1.37:</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Event</th><th>Ursache</th><th>Abhilfe</th></tr></thead>
+    <tbody>
+      <tr><td><code>waiting for first consumer to be created before binding</code></td><td><span class="badge b-server">kein Fehler</span> Es gibt noch keinen Pod.</td><td>Pod starten</td></tr>
+      <tr><td><code>storageclass.storage.k8s.io "schnell" not found</code></td><td>Die StorageClass existiert nicht.</td><td>PVC mit richtigem Namen neu anlegen</td></tr>
+      <tr><td><code>NodePath only supports ReadWriteOnce and ReadWriteOncePod</code></td><td>Der Treiber kennt den Access Mode nicht.</td><td>anderer Modus oder andere StorageClass</td></tr>
+      <tr><td><code>Waiting for a volume to be created either by the external provisioner …</code></td><td>Bleibt das Event stehen, läuft der Provisioner nicht.</td><td>Pods und Logs des Treibers prüfen</td></tr>
+      <tr><td>kein Event, keine Klasse</td><td>Es gibt keine Default-StorageClass.</td><td>Default setzen</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Pod bleibt <code>Pending</code></h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Event am Pod</th><th>Ursache</th></tr></thead>
+    <tbody>
+      <tr><td><code>persistentvolumeclaim "…" not found</code></td><td>Der PVC fehlt oder liegt in einem anderen Namespace.</td></tr>
+      <tr><td><code>pod has unbound immediate PersistentVolumeClaims</code></td><td>Der PVC selbst hängt, siehe oben.</td></tr>
+      <tr><td><code>PersistentVolumeClaim with ReadWriteOncePod access mode already in-use by another pod</code></td><td>Ein anderer Pod nutzt das RWOP-Volume.</td></tr>
+      <tr><td><code>node(s) didn't match PersistentVolume's node affinity</code>, früher <code>volume node affinity conflict</code></td><td>Das PV liegt auf einem anderen Node oder in einer anderen Zone.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Pod bleibt in <code>ContainerCreating</code></h3>
+  <ul>
+    <li><code>FailedAttachVolume</code> mit <code>Multi-Attach error</code>: Das RWO-Volume hängt noch an einem anderen Node. Läuft dort
+        noch ein Pod, beendet ihn. Ist der Node ausgefallen, hilft <a href="#nodeausfall">Abschnitt 9</a>.</li>
+    <li><code>FailedMount</code> mit Timeout: Der Kubelet erreicht den Speicher nicht, oder der Treiber läuft auf diesem Node nicht. Bei NFS
+        fehlt oft das Paket mit dem Mount-Helfer auf dem Node.</li>
+  </ul>
+
+  <h3>PVC bleibt <code>Terminating</code></h3>
+  <p>Der Finalizer <code>kubernetes.io/pvc-protection</code> hält den PVC, solange ein Pod ihn verwendet. Wer das ist, steht unter
+     „Used By“:</p>
+<pre><code><span class="kw">kubectl</span> describe pvc ok
+Status:        Terminating
+Finalizers:    [kubernetes.io/pvc-protection]
+Used By:       p-ok
+               p-ok2</code></pre>
+  <p>Im Test verschwand der PVC, sobald beide Pods gelöscht waren.</p>
+
+  <div class="card risk">
+    <h3>Finalizer nicht von Hand entfernen</h3>
+    <p>Damit verschwindet nur das Objekt in der API. Der Pod schreibt weiter, und bei <code>Delete</code> entfernt der Provisioner den
+       Speicher unter ihm. Bei einem PV kann umgekehrt der Speicher übrig bleiben, den danach niemand mehr zuordnet. Sucht zuerst den
+       Pod, das <code>VolumeAttachment</code> oder den Treiber, der die Arbeit nicht abschließt.</p>
+  </div>
+
+  <p class="callout">Wer den PVC versehentlich gelöscht hat, kann das nicht rückgängig machen, aber die Daten retten. Solange der Pod
+     läuft, setzt ihr das PV auf <code>Retain</code>. Danach folgt der Ablauf aus <a href="#reclaim">Abschnitt 5</a>.</p>
+</section>
+
+<!-- ═══════════════════ 9. NODE-AUSFALL ═══════════════════ -->
+<section id="nodeausfall">
+  <h2><span class="num">9</span> Wenn der Node ausfällt</h2>
+
+  <p>Ein ausgefallener Node kann nicht bestätigen, dass er ein Volume ausgehängt hat. Kubernetes wartet deshalb, denn zwei Nodes, die
+     dasselbe Dateisystem schreiben, zerstören es.</p>
+
+  <ol class="steps">
+    <li>Nach 50 Sekunden gilt der Node als nicht erreichbar.</li>
+    <li>Nach weiteren fünf Minuten markiert Kubernetes seine Pods zum Löschen. Sie bleiben <code>Terminating</code>, weil der Kubelet
+        nicht antwortet.</li>
+    <li>Ein Deployment startet trotzdem Ersatz, ein StatefulSet nicht. Dort darf es keinen zweiten Pod mit demselben Namen geben.</li>
+    <li>Weitere sechs Minuten später löst Kubernetes das Volume gewaltsam vom Node, sofern der Pod gelöscht werden sollte und der Node
+        noch immer ungesund ist.</li>
+  </ol>
+
+  <p>Schneller geht es, wenn ihr sicher wisst, dass der Node <strong>ausgeschaltet</strong> ist. Dann markiert ihr ihn, und Kubernetes
+     löscht die Pods und löst die Volumes sofort:</p>
+<pre><code><span class="kw">kubectl</span> taint nodes <span class="str">&lt;node&gt;</span> <span class="val">node.kubernetes.io/out-of-service=nodeshutdown:NoExecute</span>
+
+<span class="cm"># nach der Reparatur wieder entfernen</span>
+<span class="kw">kubectl</span> taint nodes <span class="str">&lt;node&gt;</span> <span class="val">node.kubernetes.io/out-of-service=nodeshutdown:NoExecute-</span></code></pre>
+
+  <div class="card risk">
+    <h3>Nur bei ausgeschaltetem Node</h3>
+    <p>Hat der Node lediglich sein Netz verloren, läuft der alte Pod weiter und schreibt möglicherweise noch. Der Taint oder ein
+       <code>kubectl delete pod --force</code> führt dann zu zwei Schreibern und beschädigten Daten. Schaltet den Node vorher ab.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 10. DIAGNOSE ═══════════════════ -->
+<section id="diagnose">
+  <h2><span class="num">10</span> Diagnose</h2>
+
+  <p>Die Kette aus Abschnitt 4 gibt die Reihenfolge vor. Sucht die erste Stufe, die nicht fertig wird.</p>
+<pre><code><span class="cm"># 1. PVC gebunden?</span>
+<span class="kw">kubectl</span> get pvc,pv
+<span class="kw">kubectl</span> describe pvc <span class="str">&lt;pvc&gt;</span>
+
+<span class="cm"># 2. am richtigen Node angehängt?</span>
+<span class="kw">kubectl</span> get volumeattachments
+
+<span class="cm"># 3. gemountet?</span>
+<span class="kw">kubectl</span> describe pod <span class="str">&lt;pod&gt;</span>
+
+<span class="cm"># 4. Treiber auf dem Node angemeldet?</span>
+<span class="kw">kubectl</span> get csidrivers
+<span class="kw">kubectl</span> get csinodes <span class="str">&lt;node&gt;</span> -o yaml
+
+<span class="cm"># alle Warnungen, neueste zuletzt</span>
+<span class="kw">kubectl</span> get events -A --field-selector type=Warning --sort-by=.lastTimestamp</code></pre>
+
+  <p>Events verschwinden standardmäßig nach einer Stunde. Hängt ein Volume länger, löscht den wartenden Pod, damit die Meldung neu
+     entsteht.</p>
+
+  <div class="grid-2">
+    <div class="card backup">
+      <h3>kubernetes-volumes</h3>
+      <p><a href="https://github.com/wlanboy/kubernetes-volumes" target="_blank" rel="noopener">Das Tool</a> prüft PVCs und PVs aller
+         Namespaces auf hängende Zustände, übrig gebliebene <code>Released</code>-Volumes und fehlgeschlagene Vergrößerungen.</p>
+    </div>
+    <div class="card backup">
+      <h3>volumen-events</h3>
+      <p><a href="https://github.com/wlanboy/volumen-events" target="_blank" rel="noopener">Das Tool</a> sammelt die Events zu Volumes und
+         blendet erledigte aus. Seine Testskripte bauen viele der Fehler von dieser Seite in einem kind-Cluster nach.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 11. QUELLEN ═══════════════════ -->
+<section id="quellen">
+  <h2><span class="num">11</span> Quellen</h2>
+  <ul>
+    <li>Kubernetes: <a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/" target="_blank" rel="noopener">Persistent Volumes</a>,
+        <a href="https://kubernetes.io/docs/concepts/storage/storage-classes/" target="_blank" rel="noopener">Storage Classes</a>,
+        <a href="https://kubernetes.io/docs/concepts/storage/storage-limits/" target="_blank" rel="noopener">Volume Limits</a>,
+        <a href="https://kubernetes.io/docs/concepts/storage/volume-snapshots/" target="_blank" rel="noopener">Volume Snapshots</a></li>
+    <li>Workloads: <a href="https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/" target="_blank" rel="noopener">StatefulSet</a>,
+        <a href="https://kubernetes.io/docs/tasks/configure-pod-container/security-context/" target="_blank" rel="noopener">Security Context</a>,
+        <a href="https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/" target="_blank" rel="noopener">Node Shutdown</a></li>
+    <li>CSI: <a href="https://github.com/container-storage-interface/spec/blob/master/spec.md" target="_blank" rel="noopener">Spezifikation</a>,
+        <a href="https://kubernetes-csi.github.io/docs/sidecar-containers.html" target="_blank" rel="noopener">Sidecar-Container</a></li>
+    <li>local-path: <a href="https://github.com/rancher/local-path-provisioner" target="_blank" rel="noopener">README des Provisioners</a></li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

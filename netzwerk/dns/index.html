@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DNS: Auflösung in Linux und Kubernetes, ndots, CoreDNS, TTL und Failover</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">DNS</span>
+  <a href="#weg">Weg einer Anfrage</a>
+  <a href="#linux">Linux</a>
+  <a href="#libc">glibc &amp; musl</a>
+  <a href="#kubernetes">Kubernetes</a>
+  <a href="#ndots">ndots</a>
+  <a href="#coredns">CoreDNS</a>
+  <a href="#ttl">TTL</a>
+  <a href="#failover">Failover</a>
+  <a href="#diagnose">Diagnose</a>
+  <a href="#quellen">Quellen</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">glibc · systemd-resolved · CoreDNS · Stand: Dezember 2026</div>
+  <h1>DNS in Linux und Kubernetes</h1>
+  <p>Welche Stationen ein Name durchläuft, warum ein Pod für <code>example.com</code> zehn Anfragen schickt, wer Antworten
+     wie lange zwischenspeichert und was das für ein Failover per DNS bedeutet.</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. WEG ═══════════════════ -->
+<section id="weg">
+  <h2><span class="num">1</span> Der Weg einer Anfrage</h2>
+
+  <p>Eine Anwendung fragt selten selbst einen DNS-Server. Sie ruft <code>getaddrinfo()</code> auf, und die C-Bibliothek
+     übernimmt den Rest. In einem Pod sieht der Weg so aus:</p>
+
+  <div class="stack">
+    <div class="layer"><strong>Anwendung</strong><span>ruft <code>getaddrinfo("api.example.com")</code> auf, oft mit eigenem Cache davor (JVM)</span></div>
+    <div class="layer"><strong>C-Bibliothek</strong><span>liest <code>/etc/hosts</code> und <code>/etc/resolv.conf</code>, hängt Suchdomains an</span></div>
+    <div class="layer"><strong>CoreDNS</strong><span>beantwortet <code>cluster.local</code> selbst, leitet alles andere weiter</span></div>
+    <div class="layer"><strong>Resolver des Netzes</strong><span>Router, Provider oder ein öffentlicher Dienst, mit eigenem Cache</span></div>
+    <div class="layer l-ok"><strong>Autoritativer Server</strong><span>hält den Eintrag und bestimmt die TTL</span></div>
+  </div>
+
+  <p>Auf einem Linux-Host ohne Kubernetes sitzt an der Stelle von CoreDNS meist <code>systemd-resolved</code>. Jede Station
+     kann eine andere Antwort liefern. Bei der Fehlersuche ist deshalb die erste Frage, welche Station geantwortet hat.</p>
+</section>
+
+<!-- ═══════════════════ 2. LINUX ═══════════════════ -->
+<section id="linux">
+  <h2><span class="num">2</span> Auflösung unter Linux</h2>
+
+  <p>Die Zeile <code>hosts</code> in <code>/etc/nsswitch.conf</code> legt fest, welche Quellen die glibc in welcher Reihenfolge
+     fragt. Mit <code>files dns</code> gewinnt <code>/etc/hosts</code> vor dem DNS. Wohin die DNS-Anfrage geht, steht in
+     <code>/etc/resolv.conf</code>:</p>
+<pre><code><span class="key">nameserver</span> <span class="val">127.0.0.53</span>
+<span class="key">search</span> <span class="str">home.example</span>
+<span class="key">options</span> <span class="val">edns0 trust-ad</span></code></pre>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Eintrag</th><th>Bedeutung</th><th>Default</th></tr></thead>
+    <tbody>
+      <tr><td><code>nameserver</code></td><td>Server, höchstens drei. Die glibc fragt sie der Reihe nach und wechselt erst nach einem Timeout.</td><td>Server auf dem eigenen Host</td></tr>
+      <tr><td><code>search</code></td><td>Domains, die der Resolver an kurze Namen anhängt.</td><td>Domain des Hostnamens</td></tr>
+      <tr><td><code>ndots:n</code></td><td>Ab so vielen Punkten versucht der Resolver den Namen zuerst unverändert.</td><td>1</td></tr>
+      <tr><td><code>timeout:n</code></td><td>Wartezeit pro Server in Sekunden.</td><td>5</td></tr>
+      <tr><td><code>attempts:n</code></td><td>Durchgänge durch die Serverliste.</td><td>2</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Ist der erste Server ausgefallen, kostet jede Auflösung fünf Sekunden, bevor der zweite gefragt wird. Eine zweite
+     <code>nameserver</code>-Zeile ist also ein langsames Failover. Sie eignet sich auch nicht für getrennte Zonen, denn eine
+     Antwort „Name existiert nicht“ vom ersten Server beendet die Suche.</p>
+
+  <div class="card backup">
+    <h3>systemd-resolved</h3>
+    <p>Auf Ubuntu verweist <code>/etc/resolv.conf</code> auf den lokalen Stub <code>127.0.0.53</code>. Die echten Server und
+       Caches zeigt <code>resolvectl</code>. Der Befehl <code>dig</code> liest zwar <code>/etc/resolv.conf</code>, übergeht aber
+       <code>/etc/hosts</code> und <code>nsswitch.conf</code>. Was eine Anwendung sieht, zeigt
+       <code>getent ahosts</code>.</p>
+  </div>
+<pre><code><span class="kw">getent</span> ahosts example.com      <span class="cm"># wie die Anwendung, mit /etc/hosts</span>
+<span class="kw">dig</span> example.com                <span class="cm"># nur DNS, zeigt TTL und Server</span>
+<span class="kw">resolvectl</span> status              <span class="cm"># echte Server pro Interface</span>
+<span class="kw">resolvectl</span> flush-caches        <span class="cm"># lokalen Cache leeren</span></code></pre>
+</section>
+
+<!-- ═══════════════════ 3. LIBC ═══════════════════ -->
+<section id="libc">
+  <h2><span class="num">3</span> glibc und musl verhalten sich verschieden</h2>
+
+  <p>Debian, Ubuntu und UBI verwenden glibc, Alpine verwendet musl. Dieselbe <code>resolv.conf</code> kann in beiden Images zu
+     anderen Ergebnissen führen.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Verhalten</th><th>glibc</th><th>musl</th></tr></thead>
+    <tbody>
+      <tr><td>mehrere <code>nameserver</code></td><td>nacheinander, nach Timeout</td><td>alle gleichzeitig, die schnellste Antwort gewinnt</td></tr>
+      <tr><td>Name mit mindestens <code>ndots</code> Punkten</td><td>erst unverändert, danach mit Suchliste</td><td>nur unverändert</td></tr>
+      <tr><td>Suchliste über 256 Zeichen</td><td>erlaubt seit 2.26</td><td>musl ignoriert sie</td></tr>
+      <tr><td>große Antworten über TCP</td><td>ja</td><td>erst seit 1.2.4 (Mai 2023)</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Die zweite Zeile ist wichtig, wenn ihr <code>ndots</code> senkt. Mit <code>ndots:1</code> findet ein Alpine-Pod
+     <code>data.prod</code> nicht mehr, weil musl für Namen mit Punkt keine Suchdomain anhängt. Ein Debian-Pod findet den
+     Service weiterhin.</p>
+</section>
+
+<!-- ═══════════════════ 4. KUBERNETES ═══════════════════ -->
+<section id="kubernetes">
+  <h2><span class="num">4</span> Namen im Cluster</h2>
+
+  <p>Der Kubelet schreibt jedem Pod eine eigene <code>/etc/resolv.conf</code>. Der Server ist die ClusterIP des Service
+     <code>kube-dns</code>, der aus historischen Gründen so heißt, auch wenn CoreDNS dahinter läuft.</p>
+<pre><code><span class="key">search</span> <span class="str">default.svc.cluster.local svc.cluster.local cluster.local home.example</span>
+<span class="key">nameserver</span> <span class="val">10.96.0.10</span>
+<span class="key">options</span> <span class="val">ndots:5</span></code></pre>
+  <p>Die ersten drei Suchdomains stammen von Kubernetes. Danach folgen die Suchdomains des Nodes, hier
+     <code>home.example</code>.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Name</th><th>Ergebnis</th></tr></thead>
+    <tbody>
+      <tr><td><code>data</code></td><td>Service <code>data</code> im eigenen Namespace</td></tr>
+      <tr><td><code>data.prod</code></td><td>Service <code>data</code> im Namespace <code>prod</code></td></tr>
+      <tr><td><code>data.prod.svc.cluster.local</code></td><td>derselbe Service mit vollem Namen, liefert die ClusterIP</td></tr>
+      <tr><td>Headless Service (<code>clusterIP: None</code>)</td><td>die IPs aller bereiten Pods statt einer ClusterIP</td></tr>
+      <tr><td><code>db-0.db.prod.svc.cluster.local</code></td><td>einzelner Pod eines StatefulSet über dessen Headless Service</td></tr>
+      <tr><td><code>_http._tcp.data.prod.svc.cluster.local</code></td><td>SRV-Eintrag mit der Portnummer des benannten Ports</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>dnsPolicy</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Wert</th><th>Wirkung</th></tr></thead>
+    <tbody>
+      <tr><td><code>ClusterFirst</code></td><td>Anfragen gehen an CoreDNS. Das ist der Default.</td></tr>
+      <tr><td><code>Default</code></td><td>Der Pod übernimmt die Einstellungen des Nodes. Trotz des Namens ist das nicht der Default.</td></tr>
+      <tr><td><code>ClusterFirstWithHostNet</code></td><td>Nötig für Pods mit <code>hostNetwork: true</code>, die Services auflösen sollen. Mit <code>ClusterFirst</code> fallen sie auf die Einstellungen des Nodes zurück.</td></tr>
+      <tr><td><code>None</code></td><td>Es gilt nur, was in <code>dnsConfig</code> steht.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ═══════════════════ 5. NDOTS ═══════════════════ -->
+<section id="ndots">
+  <h2><span class="num">5</span> ndots:5 und die zehn Anfragen</h2>
+
+  <p><code>example.com</code> enthält einen Punkt, also weniger als fünf. Der Resolver probiert deshalb zuerst die ganze
+     Suchliste durch und fragt jeweils nach A und AAAA. Mitgeschnitten in einem Pod mit Debian 13:</p>
+<pre><code><span class="cm"># getent ahosts example.com, jeweils A und AAAA</span>
+example.com.default.svc.cluster.local.   <span class="cm"># existiert nicht</span>
+example.com.svc.cluster.local.           <span class="cm"># existiert nicht</span>
+example.com.cluster.local.               <span class="cm"># existiert nicht</span>
+example.com.home.example.                <span class="cm"># Suchdomain des Nodes, verlässt den Cluster</span>
+example.com.                             <span class="str"># Treffer</span></code></pre>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Aufruf</th><th>Anfragen</th></tr></thead>
+    <tbody>
+      <tr><td><code>example.com</code> mit <code>ndots:5</code></td><td><span class="badge b-risk">10</span></td></tr>
+      <tr><td><code>kubernetes.default.svc.cluster.local</code> mit <code>ndots:5</code></td><td><span class="badge b-risk">10</span></td></tr>
+      <tr><td><code>kubernetes.default</code> mit <code>ndots:5</code></td><td><span class="badge b-disk">4</span></td></tr>
+      <tr><td><code>example.com.</code> mit Punkt am Ende</td><td><span class="badge b-server">2</span></td></tr>
+      <tr><td><code>example.com</code> mit <code>ndots:1</code></td><td><span class="badge b-server">2</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Auch der volle Service-Name löst zehn Anfragen aus, denn er hat nur vier Punkte. Kürzer ist hier
+     <code>&lt;service&gt;.&lt;namespace&gt;</code> oder der volle Name mit Punkt am Ende. Alpine 3.23 mit musl schickte für
+     <code>example.com</code> dieselben zehn Anfragen.</p>
+
+  <h3>Anfragen verringern</h3>
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Punkt am Ende</h3>
+      <p>Der Name gilt damit als vollständig, und die Suchliste entfällt. Einige HTTP-Clients übernehmen den Punkt allerdings in
+         den <code>Host</code>-Header oder scheitern an der Zertifikatsprüfung. Testet das vorher.</p>
+    </div>
+    <div class="card client">
+      <h3><code>ndots:2</code> pro Pod</h3>
+      <p><code>data.prod</code> hat einen Punkt und läuft weiter über die Suchliste. Externe Namen mit zwei oder mehr Punkten
+         wie <code>api.example.com</code> gehen direkt hinaus. <code>example.com</code> selbst profitiert nicht.</p>
+    </div>
+  </div>
+<pre><code><span class="key">spec</span>:
+  <span class="key">dnsConfig</span>:
+    <span class="key">options</span>:
+      - { <span class="key">name</span>: <span class="str">ndots</span>, <span class="key">value</span>: <span class="str">"2"</span> }</code></pre>
+
+  <p class="callout">Hat eine Suchdomain einen Wildcard-Eintrag, liefert schon <code>example.com.home.example</code> eine
+     Adresse. Der Pod spricht dann mit dem falschen Server, während derselbe Name auf dem Host stimmt.</p>
+</section>
+
+<!-- ═══════════════════ 6. COREDNS ═══════════════════ -->
+<section id="coredns">
+  <h2><span class="num">6</span> CoreDNS</h2>
+
+  <p>CoreDNS besteht aus Plugins, die das <code>Corefile</code> in der ConfigMap <code>coredns</code> im Namespace
+     <code>kube-system</code> aktiviert. Diese Fassung entspricht dem Manifest aus dem Kubernetes-Repo:</p>
+<pre><code>.:53 {
+    errors
+    health { lameduck 5s }
+    ready
+    <span class="kw">kubernetes</span> cluster.local in-addr.arpa ip6.arpa {   <span class="cm"># Services und Pods</span>
+        pods insecure
+        fallthrough in-addr.arpa ip6.arpa
+        ttl <span class="val">30</span>
+    }
+    prometheus :9153
+    <span class="kw">forward</span> . /etc/resolv.conf {                        <span class="cm"># alles andere nach außen</span>
+        max_concurrent <span class="val">1000</span>
+    }
+    <span class="kw">cache</span> <span class="val">30</span>
+    loop
+    reload
+    loadbalance
+}</code></pre>
+
+  <div class="grid-2">
+    <div class="card job">
+      <h3>Interne Zone weiterleiten</h3>
+      <p>Ein eigener Block schickt eine Zone an einen anderen Server. In k3s gehört er in die ConfigMap
+         <code>coredns-custom</code> unter einem Schlüssel mit der Endung <code>.server</code>. Das Original überschreibt k3s
+         beim nächsten Start.</p>
+    </div>
+    <div class="card risk">
+      <h3>Schleife beim Start</h3>
+      <p>Steht in der <code>resolv.conf</code> des Nodes nur <code>127.0.0.53</code>, leitet CoreDNS Anfragen an sich selbst.
+         Das Plugin <code>loop</code> erkennt das und beendet den Prozess, der Pod landet in <code>CrashLoopBackOff</code>.
+         Der Kubelet braucht dann <code>resolvConf: /run/systemd/resolve/resolv.conf</code>. kubeadm setzt das selbst.</p>
+    </div>
+  </div>
+<pre><code><span class="key">apiVersion</span>: <span class="str">v1</span>
+<span class="key">kind</span>: <span class="str">ConfigMap</span>
+<span class="key">metadata</span>:
+  <span class="key">name</span>: <span class="str">coredns-custom</span>      <span class="cm"># k3s</span>
+  <span class="key">namespace</span>: <span class="str">kube-system</span>
+<span class="key">data</span>:
+  <span class="key">lan.server</span>: |
+    home.example:53 {
+        forward . 192.0.2.53
+        cache 30
+    }</code></pre>
+
+  <h3>NodeLocal DNSCache</h3>
+  <p>Ein DaemonSet betreibt auf jedem Node einen Cache. Die Pods fragen ihn lokal, und er spricht per TCP mit CoreDNS. Das
+     umgeht DNAT und Connection Tracking für UDP. Dort können bei gleichzeitigen A- und AAAA-Anfragen Pakete verloren gehen,
+     was als sporadische Verzögerung von fünf Sekunden auffällt, dem Timeout der glibc.</p>
+</section>
+
+<!-- ═══════════════════ 7. TTL ═══════════════════ -->
+<section id="ttl">
+  <h2><span class="num">7</span> TTL: Wer merkt sich was wie lange?</h2>
+
+  <p>Die TTL eines Eintrags sagt, wie lange ein Resolver ihn wiederverwenden darf. Jede Station zählt sie für sich herunter
+     und gibt nur die Restzeit weiter. Zwei Abfragen im Pod im Abstand von drei Sekunden zeigen das:</p>
+<pre><code><span class="kw">dig</span> +noall +answer example.com
+example.com.  <span class="val">20</span>  IN  A  104.20.23.154
+<span class="cm"># drei Sekunden später</span>
+example.com.  <span class="val">17</span>  IN  A  104.20.23.154</code></pre>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Station</th><th>Dauer</th><th>Hinweis</th></tr></thead>
+    <tbody>
+      <tr><td>CoreDNS, <code>cache 30</code></td><td>höchstens 30 s, mindestens 5 s</td><td>Der Wert deckelt die TTL und verlängert sie nicht.</td></tr>
+      <tr><td>CoreDNS, Services</td><td><code>ttl 30</code> im Manifest, sonst 5 s</td><td>Ohne Angabe gilt der Default des Plugins <code>kubernetes</code>.</td></tr>
+      <tr><td>JVM, erfolgreiche Auflösung</td><td>30 s</td><td>unabhängig von der TTL, <code>networkaddress.cache.ttl</code></td></tr>
+      <tr><td>JVM, Fehlschlag</td><td>10 s</td><td><code>networkaddress.cache.negative.ttl</code></td></tr>
+      <tr><td>glibc, musl</td><td>kein Cache</td><td>Jeder Aufruf von <code>getaddrinfo()</code> fragt neu.</td></tr>
+      <tr><td>Connection Pool</td><td>Lebensdauer der Verbindung</td><td>Eine offene Verbindung prüft den Namen nie wieder.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="grid-2">
+    <div class="card disk">
+      <h3>Negative Antworten</h3>
+      <p>Resolver merken sich auch, dass ein Name nicht existiert. Die Dauer bestimmt der SOA-Eintrag der Zone, und zwar das
+         kleinere aus dessen TTL und dem Feld <code>MINIMUM</code>. Fragt ihr einen neuen Namen ab, bevor er angelegt ist, wartet
+         ihr danach diese Zeit ab.</p>
+    </div>
+    <div class="card client">
+      <h3>JVM einstellen</h3>
+      <p>Beide Werte sind Security Properties. Ein <code>-D</code> auf der Kommandozeile setzt sie nicht. Sie gehören in die
+         Datei <code>java.security</code> oder in einen Aufruf von <code>Security.setProperty()</code> vor der ersten
+         Auflösung.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 8. FAILOVER ═══════════════════ -->
+<section id="failover">
+  <h2><span class="num">8</span> Failover per DNS</h2>
+
+  <p>Beim DNS-Failover prüft ein Dienst die Server und ändert bei einem Ausfall den A-Record. Das kommt ohne Load Balancer
+     aus, der selbst ausfallen könnte. Das Repo
+     <a href="https://github.com/wlanboy/failoverdns" target="_blank" rel="noopener" style="color:#60a5fa">failoverdns</a> zeigt
+     das Prinzip mit NodePing als Prüfdienst und Cloudflare als DNS-Anbieter.</p>
+
+  <p>Die Umschaltzeit setzt sich aus mehreren Teilen zusammen. Ein Rechenbeispiel für ein Skript, das per Cron alle fünf
+     Minuten läuft:</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Anteil</th><th>Im ungünstigsten Fall</th></tr></thead>
+    <tbody>
+      <tr><td>Warten auf den nächsten Lauf des Skripts</td><td>300 s</td></tr>
+      <tr><td>TTL des alten Eintrags in fremden Resolvern</td><td>300 s</td></tr>
+      <tr><td>Cache der Anwendung, zum Beispiel JVM</td><td>30 s</td></tr>
+      <tr><td><strong>Summe</strong></td><td><strong>630 s, also gut zehn Minuten</strong></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Dazu kommt die Zeit, bis der Prüfdienst den Ausfall überhaupt meldet. Clients mit offenen Verbindungen wechseln erst, wenn
+     diese abbrechen.</p>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>TTL vorher senken</h3>
+      <p>Bei einem geplanten Umzug senkt ihr die TTL mindestens eine alte TTL-Dauer vorher. Bei 86400 Sekunden ist das ein Tag.
+         Nach dem Umzug setzt ihr sie wieder hoch.</p>
+    </div>
+    <div class="card disk">
+      <h3>Mehrere A-Records</h3>
+      <p>Der Name liefert dann alle Adressen in wechselnder Reihenfolge. Das verteilt Last, prüft aber nicht, ob ein Server lebt.
+         Ob ein Client nach einem Fehler die nächste Adresse versucht, entscheidet er selbst.</p>
+    </div>
+    <div class="card backup">
+      <h3>Virtuelle IP</h3>
+      <p>Im selben Netz übernimmt mit VRRP (keepalived) ein zweiter Host die Adresse. Der Name bleibt gleich, und Caches spielen
+         keine Rolle.</p>
+    </div>
+    <div class="card job">
+      <h3>Load Balancer</h3>
+      <p>Er prüft die Server selbst und schaltet ohne DNS-Änderung um. Wie das mit Health Checks funktioniert, steht unter
+         <a href="../haproxy/index.html">HAProxy Konzepte</a>.</p>
+    </div>
+  </div>
+
+  <p class="callout">Im Cluster braucht ihr kein DNS-Failover. Die ClusterIP eines Service bleibt gleich, und kube-proxy verteilt
+     nur auf Pods, die bereit sind. Bei Headless Services gilt das nicht, dort wirken TTL und Client-Cache wieder.</p>
+</section>
+
+<!-- ═══════════════════ 9. DIAGNOSE ═══════════════════ -->
+<section id="diagnose">
+  <h2><span class="num">9</span> Diagnose</h2>
+
+  <ol class="steps">
+    <li>Prüft im Pod die <code>resolv.conf</code>. Stimmen Server, Suchliste und <code>ndots</code>?</li>
+    <li>Fragt einen internen Namen ab. Scheitert er, liegt es an CoreDNS oder am Weg dorthin.</li>
+    <li>Fragt einen externen Namen mit Punkt am Ende ab. Scheitert nur er, liegt es am <code>forward</code>-Ziel.</li>
+    <li>Fragt CoreDNS über die Pod-IP statt über die ClusterIP. Antwortet nur die Pod-IP, liegt es an kube-proxy oder einer
+        NetworkPolicy.</li>
+  </ol>
+<pre><code><span class="kw">kubectl</span> debug -it <span class="str">&lt;pod&gt;</span> --image=nicolaka/netshoot   <span class="cm"># Werkzeuge ohne Änderung am Image</span>
+
+<span class="kw">cat</span> /etc/resolv.conf
+<span class="kw">dig</span> +search kubernetes.default
+<span class="kw">dig</span> example.com.
+<span class="kw">dig</span> @<span class="str">&lt;coredns-pod-ip&gt;</span> kubernetes.default.svc.cluster.local
+
+<span class="kw">kubectl</span> -n kube-system get pods -l k8s-app=kube-dns
+<span class="kw">kubectl</span> -n kube-system logs -l k8s-app=kube-dns</code></pre>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Symptom</th><th>Wahrscheinliche Ursache</th></tr></thead>
+    <tbody>
+      <tr><td>Auflösung dauert manchmal genau fünf Sekunden</td><td>verlorenes UDP-Paket oder toter erster <code>nameserver</code></td></tr>
+      <tr><td>alle Namen scheitern nach einer neuen NetworkPolicy</td><td>Egress zu Port 53 fehlt, nötig sind UDP und TCP</td></tr>
+      <tr><td><code>dig</code> findet den Namen, die Anwendung nicht</td><td><code>/etc/hosts</code>, Suchliste oder Cache der Anwendung</td></tr>
+      <tr><td>Service nur mit Namespace erreichbar</td><td>Pod und Service liegen in verschiedenen Namespaces.</td></tr>
+      <tr><td><code>SERVFAIL</code> für externe Namen</td><td>Der Resolver hinter <code>forward</code> antwortet nicht oder lehnt die DNSSEC-Prüfung ab.</td></tr>
+      <tr><td><code>NXDOMAIN</code> für einen eben angelegten Namen</td><td>negativer Cache</td></tr>
+      <tr><td>Alpine-Pod findet Namen nicht, Debian-Pod schon</td><td>musl hängt bei genug Punkten keine Suchdomain an.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Dauerhaft im Blick behalten lassen sich <code>coredns_dns_request_duration_seconds</code>, die Rate der Antworten mit
+     <code>rcode="SERVFAIL"</code> in <code>coredns_dns_responses_total</code> und das Verhältnis von
+     <code>coredns_cache_hits_total</code> zu <code>coredns_cache_misses_total</code>.</p>
+</section>
+
+<!-- ═══════════════════ 10. QUELLEN ═══════════════════ -->
+<section id="quellen">
+  <h2><span class="num">10</span> Quellen</h2>
+  <ul>
+    <li>Linux: <a href="https://man7.org/linux/man-pages/man5/resolv.conf.5.html" target="_blank" rel="noopener">resolv.conf(5)</a>,
+        <a href="https://wiki.musl-libc.org/functional-differences-from-glibc.html" target="_blank" rel="noopener">Unterschiede zwischen musl und glibc</a>,
+        <a href="https://musl.libc.org/releases.html" target="_blank" rel="noopener">musl-Releases</a></li>
+    <li>Kubernetes: <a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/" target="_blank" rel="noopener">DNS for Services and Pods</a>,
+        <a href="https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/" target="_blank" rel="noopener">Debugging DNS Resolution</a>,
+        <a href="https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/" target="_blank" rel="noopener">NodeLocal DNSCache</a></li>
+    <li>CoreDNS: <a href="https://coredns.io/plugins/kubernetes/" target="_blank" rel="noopener">kubernetes</a>,
+        <a href="https://coredns.io/plugins/cache/" target="_blank" rel="noopener">cache</a>,
+        <a href="https://coredns.io/plugins/loop/" target="_blank" rel="noopener">loop</a>,
+        <a href="https://docs.k3s.io/advanced" target="_blank" rel="noopener">coredns-custom in k3s</a></li>
+    <li>Caching: <a href="https://www.rfc-editor.org/rfc/rfc2308" target="_blank" rel="noopener">RFC 2308</a> (negative Antworten),
+        <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/doc-files/net-properties.html" target="_blank" rel="noopener">Java Networking Properties</a>,
+        <a href="https://github.com/openjdk/jdk/blob/jdk-25-ga/src/java.base/share/conf/security/java.security" target="_blank" rel="noopener">java.security in JDK 25</a></li>
+  </ul>
+  <p class="callout">Die Zahl der Anfragen wurde mit <code>tcpdump</code> in einem kind-Cluster gemessen (Kubernetes 1.37,
+     CoreDNS 1.14.6). Die Suchdomain des Nodes ist hier durch <code>home.example</code> ersetzt.</p>
+</section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kubernetes Ressourcen &amp; Scheduling: Requests, Limits, Eviction und Shutdown</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">K8s Ressourcen</span>
+  <a href="#grundlagen">Requests &amp; Limits</a>
+  <a href="#scheduler">Scheduler</a>
+  <a href="#cpu">CPU</a>
+  <a href="#memory">Memory</a>
+  <a href="#qos">QoS</a>
+  <a href="#eviction">Eviction</a>
+  <a href="#verteilung">Verteilung</a>
+  <a href="#probes">Probes</a>
+  <a href="#shutdown">Shutdown</a>
+  <a href="#pdb">PDB</a>
+  <a href="#skalierung">Skalierung</a>
+  <a href="#diagnose">Diagnose</a>
+  <a href="#quellen">Quellen</a>
+  <a href="../index.html" class="nav-back">← Projekte</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">Kubernetes 1.38 · cgroup v2 · Stand: Dezember 2026</div>
+  <h1>Kubernetes Ressourcen &amp; Scheduling</h1>
+  <p>Wie der Scheduler einen Node auswählt, was Requests und Limits im Linux-Kernel bewirken, wann der Kubelet Pods
+     entfernt und wie ein Pod ohne verlorene Requests endet.</p>
+</div>
+
+<main>
+
+<p class="callout" style="margin-top:2.5rem">Die Messwerte stammen aus einem kind-Cluster mit Kubernetes 1.37 auf einem
+   Host mit 12 CPUs. Was eine Java-Anwendung aus den Limits macht, steht unter
+   <a href="../jvm-memory/index.html">JVM im Container</a>, die Speicherverwaltung des Kernels unter
+   <a href="../linux-memory/index.html">Linux Memory</a>.</p>
+
+<!-- ═══════════════════ 1. GRUNDLAGEN ═══════════════════ -->
+<section id="grundlagen">
+  <h2><span class="num">1</span> Requests und Limits haben verschiedene Empfänger</h2>
+
+  <p>Ein <strong>Request</strong> ist die Menge, die der Scheduler für einen Container reserviert. Ein
+     <strong>Limit</strong> ist die Obergrenze, die der Kernel zur Laufzeit durchsetzt. Beide Werte stehen
+     nebeneinander im Manifest, wirken aber an verschiedenen Stellen.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Angabe</th><th>Scheduler</th><th>Kernel (cgroup v2)</th><th>Bei Überschreitung</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-client">requests.cpu</span></td><td>zieht den Wert vom freien Platz des Nodes ab</td><td><code>cpu.weight</code>, Anteil bei Konkurrenz</td><td>erlaubt, solange der Node CPU übrig hat</td></tr>
+      <tr><td><span class="badge b-client">limits.cpu</span></td><td>ignoriert den Wert</td><td><code>cpu.max</code>, Quota pro 100 ms</td><td>Der Kernel bremst den Container (Throttling).</td></tr>
+      <tr><td><span class="badge b-job">requests.memory</span></td><td>zieht den Wert vom freien Platz des Nodes ab</td><td>standardmäßig nichts</td><td>Der Pod wird bei Speichermangel auf dem Node früher entfernt.</td></tr>
+      <tr><td><span class="badge b-job">limits.memory</span></td><td>ignoriert den Wert</td><td><code>memory.max</code></td><td>Der OOM Killer beendet einen Prozess im Container.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+<pre><code><span class="key">resources</span>:
+  <span class="key">requests</span>:
+    <span class="key">cpu</span>: <span class="val">250m</span>        <span class="cm"># ein Viertel Kern</span>
+    <span class="key">memory</span>: <span class="val">256Mi</span>
+  <span class="key">limits</span>:
+    <span class="key">memory</span>: <span class="val">256Mi</span></code></pre>
+
+  <div class="grid-2">
+    <div class="card disk">
+      <h3>Limit ohne Request</h3>
+      <p>Fehlt der Request, übernimmt Kubernetes das Limit als Request. Ein Pod mit <code>limits.cpu: 4</code> und ohne
+         Request reserviert also vier Kerne. Eine LimitRange im Namespace kann vorher einen anderen Default setzen.</p>
+    </div>
+    <div class="card risk">
+      <h3><code>400m</code> Speicher</h3>
+      <p>Das Suffix <code>m</code> bedeutet auch bei Speicher „Tausendstel“. <code>memory: 400m</code> sind 0,4 Byte.
+         Gemeint ist fast immer <code>400Mi</code>.</p>
+    </div>
+  </div>
+
+  <h3>Ressourcen für den ganzen Pod</h3>
+  <p>Seit Kubernetes 1.38 sind Angaben auf Pod-Ebene stabil (Beta seit 1.34). Die Container teilen sich dann einen
+     gemeinsamen Topf. Das passt zu Pods mit Sidecar, deren Container selten gleichzeitig Last haben.</p>
+<pre><code><span class="key">spec</span>:
+  <span class="key">resources</span>:
+    <span class="key">requests</span>: { <span class="key">cpu</span>: <span class="val">500m</span>, <span class="key">memory</span>: <span class="val">512Mi</span> }
+    <span class="key">limits</span>:   { <span class="key">memory</span>: <span class="val">512Mi</span> }
+  <span class="key">containers</span>:
+    - <span class="key">name</span>: <span class="str">app</span>
+      <span class="key">image</span>: <span class="str">example/app:1.0</span>
+    - <span class="key">name</span>: <span class="str">proxy</span>
+      <span class="key">image</span>: <span class="str">example/proxy:1.0</span></code></pre>
+</section>
+
+<!-- ═══════════════════ 2. SCHEDULER ═══════════════════ -->
+<section id="scheduler">
+  <h2><span class="num">2</span> Wie der Scheduler einen Node auswählt</h2>
+
+  <ol class="steps">
+    <li><strong>Filtern.</strong> Der Scheduler streicht jeden Node, der eine harte Bedingung verletzt. Dazu gehören zu
+        wenig freie Requests, ein Taint ohne passende Toleration, ein <code>nodeSelector</code> oder ein Volume, das nur
+        in einer anderen Zone liegt.</li>
+    <li><strong>Bewerten.</strong> Die übrigen Nodes bekommen Punkte, etwa für gleichmäßige Verteilung und weiche
+        Affinitäten.</li>
+    <li><strong>Binden.</strong> Der Node mit den meisten Punkten gewinnt. Bei Gleichstand entscheidet der Zufall.</li>
+  </ol>
+
+  <p>Beim Filtern zählt die Summe der <em>Requests</em>, nicht die tatsächliche Auslastung. Ein Node mit 5 % CPU-Last kann
+     deshalb voll sein, wenn seine Pods alle Kerne reserviert haben. Umgekehrt nimmt ein ausgelasteter Node weitere Pods
+     an, wenn deren Vorgänger zu kleine Requests angegeben haben.</p>
+
+  <h3>Allocatable ist weniger als die Hardware</h3>
+  <p>Der Scheduler rechnet mit <code>Allocatable</code>. Der Kubelet zieht dafür von der Kapazität die Werte
+     <code>kubeReserved</code> und <code>systemReserved</code> sowie die Eviction-Schwelle ab. Ohne diese Reservierungen
+     konkurrieren Pods mit dem Kubelet, containerd und <code>sshd</code> um denselben Speicher.</p>
+<pre><code><span class="kw">kubectl</span> describe node <span class="str">&lt;node&gt;</span>
+<span class="cm"># Capacity              Hardware
+# Allocatable           Platz für Pods
+# Allocated resources   Summe der Requests und Limits</span></code></pre>
+
+  <h3>Kein Node passt</h3>
+  <p>Der Pod bleibt <code>Pending</code>. Das Event nennt pro Grund die Zahl der Nodes:</p>
+<pre><code>0/1 nodes are available: 1 Insufficient cpu.
+preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.</code></pre>
+
+  <div class="card job">
+    <h3>Priorität und Verdrängung</h3>
+    <p>Hat der wartende Pod eine höhere <code>PriorityClass</code> als laufende Pods, darf der Scheduler diese verdrängen.
+       Die QoS-Klasse spielt dabei keine Rolle. Ein PodDisruptionBudget berücksichtigt der Scheduler nur nach Möglichkeit.
+       Findet er keine andere Lösung, verdrängt er auch geschützte Pods. Mit <code>preemptionPolicy: Never</code> rückt ein
+       Pod in der Warteschlange vor, ohne andere zu beenden.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 3. CPU ═══════════════════ -->
+<section id="cpu">
+  <h2><span class="num">3</span> CPU: Gewicht und Quota</h2>
+
+  <h3>Der Request wird zum Gewicht</h3>
+  <p>Das Gewicht wirkt erst, wenn mehrere Container um dieselbe CPU konkurrieren. Auf einem Node mit freier CPU darf ein
+     Container mit 100m Request alle Kerne nutzen, solange er kein Limit hat.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Request</th><th><code>cpu.weight</code>, gemessen</th><th>nach der alten Formel</th></tr></thead>
+    <tbody>
+      <tr><td>100m</td><td>17</td><td>4</td></tr>
+      <tr><td>250m</td><td>35</td><td>10</td></tr>
+      <tr><td>500m</td><td>59</td><td>20</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="callout">Die Container-Runtimes haben die Umrechnung von cgroup v1 nach v2 geändert. Nach der alten Formel bekam
+     ein Container mit einem ganzen Kern nur Gewicht 39, während Prozesse außerhalb von Kubernetes mit 100 laufen. Mit der
+     neuen Formel sind es ebenfalls 100. Welche Formel gilt, hängt von der Version der Runtime ab.</p>
+
+  <h3>Das Limit wird zur Quota</h3>
+  <p>Der Kernel teilt die Zeit in Perioden von 100 ms. <code>limits.cpu: 500m</code> ergibt
+     <code>cpu.max = 50000 100000</code>, also 50 ms Rechenzeit pro Periode für <em>alle</em> Threads zusammen. Vier
+     Threads verbrauchen sie parallel in 12,5 ms. Danach steht der Container 87,5 ms still, auch wenn der Node sonst nichts
+     zu tun hat.</p>
+
+  <div class="stack">
+    <div class="layer l-ok"><strong>0 bis 12,5 ms</strong><span>Vier Threads rechnen und verbrauchen 4 × 12,5 = 50 ms.</span></div>
+    <div class="layer l-bad"><strong>12,5 bis 100 ms</strong><span>Die Quota ist aufgebraucht, alle Threads warten.</span></div>
+    <div class="layer l-ok"><strong>ab 100 ms</strong><span>Die nächste Periode beginnt mit neuen 50 ms.</span></div>
+  </div>
+
+  <p>Gemessen mit vier rechnenden Prozessen über zehn Sekunden bei 500m Limit:</p>
+<pre><code><span class="kw">cat</span> /sys/fs/cgroup/cpu.stat
+nr_periods      <span class="val">104</span>
+nr_throttled    <span class="val">101</span>       <span class="cm"># in 101 von 104 Perioden gebremst</span>
+throttled_usec  <span class="val">8069559</span>   <span class="cm"># rund 8 von 10 Sekunden Stillstand</span></code></pre>
+  <p>Vier kurze parallele Rechenaufgaben brauchten ohne Limit 0,38 s und mit dem Limit 4,2 s.</p>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Ohne CPU-Limit</h3>
+      <p>Der Container nutzt freie CPU des Nodes. Bei Konkurrenz verteilt der Kernel sie nach den Requests. Das setzt
+         voraus, dass alle Pods auf dem Node realistische CPU-Requests haben.</p>
+    </div>
+    <div class="card disk">
+      <h3>Mit CPU-Limit</h3>
+      <p>Die Laufzeit ist gleichmäßiger, und fremde Teams können den Node nicht belegen. Viele Laufzeiten leiten aus dem
+         Limit ihre Thread-Zahl ab. Fehlt es, sieht zum Beispiel die JVM alle Kerne des Nodes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 4. MEMORY ═══════════════════ -->
+<section id="memory">
+  <h2><span class="num">4</span> Memory: Das Limit beendet Prozesse</h2>
+
+  <p>CPU-Zeit lässt sich aufschieben, belegter Speicher nicht. Erreicht der Container <code>memory.max</code> und kann der
+     Kernel keinen Page Cache freigeben, beendet der OOM Killer einen Prozess in der cgroup. Trifft es PID 1, meldet
+     Kubernetes <code>OOMKilled</code> mit Exit-Code 137 und startet den Container neu.</p>
+
+  <p>Wiederholt sich das, wächst die Wartezeit vor dem Neustart von 10 s über 20 s und 40 s bis auf fünf Minuten. Der Pod
+     steht dann auf <code>CrashLoopBackOff</code>. Nach zehn Minuten ohne Absturz beginnt die Zählung von vorn.</p>
+
+  <div class="grid-2">
+    <div class="card server">
+      <h3>Request gleich Limit</h3>
+      <p>Bei Memory ist das ein guter Ausgangswert. Liegt das Limit höher, kann der Node mehr Speicher versprechen, als er
+         hat. Dann hängt es von den Nachbarn ab, ob der Pod seinen Spitzenbedarf bekommt.</p>
+    </div>
+    <div class="card backup">
+      <h3>Memory QoS</h3>
+      <p>Seit 1.37 ist das Feature Gate Beta und aktiv. Der Kubelet setzt <code>memory.high</code>, <code>memory.min</code>
+         und <code>memory.low</code> trotzdem erst, wenn ihr <code>memoryThrottlingFactor</code> oder
+         <code>memoryReservationPolicy</code> konfiguriert.</p>
+    </div>
+  </div>
+
+  <h3>Ändern ohne neuen Pod</h3>
+  <p>In-Place Pod Resize ist seit Kubernetes 1.35 stabil. CPU-Werte ändert der Kubelet im laufenden Container. Im Test
+     stieg <code>cpu.max</code> von <code>50000 100000</code> auf <code>100000 100000</code>, der Restart-Zähler blieb
+     bei 0.</p>
+<pre><code><span class="kw">kubectl</span> patch pod <span class="str">app-0</span> --subresource resize --patch \
+  <span class="str">'{"spec":{"containers":[{"name":"app","resources":{"requests":{"cpu":"500m"},"limits":{"cpu":"1"}}}]}}'</span></code></pre>
+  <p>Für Memory setzt ihr <code>resizePolicy</code> auf <code>RestartContainer</code>, wenn die Anwendung ihren Speicher nur
+     beim Start einteilt. Die QoS-Klasse darf sich durch das Resize nicht ändern. Der Patch gilt nur für diesen Pod, das
+     Deployment müsst ihr zusätzlich anpassen.</p>
+</section>
+
+<!-- ═══════════════════ 5. QOS ═══════════════════ -->
+<section id="qos">
+  <h2><span class="num">5</span> QoS-Klassen</h2>
+
+  <p>Kubernetes leitet die Klasse aus den Requests und Limits ab. Sie steht in <code>status.qosClass</code> und bleibt für
+     die Lebensdauer des Pods gleich.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Klasse</th><th>Bedingung</th><th><code>oom_score_adj</code></th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-server">Guaranteed</span></td><td>Jeder Container hat für CPU und Memory ein Limit, und der Request ist gleich groß.</td><td>−997</td></tr>
+      <tr><td><span class="badge b-disk">Burstable</span></td><td>Mindestens ein Request oder Limit ist gesetzt.</td><td>2 bis 999, je größer der Memory-Request, desto kleiner</td></tr>
+      <tr><td><span class="badge b-risk">BestEffort</span></td><td>Kein Container hat Requests oder Limits.</td><td>1000</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Der Wert <code>oom_score_adj</code> zählt, wenn dem ganzen Node der Speicher ausgeht, bevor der Kubelet reagiert. Der
+     Kernel beendet dann bevorzugt Prozesse mit hohem Wert. Ein Pod ohne CPU-Limit ist immer höchstens Burstable, auch wenn
+     Memory-Request und Memory-Limit gleich sind.</p>
+</section>
+
+<!-- ═══════════════════ 6. EVICTION ═══════════════════ -->
+<section id="eviction">
+  <h2><span class="num">6</span> Eviction: Der Kubelet räumt den Node</h2>
+
+  <p>Alle zehn Sekunden vergleicht der Kubelet den freien Speicher und Plattenplatz mit seinen Schwellen. Unterschreitet
+     der Node eine harte Schwelle, beendet der Kubelet Pods sofort und ohne Grace Period.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Signal</th><th>Default unter Linux</th><th>Node Condition</th></tr></thead>
+    <tbody>
+      <tr><td><code>memory.available</code></td><td>unter 100 Mi</td><td><code>MemoryPressure</code></td></tr>
+      <tr><td><code>nodefs.available</code></td><td>unter 10 %</td><td><code>DiskPressure</code></td></tr>
+      <tr><td><code>imagefs.available</code></td><td>unter 15 %</td><td><code>DiskPressure</code></td></tr>
+      <tr><td><code>nodefs.inodesFree</code>, <code>imagefs.inodesFree</code></td><td>unter 5 %</td><td><code>DiskPressure</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Reihenfolge bei Speichermangel</h3>
+  <ol class="steps">
+    <li>Zuerst trifft es Pods, die mehr verbrauchen als ihr Request. Unter ihnen entscheidet die Priorität, danach die Höhe
+        der Überschreitung.</li>
+    <li>Danach folgen Pods, die unter ihrem Request liegen, geordnet nach Priorität.</li>
+  </ol>
+  <p>Der Kubelet wertet dafür nicht die QoS-Klasse aus. Ein BestEffort-Pod steht vorn, weil sein Request 0 ist und jeder
+     Verbrauch darüber liegt. Ein passender Memory-Request schützt also besser als ein hohes Limit.</p>
+
+  <div class="grid-2">
+    <div class="card risk">
+      <h3>Eigene Schwellen ersetzen alle Defaults</h3>
+      <p>Setzt ihr in <code>evictionHard</code> nur einen Wert, gelten die übrigen als 0. Entweder gebt ihr alle Schwellen an,
+         oder ihr setzt <code>mergeDefaultEvictionSettings: true</code>.</p>
+    </div>
+    <div class="card backup">
+      <h3>k3s</h3>
+      <p>k3s gibt nur <code>imagefs.available</code> und <code>nodefs.available</code> mit je 5 % vor. Nach der Regel links
+         gibt es damit keine Schwelle für Memory. Bei Speichermangel entscheidet dann der OOM Killer des Kernels, bis ihr
+         <code>memory.available</code> selbst setzt.</p>
+    </div>
+  </div>
+
+  <p class="callout">Eine Eviction durch den Kubelet beachtet weder PodDisruptionBudget noch
+     <code>terminationGracePeriodSeconds</code>, wenn eine harte Schwelle greift. Der Pod bleibt mit
+     <code>Reason: Evicted</code> sichtbar, und der Controller erzeugt Ersatz.</p>
+</section>
+
+<!-- ═══════════════════ 7. VERTEILUNG ═══════════════════ -->
+<section id="verteilung">
+  <h2><span class="num">7</span> Pods auf Nodes verteilen</h2>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Mittel</th><th>Aussage</th><th>Typischer Einsatz</th></tr></thead>
+    <tbody>
+      <tr><td><code>nodeSelector</code>, Node Affinity</td><td>Der Pod will auf bestimmte Nodes.</td><td>GPU, Architektur, Zone</td></tr>
+      <tr><td>Taint und Toleration</td><td>Der Node weist Pods ab, die den Taint nicht tolerieren.</td><td>Control Plane, reservierte Nodes</td></tr>
+      <tr><td>Pod Anti-Affinity</td><td>Der Pod meidet Nodes mit bestimmten anderen Pods.</td><td>höchstens eine Replik pro Node</td></tr>
+      <tr><td>Topology Spread Constraints</td><td>Die Zahl der Pods pro Node oder Zone unterscheidet sich höchstens um <code>maxSkew</code>.</td><td>gleichmäßige Verteilung vieler Repliken</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+<pre><code><span class="key">topologySpreadConstraints</span>:
+  - <span class="key">maxSkew</span>: <span class="val">1</span>
+    <span class="key">topologyKey</span>: <span class="str">kubernetes.io/hostname</span>
+    <span class="key">whenUnsatisfiable</span>: <span class="str">ScheduleAnyway</span>
+    <span class="key">labelSelector</span>:
+      <span class="key">matchLabels</span>: { <span class="key">app</span>: <span class="str">web</span> }
+    <span class="key">matchLabelKeys</span>: [<span class="str">pod-template-hash</span>]</code></pre>
+
+  <p><code>DoNotSchedule</code> ist der Default und lässt Pods lieber warten, als die Verteilung zu verletzen. In einem kleinen
+     Cluster blockiert das schnell ein Rollout. <code>matchLabelKeys</code> zählt nur Pods derselben Revision, sonst
+     verfälschen die alten Pods die Verteilung während des Updates.</p>
+
+  <p class="callout">Der Scheduler prüft diese Regeln nur beim Start eines Pods. Kommt ein Node hinzu, bleiben laufende Pods,
+     wo sie sind.</p>
+
+  <h3>Wenn ein Node ausfällt</h3>
+  <p>Nach 50 Sekunden ohne Lebenszeichen gilt der Node als <code>Unknown</code> und bekommt den Taint
+     <code>node.kubernetes.io/unreachable</code>. Kubernetes gibt jedem Pod dafür automatisch eine Toleration von 300
+     Sekunden. Ersatz startet deshalb erst nach knapp sechs Minuten. Kürzer wird das mit eigenen Tolerations:</p>
+<pre><code><span class="key">tolerations</span>:
+  - { <span class="key">key</span>: <span class="str">node.kubernetes.io/unreachable</span>, <span class="key">operator</span>: <span class="str">Exists</span>, <span class="key">effect</span>: <span class="str">NoExecute</span>, <span class="key">tolerationSeconds</span>: <span class="val">30</span> }
+  - { <span class="key">key</span>: <span class="str">node.kubernetes.io/not-ready</span>,   <span class="key">operator</span>: <span class="str">Exists</span>, <span class="key">effect</span>: <span class="str">NoExecute</span>, <span class="key">tolerationSeconds</span>: <span class="val">30</span> }</code></pre>
+</section>
+
+<!-- ═══════════════════ 8. PROBES ═══════════════════ -->
+<section id="probes">
+  <h2><span class="num">8</span> Probes</h2>
+
+  <div class="grid-3">
+    <div class="card client">
+      <h3>startupProbe</h3>
+      <p>Sie prüft, ob die Anwendung gestartet ist. Bis dahin pausieren die beiden anderen Probes. Die maximale Startzeit ist
+         <code>failureThreshold × periodSeconds</code>.</p>
+    </div>
+    <div class="card server">
+      <h3>readinessProbe</h3>
+      <p>Schlägt sie fehl, bekommt der Pod keinen Traffic über den Service mehr. Der Container läuft weiter.</p>
+    </div>
+    <div class="card risk">
+      <h3>livenessProbe</h3>
+      <p>Schlägt sie fehl, startet der Kubelet den Container neu. Sie hilft nur bei Fehlern, die ein Neustart behebt.</p>
+    </div>
+  </div>
+
+  <p>Prüft die Liveness-Probe auch die Datenbank, startet ein Datenbankausfall alle Pods gleichzeitig neu. Externe
+     Abhängigkeiten gehören deshalb nicht hinein. Auch ein knappes CPU-Limit kann Neustarts auslösen, wenn der gebremste
+     Container nicht innerhalb von <code>timeoutSeconds</code> antwortet. Der Default ist eine Sekunde.</p>
+
+<pre><code><span class="key">startupProbe</span>:            <span class="cm"># bis zu 60 s Startzeit</span>
+  <span class="key">httpGet</span>: { <span class="key">path</span>: <span class="str">/actuator/health/readiness</span>, <span class="key">port</span>: <span class="str">management</span> }
+  <span class="key">periodSeconds</span>: <span class="val">2</span>
+  <span class="key">failureThreshold</span>: <span class="val">30</span>
+<span class="key">readinessProbe</span>:
+  <span class="key">httpGet</span>: { <span class="key">path</span>: <span class="str">/actuator/health/readiness</span>, <span class="key">port</span>: <span class="str">management</span> }
+  <span class="key">timeoutSeconds</span>: <span class="val">5</span>
+<span class="key">livenessProbe</span>:
+  <span class="key">httpGet</span>: { <span class="key">path</span>: <span class="str">/actuator/health/liveness</span>, <span class="key">port</span>: <span class="str">management</span> }
+  <span class="key">timeoutSeconds</span>: <span class="val">5</span></code></pre>
+</section>
+
+<!-- ═══════════════════ 9. SHUTDOWN ═══════════════════ -->
+<section id="shutdown">
+  <h2><span class="num">9</span> Graceful Shutdown</h2>
+
+  <p>Beim Löschen eines Pods laufen zwei Vorgänge parallel. Der Kubelet beendet die Container, und die Control Plane markiert
+     den Pod in den EndpointSlices als nicht bereit. Bis kube-proxy, Ingress und Service Mesh das übernommen haben, kommen
+     noch neue Requests an.</p>
+
+  <ol class="steps">
+    <li>Der Pod steht auf <code>Terminating</code>, die Grace Period läuft. Der Default ist 30 Sekunden.</li>
+    <li>Der Kubelet führt den <code>preStop</code>-Hook aus. Eine kurze Pause hier gibt dem Routing Zeit.</li>
+    <li>PID 1 bekommt <code>SIGTERM</code>. Die Anwendung nimmt nichts Neues an und beendet laufende Requests.</li>
+    <li>Nach Ablauf der Grace Period schickt der Kubelet <code>SIGKILL</code>.</li>
+  </ol>
+
+  <p>Die Zeit für <code>preStop</code> zählt zur Grace Period. Das Chart in
+     <a href="https://github.com/wlanboy/Java-within-kubernetes" target="_blank" rel="noopener" style="color:#60a5fa">Java-within-kubernetes</a>
+     rechnet sie deshalb aus drei Werten zusammen:</p>
+<pre><code><span class="cm"># 10 s preStop + 30 s Spring + 5 s Puffer</span>
+<span class="key">terminationGracePeriodSeconds</span>: <span class="val">45</span>
+<span class="key">containers</span>:
+  - <span class="key">name</span>: <span class="str">app</span>
+    <span class="key">lifecycle</span>:
+      <span class="key">preStop</span>:
+        <span class="key">sleep</span>: { <span class="key">seconds</span>: <span class="val">10</span> }   <span class="cm"># seit 1.34 stabil, braucht keine Shell im Image</span></code></pre>
+
+  <div class="card risk">
+    <h3>SIGTERM kommt nicht an</h3>
+    <p>Startet das Image die Anwendung über <code>sh -c</code>, kann die Shell PID 1 sein und das Signal nicht weiterreichen.
+       Der Pod endet dann immer erst nach der vollen Grace Period mit Exit-Code 137. Abhilfe schafft <code>exec</code> im
+       Startskript oder die Array-Schreibweise von <code>ENTRYPOINT</code>.</p>
+  </div>
+</section>
+
+<!-- ═══════════════════ 10. PDB ═══════════════════ -->
+<section id="pdb">
+  <h2><span class="num">10</span> PodDisruptionBudget</h2>
+
+  <p>Ein PDB begrenzt, wie viele Pods einer Anwendung die Eviction-API gleichzeitig entfernen darf. Diese API nutzen
+     <code>kubectl drain</code> und Cluster-Autoscaler. Gegen Abstürze, Node-Ausfälle und Evictions durch den Kubelet schützt
+     das PDB nicht.</p>
+
+<pre><code><span class="key">apiVersion</span>: <span class="str">policy/v1</span>
+<span class="key">kind</span>: <span class="str">PodDisruptionBudget</span>
+<span class="key">metadata</span>:
+  <span class="key">name</span>: <span class="str">web</span>
+<span class="key">spec</span>:
+  <span class="key">maxUnavailable</span>: <span class="val">1</span>
+  <span class="key">unhealthyPodEvictionPolicy</span>: <span class="str">AlwaysAllow</span>
+  <span class="key">selector</span>:
+    <span class="key">matchLabels</span>: { <span class="key">app</span>: <span class="str">web</span> }</code></pre>
+
+  <div class="grid-2">
+    <div class="card risk">
+      <h3>Drain endet nie</h3>
+      <p><code>minAvailable: 1</code> bei einer einzigen Replik erlaubt null Unterbrechungen. <code>kubectl drain</code> wartet
+         dann ohne Ende. <code>maxUnavailable: 1</code> passt sich der Zahl der Repliken an und vermeidet den Fall.</p>
+    </div>
+    <div class="card disk">
+      <h3>Kaputte Pods blockieren</h3>
+      <p>Ohne <code>AlwaysAllow</code> können Pods, die nie bereit werden, den Drain aufhalten. Mit der Einstellung darf die
+         Eviction-API sie immer entfernen.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 11. SKALIERUNG ═══════════════════ -->
+<section id="skalierung">
+  <h2><span class="num">11</span> Autoscaling rechnet mit Requests</h2>
+
+  <p>Der HorizontalPodAutoscaler misst die Auslastung in Prozent des Requests, nicht des Limits. Ein zu kleiner Request
+     lässt ihn deshalb zu früh skalieren. Fehlt der Request, kann er für diese Metrik nichts berechnen.</p>
+<pre><code>Repliken = aufrunden(aktuelle Repliken × gemessener Wert / Zielwert)
+
+<span class="cm"># 4 Pods, Request 200m, Verbrauch 180m = 90 %, Ziel 60 %</span>
+aufrunden(4 × 90 / 60) = <span class="val">6</span></code></pre>
+  <p>Abweichungen bis 10 % ignoriert der HPA. Seit Kubernetes 1.37 ist diese Toleranz pro HPA stabil einstellbar. Beim
+     Verkleinern nimmt er den höchsten Bedarf der letzten fünf Minuten, damit kurze Pausen keine Pods kosten.</p>
+</section>
+
+<!-- ═══════════════════ 12. DIAGNOSE ═══════════════════ -->
+<section id="diagnose">
+  <h2><span class="num">12</span> Diagnose</h2>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Symptom</th><th>Wahrscheinliche Ursache</th><th>Prüfen</th></tr></thead>
+    <tbody>
+      <tr><td><code>Pending</code>, <code>Insufficient cpu</code></td><td>Die Requests passen auf keinen Node.</td><td><code>kubectl describe node</code>, Abschnitt „Allocated resources“</td></tr>
+      <tr><td><code>OOMKilled</code>, Exit-Code 137</td><td>Der Container hat sein Memory-Limit erreicht.</td><td><code>kubectl describe pod</code>, „Last State“</td></tr>
+      <tr><td>Exit-Code 137 ohne <code>OOMKilled</code></td><td>SIGKILL nach Grace Period oder Liveness-Probe</td><td><code>kubectl get events</code></td></tr>
+      <tr><td><code>Evicted</code></td><td>Dem Node fehlt Speicher oder Plattenplatz.</td><td><code>status.message</code> des Pods, Conditions des Nodes</td></tr>
+      <tr><td>hohe Latenz bei niedriger CPU-Last</td><td>Throttling</td><td><code>nr_throttled</code> in <code>cpu.stat</code></td></tr>
+      <tr><td>502 oder 503 beim Rollout</td><td>Der Pod endet, bevor das Routing ihn entfernt hat.</td><td><code>preStop</code>, Grace Period, Readiness-Probe</td></tr>
+      <tr><td><code>drain</code> hängt</td><td>PDB erlaubt keine Unterbrechung.</td><td><code>kubectl get pdb -A</code>, Spalte „ALLOWED DISRUPTIONS“</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+<pre><code><span class="cm"># Verbrauch gegen Requests halten (braucht metrics-server)</span>
+<span class="kw">kubectl</span> top pod -A --containers --sort-by=memory
+
+<span class="cm"># QoS-Klasse aller Pods</span>
+<span class="kw">kubectl</span> get pods -A -o custom-columns=<span class="str">NS:.metadata.namespace,POD:.metadata.name,QOS:.status.qosClass</span>
+
+<span class="cm"># Anteil gebremster Perioden pro Container (Prometheus)</span>
+rate(container_cpu_cfs_throttled_periods_total[<span class="val">5m</span>])
+  / rate(container_cpu_cfs_periods_total[<span class="val">5m</span>])</code></pre>
+
+  <p class="callout">Einen Überblick über fehlende Requests, Limits, Probes und PDBs pro Namespace gibt
+     <a href="https://github.com/wlanboy/kubestats" target="_blank" rel="noopener">kubestats</a> mit
+     <code>kubestats adoption</code>.</p>
+</section>
+
+<!-- ═══════════════════ 13. QUELLEN ═══════════════════ -->
+<section id="quellen">
+  <h2><span class="num">13</span> Quellen</h2>
+  <ul>
+    <li>Ressourcen: <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/" target="_blank" rel="noopener">Resource Management</a>,
+        <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/" target="_blank" rel="noopener">Pod QoS</a>,
+        <a href="https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/" target="_blank" rel="noopener">In-Place Resize</a>,
+        <a href="https://kubernetes.io/blog/2026/01/30/new-cgroup-v1-to-v2-cpu-conversion-formula/" target="_blank" rel="noopener">neue Formel für cpu.weight</a></li>
+    <li>Node: <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/" target="_blank" rel="noopener">Node-pressure Eviction</a>,
+        <a href="https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/" target="_blank" rel="noopener">Node Allocatable</a>,
+        <a href="https://github.com/k3s-io/k3s/blob/main/pkg/daemons/agent/agent.go" target="_blank" rel="noopener">Kubelet-Defaults in k3s</a></li>
+    <li>Scheduling: <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/" target="_blank" rel="noopener">kube-scheduler</a>,
+        <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/" target="_blank" rel="noopener">Priority und Preemption</a>,
+        <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/" target="_blank" rel="noopener">Topology Spread</a>,
+        <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/" target="_blank" rel="noopener">Taints und Tolerations</a></li>
+    <li>Lebenszyklus: <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/" target="_blank" rel="noopener">Pod Termination</a>,
+        <a href="https://kubernetes.io/docs/concepts/workloads/pods/probes/" target="_blank" rel="noopener">Probes</a>,
+        <a href="https://kubernetes.io/docs/tasks/run-application/configure-pdb/" target="_blank" rel="noopener">PodDisruptionBudget</a>,
+        <a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" target="_blank" rel="noopener">HorizontalPodAutoscaler</a></li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

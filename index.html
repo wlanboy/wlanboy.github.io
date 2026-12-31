@@ -24,7 +24,7 @@
 </header>
 
 <nav id="rubrics" role="tablist" aria-label="Rubriken">
-  <button class="rubric rubric-wissen" type="button" role="tab" id="tab-wissen" aria-controls="panel-wissen" aria-selected="false"><span class="feature-title">Wissen<span class="hit-count"></span></span><span class="feature-desc">Konzepte, Bad Cases und Erklärungen zu Istio, Kafka, Knative, Valkey, PostgreSQL, Linux und mehr.</span></button>
+  <button class="rubric rubric-wissen" type="button" role="tab" id="tab-wissen" aria-controls="panel-wissen" aria-selected="false"><span class="feature-title">Wissen<span class="hit-count"></span></span><span class="feature-desc">Konzepte, Bad Cases und Erklärungen zu Kubernetes, Istio, Kafka, Knative, Valkey, PostgreSQL, Linux und mehr.</span></button>
   <button class="rubric rubric-tools" type="button" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false"><span class="feature-title">Tools<span class="hit-count"></span></span><span class="feature-desc">Anleitungen und kleine Werkzeuge rund um Server, Netzwerk, Hardware und Kubernetes.</span></button>
   <button class="rubric rubric-repos" type="button" role="tab" id="tab-repos" aria-controls="panel-repos" aria-selected="false"><span class="feature-title">Repositories<span class="hit-count"></span></span><span class="feature-desc" id="repo-desc">READMEs, Module und Doku aus meinen GitHub-Repositories, neueste zuerst.</span></button>
 </nav>
@@ -39,6 +39,13 @@
       <a class="link-card" href="./fokus/index.html" data-search="focus classic themenkarte zu jvm-builds, argocd und gitops, a2a und mcp, observability und service mesh."><span class="feature-title">Focus Classic</span><span class="feature-desc">Themenkarte zu JVM-Builds, ArgoCD und GitOps, A2A und MCP, Observability und Service Mesh.</span></a>
     </div>
   </div>
+  <div class="link-group" data-group="kubernetes">
+    <h3>Kubernetes</h3>
+    <div class="link-cards">
+      <a class="link-card" href="./kubernetes-ressourcen/index.html" data-search="ressourcen &amp; scheduling requests, limits, throttling, eviction, probes und graceful shutdown. kubernetes qos pdb hpa oomkilled topology spread"><span class="feature-title">Ressourcen &amp; Scheduling</span><span class="feature-desc">Requests, Limits, Throttling, Eviction, Probes und Graceful Shutdown.</span></a>
+      <a class="link-card" href="./kubernetes-storage/index.html" data-search="kubernetes storage pv, pvc, storageclass, csi, access modes und hängende volumes. persistentvolume pending terminating released multi-attach local-path"><span class="feature-title">Kubernetes Storage</span><span class="feature-desc">PV, PVC, StorageClass, CSI, Access Modes und hängende Volumes.</span></a>
+    </div>
+  </div>
   <div class="link-group" data-group="netzwerk & traffic">
     <h3>Netzwerk &amp; Traffic</h3>
     <div class="link-cards">
@@ -46,6 +53,7 @@
       <a class="link-card" href="./tls/index.html" data-search="tls &amp; zertifikate chains, sni, mtls und ablauf von zertifikaten verständlich erklärt."><span class="feature-title">TLS &amp; Zertifikate</span><span class="feature-desc">Chains, SNI, mTLS und Ablauf von Zertifikaten verständlich erklärt.</span></a>
       <a class="link-card" href="./haproxy/index.html" data-search="haproxy konzepte load balancer und reverse proxy für tcp und http verstehen und einsetzen."><span class="feature-title">HAProxy Konzepte</span><span class="feature-desc">Load Balancer und Reverse Proxy für TCP und HTTP verstehen und einsetzen.</span></a>
       <a class="link-card" href="./mtu/index.html" data-search="die mtu-abweichung warum downloads in verschachtelten containern hängen, mit docker, podman, kind und k3s in allen kombinationen. mss pmtud dind flannel vxlan netavark pasta k3d"><span class="feature-title">Die MTU-Abweichung</span><span class="feature-desc">Warum Downloads in verschachtelten Containern hängen, mit Docker, Podman, kind und k3s.</span></a>
+      <a class="link-card" href="./dns/index.html" data-search="dns auflösung in linux und kubernetes, ndots, coredns, ttl und failover. resolv.conf systemd-resolved glibc musl nodelocal dnscache"><span class="feature-title">DNS</span><span class="feature-desc">Auflösung in Linux und Kubernetes, ndots, CoreDNS, TTL und Failover.</span></a>
     </div>
   </div>
   <div class="link-group" data-group="events & messaging">

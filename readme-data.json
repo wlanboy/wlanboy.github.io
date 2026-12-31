@@ -18,7 +18,7 @@
     "name": "ansible_uml",
     "description": "UML generator for ansible playbooks and inventories",
     "url": "https://github.com/wlanboy/ansible_uml",
-    "pushed_at": "2026-12-27T20:42:01Z",
+    "pushed_at": "2026-12-31T08:21:28Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -498,7 +498,7 @@
     "name": "bcrypt",
     "description": "bcrypt command line tool",
     "url": "https://github.com/wlanboy/bcrypt",
-    "pushed_at": "2026-11-28T08:15:31Z",
+    "pushed_at": "2026-12-30T17:32:17Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -513,7 +513,7 @@
     "name": "blackbox",
     "description": "configs for blackbox exporter, prometheus and grafana",
     "url": "https://github.com/wlanboy/blackbox",
-    "pushed_at": "2026-12-27T20:42:05Z",
+    "pushed_at": "2026-12-31T08:21:31Z",
     "default_branch": "master",
     "readmes": [
       {
@@ -852,7 +852,7 @@
     "name": "dotnet-container",
     "description": "Best practices dotnet core container",
     "url": "https://github.com/wlanboy/dotnet-container",
-    "pushed_at": "2026-12-26T11:07:11Z",
+    "pushed_at": "2026-12-31T08:37:13Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -945,7 +945,7 @@
     "name": "eurekaclient",
     "description": "Python based fake eureka client to register services in legacy eureka server instance",
     "url": "https://github.com/wlanboy/eurekaclient",
-    "pushed_at": "2026-12-26T11:25:17Z",
+    "pushed_at": "2026-12-31T08:31:57Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1095,7 +1095,7 @@
     "name": "haproxy-crds",
     "description": "HAProxy to CRDs",
     "url": "https://github.com/wlanboy/haproxy-crds",
-    "pushed_at": "2026-12-27T07:55:44Z",
+    "pushed_at": "2026-12-30T12:19:50Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1707,7 +1707,7 @@
     "name": "kubectl_analytics",
     "description": "A command-line tool for gathering and visualizing statistics about Kubernetes cluster resources",
     "url": "https://github.com/wlanboy/kubectl_analytics",
-    "pushed_at": "2026-12-27T07:55:49Z",
+    "pushed_at": "2026-12-31T08:32:02Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1740,7 +1740,7 @@
     "name": "kubeevent",
     "description": "Python based k8s event listener. Stores events in sqlite db.",
     "url": "https://github.com/wlanboy/kubeevent",
-    "pushed_at": "2026-12-27T20:42:20Z",
+    "pushed_at": "2026-12-31T19:34:08Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1767,7 +1767,7 @@
     "name": "kubernetes-crds",
     "description": "Python based kubernetes crd statistics",
     "url": "https://github.com/wlanboy/kubernetes-crds",
-    "pushed_at": "2026-12-27T07:55:52Z",
+    "pushed_at": "2026-12-30T12:19:57Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1782,7 +1782,7 @@
     "name": "kubernetes-volumes",
     "description": "Python based check for volume issues",
     "url": "https://github.com/wlanboy/kubernetes-volumes",
-    "pushed_at": "2026-12-27T07:55:53Z",
+    "pushed_at": "2026-12-30T12:19:59Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1797,7 +1797,7 @@
     "name": "kubestats",
     "description": "Python based kubectl crd statistic tool",
     "url": "https://github.com/wlanboy/kubestats",
-    "pushed_at": "2026-12-27T07:55:55Z",
+    "pushed_at": "2026-12-31T08:32:06Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -1944,7 +1944,7 @@
     "name": "mailserver_mock",
     "description": "python based mail server mock",
     "url": "https://github.com/wlanboy/mailserver_mock",
-    "pushed_at": "2026-12-26T11:07:12Z",
+    "pushed_at": "2026-12-31T09:19:42Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2004,7 +2004,7 @@
     "name": "me",
     "description": "GitHub Page über mich und meine Arbeit. Schwerpunkt ist DevSecOps mit Python, Go, Spring Boot, Ansible, libvirt, Podman, kind, k3s, k8s, Istio, Helm, ArgoCD, Tekton und Prometheus auf x86-64, arm64 und armhf.",
     "url": "https://github.com/wlanboy/me",
-    "pushed_at": "2026-12-28T21:47:30Z",
+    "pushed_at": "2026-12-31T19:13:24Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2019,7 +2019,7 @@
     "name": "minioaccess",
     "description": "Minimal minio admin webpage to replace removed features of open source web frontend",
     "url": "https://github.com/wlanboy/minioaccess",
-    "pushed_at": "2026-12-27T20:42:12Z",
+    "pushed_at": "2026-12-31T08:32:12Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2034,7 +2034,7 @@
     "name": "mirrorapi",
     "description": "python based microservice to forward the requst as response. ",
     "url": "https://github.com/wlanboy/mirrorapi",
-    "pushed_at": "2026-12-27T16:55:11Z",
+    "pushed_at": "2026-12-31T12:04:36Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2250,7 +2250,7 @@
     "name": "Nodejs-within-kubernetes-",
     "description": "Optimiertes Deployment in Kubernetes",
     "url": "https://github.com/wlanboy/Nodejs-within-kubernetes-",
-    "pushed_at": "2026-12-26T11:06:48Z",
+    "pushed_at": "2026-12-30T17:42:31Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2355,7 +2355,7 @@
     "name": "prometheus_helper",
     "description": "Python based Prometheus health helper",
     "url": "https://github.com/wlanboy/prometheus_helper",
-    "pushed_at": "2026-12-27T07:56:05Z",
+    "pushed_at": "2026-12-30T12:20:07Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2457,7 +2457,7 @@
     "name": "randomfail",
     "description": "Ein absichtlich instabiler FastAPI-Service zur Simulation realer Ausfallszenarien in Kubernetes-Clustern.",
     "url": "https://github.com/wlanboy/randomfail",
-    "pushed_at": "2026-12-27T20:42:16Z",
+    "pushed_at": "2026-12-31T08:32:17Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -2781,7 +2781,7 @@
     "name": "socketfinder",
     "description": "Ansible-basierte Erkennung offener TCP-Sockets mit TLS-Scan",
     "url": "https://github.com/wlanboy/socketfinder",
-    "pushed_at": "2026-12-26T11:27:51Z",
+    "pushed_at": "2026-12-31T12:02:25Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3093,12 +3093,12 @@
     "name": "vram-model-calculator",
     "description": "Python based calculator for total vram usage of you gguf models",
     "url": "https://github.com/wlanboy/vram-model-calculator",
-    "pushed_at": "2026-12-27T16:25:42Z",
+    "pushed_at": "2026-12-31T11:13:18Z",
     "default_branch": "main",
     "readmes": [
       {
         "path": "gguf-format.md",
-        "title": "GGUF-Format – Technische Übersicht",
+        "title": "GGUF-Format: technische Übersicht",
         "description": "GGUF (GGML Universal Format) ist das binäre Dateiformat für KI-Modelle, das von llama.cpp verwendet wird. Es löste das ältere GGML- und GGJT-Format ab und wurde so konzipiert, dass Metadaten, Tokenizer und Tensor-Gewichte in einer einzigen Datei gespeichert werden können.",
         "type": "text"
       },
@@ -3111,7 +3111,7 @@
       {
         "path": "modell-familien/deepseekv3.md",
         "title": "DeepSeek V3 & V4 (inkl. R1)",
-        "description": "DeepSeek AI · MoE (V3: 8/256 · V4: 6/256–384) & Dense Distilled · 128k–1M Kontext · 129k Vokabular · MIT-Lizenz · Stand Dezember 2026",
+        "description": "DeepSeek AI · MoE (V3: 8/256 · V4: 6/256–384) & Dense Distilled · 128k–1M Kontext · 129k Vokabular · meist MIT-Lizenz · Stand Dezember 2026",
         "type": "text"
       },
       {
@@ -3124,6 +3124,12 @@
         "path": "modell-familien/glm.md",
         "title": "GLM (Z.ai)",
         "description": "Z.ai (zai-org) · MoE, Sparse Attention, Agentic Coding · GLM-4.7-Flash bis GLM-5.4 (2026) · Stand Dezember 2026",
+        "type": "text"
+      },
+      {
+        "path": "modell-familien/granite.md",
+        "title": "Granite 4.2 (IBM)",
+        "description": "IBM · Apache 2.0 · Dense-Reasoning-Modelle mit 3B, 8B und 30B · 128k Kontext · Thinking und Tool Calling · Stand Dezember 2026",
         "type": "text"
       },
       {
@@ -3171,7 +3177,7 @@
       {
         "path": "modell-familien/nemotron.md",
         "title": "NVIDIA Nemotron",
-        "description": "NVIDIA · NVIDIA Nemotron Open Model License (Nano, Super) bzw. OpenMDW-1.1 (Ultra, Lightning, Cascade, Bolt, Dory, Decision) · Hybrid Mamba-2 + Transformer, ab Nemotron 3 mit MoE · bis 1 Mio. Token Kontext · Reasoning schaltbar · Stand 26. Dezember 2026",
+        "description": "NVIDIA · NVIDIA Nemotron Open Model License (Nano, Super, Elastic), NVIDIA Open Model Agreement (Omni) bzw. OpenMDW-1.1 (Ultra, Super VL, Lightning, Cascade, Bolt, Puzzle, Transcribe, Dory, Decision) · Hybrid Mamba-2 + Transformer, ab Nemotron 3 mit MoE · bis 1 Mio. Token Kontext · Reasoning…",
         "type": "text"
       },
       {
@@ -3213,7 +3219,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2026-12-27T17:52:49Z",
+    "pushed_at": "2026-12-31T08:16:05Z",
     "default_branch": "main",
     "readmes": [
       {

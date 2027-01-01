@@ -519,6 +519,8 @@ pre#modalText {
   text-transform: uppercase;
   color: var(--text-muted);
 }
+.link-group h3 a { color: inherit; text-decoration: none; }
+.link-group h3 a:hover { color: var(--text); }
 .link-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));

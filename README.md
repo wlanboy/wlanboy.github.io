@@ -6,6 +6,14 @@ Private homepage hosted by GitHub Pages — a portfolio explorer that automatica
 
 - https://wlanboy.github.io
 
+## Structure
+
+Pages are grouped by topic: `ki/`, `kubernetes/`, `netzwerk/`, `messaging/`, `daten/`, `linux/`, `astronomie/`,
+`hardware/` and `freizeit/`. Each folder has an `index.html` that lists its pages. A new page goes into one of these
+folders and gets a card on the start page and on the folder's overview.
+
+The HTML files left at the old addresses only redirect to the new location.
+
 ## Generator flow
 
 This is a static site with automated data generation — no Jekyll or Hugo involved.

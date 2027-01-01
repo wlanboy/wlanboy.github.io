@@ -227,14 +227,14 @@ In der Spec beschreibt das neue Schema `Fehler` das XML-Dokument. Die Antwort `N
 
 1. Die Swagger-2.0-Fassung für den Redoc-1-Tab neu erzeugen:
    ```
-   uv run --with pyyaml xrepo/swagger2.py
+   swagger2.py --repo <Pfad zu diesem Repo>
    ```
    Swagger 2.0 kennt kein `oneOf`. Der Konverter schreibt die Varianten nach `x-oneOf`, Redoc 1 zeigt die
    Antwort von `GET /xrepository/{kennung}` deshalb nur als Objekt mit dem Hinweis „Eines von: ...“.
 2. Beide Dateien validieren:
    ```
-   uvx --from openapi-spec-validator openapi-spec-validator xrepo/openapi.yml
-   uvx --from openapi-spec-validator openapi-spec-validator xrepo/openapi-swagger2.json
+   openapi-spec-validator xrepo/openapi.yml
+   openapi-spec-validator xrepo/openapi-swagger2.json
    ```
 3. `info.version` in der `openapi.yml` hochsetzen.
 
@@ -246,8 +246,8 @@ Fonts, Redoc 2 und 3 das Redocly-Logo und Redoc 3 zusätzlich die Telemetrie. Da
 Content-Security-Policy in jeder `redoc-v*.html`.
 
 ```
-./vendorupdate.sh --check    # zeigt, welche Versionen neuer sind
-./vendorupdate.sh            # lädt sie, prüft den sha512-Hash aus der npm-Registry und committet
+vendorupdate.sh --check      # zeigt, welche Versionen neuer sind
+vendorupdate.sh              # lädt sie, prüft den sha512-Hash aus der npm-Registry und committet
 ```
 
 Das Skript bleibt in der jeweiligen Major-Version und zieht die Versionsanzeige in den Tabs von

@@ -1,4 +1,4 @@
-// Erzeugt von exoplaneten/systeme_holen.py (Repo wlanboy.github.io.intern) aus dem NASA Exoplanet Archive (Tabelle pscomppars), abgefragt am 29.12.2026.
+// Erzeugt von exoplaneten/systeme_holen.py aus dem NASA Exoplanet Archive (Tabelle pscomppars), abgefragt am 29.12.2026.
 // https://exoplanetarchive.ipac.caltech.edu/ · Nicht von Hand bearbeiten.
 // Einheiten: periode Tage, a AE, omega und neigung Grad, transit/periastron JD, radius/masse Erde bzw. Sonne,
 // teq Kelvin, einstrahlung Erde = 1, logL log10(L/L☉), alter Mrd. Jahre, entfernung Parsec.

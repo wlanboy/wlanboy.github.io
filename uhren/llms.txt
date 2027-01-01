@@ -21,7 +21,7 @@ Oberfläche (`script.js`, Größenzeichnung in `sizes.js`):
 
 Lokal testen:
 
-- `uv run --no-project python -m http.server <port>` im Repo-Wurzelverzeichnis. Ein Öffnen per `file://` geht nicht, weil `fetch` die JSON-Dateien laden muss.
+- `python3 -m http.server <port>` im Repo-Wurzelverzeichnis. Ein Öffnen per `file://` geht nicht, weil `fetch` die JSON-Dateien laden muss.
 
 ## Docs
 

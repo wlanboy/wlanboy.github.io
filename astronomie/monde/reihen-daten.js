@@ -2,7 +2,7 @@
 // Gültig von 1900 bis 2100. a in km, L in Grad, n in Grad je Tag, d = Tage seit J2000 (TDB), t = d / 36525.
 // Je Term: [f (1/Tag), c0, c1, c2, s0, s1, s2] für (c0+c1·t+c2·t²)·cos(2πfd) + (s0+s1·t+s2·t²)·sin(2πfd).
 // Monde: Äquatorebene des Planeten (ACHSEN). Jupiter und Saturn: heliozentrisch, Ekliptik J2000.
-// Erzeugt mit monde/reihen_holen.py aus dem Repo wlanboy.github.io.intern.
+// Erzeugt mit monde/reihen_holen.py.
 
 // x-, y- und z-Achse (Nordpol) der Äquatorsysteme in Ekliptikkoordinaten J2000
 export const ACHSEN = {

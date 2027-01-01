@@ -3,7 +3,7 @@
 // Hauptgürtel alle 10 Jahre, erdnahe Asteroiden alle 2 Jahre, jeweils 1600 bis 2500.
 // Bennu jährlich, Horizons hat ihn nur von 1900 bis 2135.
 // Apophis zusätzlich 12 Tage vor und nach der größten Erdannäherung am 13.4.2029 um 21:46 UTC.
-// Erzeugt mit sonnensystem/asteroiden_holen.py aus dem Repo wlanboy.github.io.intern.
+// Erzeugt mit sonnensystem/asteroiden_holen.py.
 export const ASTEROIDEN_EPOCHEN = {
   ceres: [
     [2305447.5,2.76653615,0.0787093,10.66838,86.50122,58.09197,58.74656,0.214190177],

@@ -61,5 +61,5 @@ Die Seite lädt die JSON-Dateien per `fetch`, deshalb braucht sie einen Webserve
 zeigt sie nur eine Fehlermeldung.
 
 ```bash
-uv run --no-project python -m http.server 18080
+python3 -m http.server 18080
 ```

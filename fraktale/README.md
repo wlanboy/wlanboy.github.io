@@ -1,6 +1,6 @@
 # Fraktale
 
-Kleine Browser-Experimente in HTML, CSS und JavaScript. Es gibt keinen Build-Schritt und keine eigenen Abhängigkeiten. Nur der Markdown Converter nutzt zwei Bibliotheken, die lokal in `vendor/` liegen und mit `../vendorupdate.sh` aktualisiert werden.
+Kleine Browser-Experimente in HTML, CSS und JavaScript. Es gibt keinen Build-Schritt und keine eigenen Abhängigkeiten. Nur der Markdown Converter nutzt zwei Bibliotheken, die lokal in `vendor/` liegen und mit `vendorupdate.sh` aktualisiert werden.
 
 ## Seiten
 
@@ -32,7 +32,7 @@ Jede Seite hat eine eigene Beschreibung im Ordner [docs/](docs/).
 Die Seiten laufen direkt aus dem Dateisystem. Mit einem Server, zum Beispiel auf einem freien Port:
 
 ```bash
-uv run --no-project python -I -m http.server 8765
+python3 -m http.server 8765
 ```
 
 Danach `http://localhost:8765/` öffnen.

@@ -232,10 +232,11 @@ const noResults = document.getElementById("no-results");
 
 // Vom Nutzer gewählte Rubrik; bei einer Suche ohne Treffer darin springt die Anzeige auf die erste Rubrik mit Treffern
 // Auswahl in sessionStorage, damit sie ein Neuladen der Seite übersteht
+// Direktlinks: #wissen, #tools und #repos wählen die Rubrik und gehen der gespeicherten Auswahl vor
 const RUBRIC_KEY = "rubric";
-let chosen = rubrics.some(r => r.key === sessionStorage.getItem(RUBRIC_KEY))
-    ? sessionStorage.getItem(RUBRIC_KEY)
-    : null;
+const isRubric = key => rubrics.some(r => r.key === key);
+const hashRubric = () => location.hash.slice(1).toLowerCase();
+let chosen = [hashRubric(), sessionStorage.getItem(RUBRIC_KEY)].find(isRubric) ?? null;
 let hitCounts = { wissen: 0, tools: 0, repos: 0 };
 
 function showRubric() {
@@ -258,8 +259,14 @@ function setChosen(key) {
     chosen = key;
     if (key) sessionStorage.setItem(RUBRIC_KEY, key);
     else sessionStorage.removeItem(RUBRIC_KEY);
+    // Adresse mitführen, ohne für jeden Klick einen Eintrag im Verlauf anzulegen
+    history.replaceState(null, "", key ? `#${key}` : location.pathname + location.search);
     showRubric();
 }
+
+window.addEventListener("hashchange", () => {
+    if (isRubric(hashRubric())) setChosen(hashRubric());
+});
 
 rubrics.forEach(r => r.tab.addEventListener("click", () => {
     setChosen(r.tab.classList.contains("active") ? null : r.key);
@@ -315,5 +322,5 @@ function resetGrid() {
 }
 
 // -------------------------------
-showRubric();
+setChosen(chosen);
 loadData();

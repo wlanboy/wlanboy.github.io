@@ -3003,7 +3003,7 @@
     "name": "wlanboy.github.io",
     "description": "website",
     "url": "https://github.com/wlanboy/wlanboy.github.io",
-    "pushed_at": "2027-01-01T19:29:13Z",
+    "pushed_at": "2027-01-01T20:23:02Z",
     "default_branch": "main",
     "readmes": [
       {
@@ -3075,7 +3075,7 @@
       {
         "path": "fraktale/README.md",
         "title": "Fraktale",
-        "description": "Kleine Browser-Experimente in HTML, CSS und JavaScript. Es gibt keinen Build-Schritt und keine eigenen Abhängigkeiten. Nur der Markdown Converter nutzt zwei Bibliotheken, die lokal in vendor/ liegen und mit ../vendorupdate.sh aktualisiert werden.",
+        "description": "Kleine Browser-Experimente in HTML, CSS und JavaScript. Es gibt keinen Build-Schritt und keine eigenen Abhängigkeiten. Nur der Markdown Converter nutzt zwei Bibliotheken, die lokal in vendor/ liegen und mit vendorupdate.sh aktualisiert werden.",
         "type": "module"
       },
       {

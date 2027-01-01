@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schwarzes Loch</title>
+  <meta name="description" content="Lichtablenkung und Akkretionsscheibe eines Schwarzen Lochs, für jeden Bildpunkt berechnet. Masse, Abstand und Blickwinkel sind einstellbar.">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="stylesheet" href="schwarzes-loch.css">
+</head>
+<body>
+
+<canvas id="szene" role="img" aria-label="Schwarzes Loch mit leuchtender Akkretionsscheibe vor einem verzerrten Sternenhimmel"></canvas>
+
+<div id="kopf" class="glas">
+  <a href="../index.html" class="knopf klein">← Astronomie</a>
+  <div>
+    <h1>Schwarzes Loch</h1>
+    <p>Jeder Lichtstrahl einzeln durch die gekrümmte Raumzeit verfolgt</p>
+  </div>
+</div>
+
+<aside id="info" class="glas" hidden>
+  <button id="info-zu" class="knopf klein" type="button" aria-label="Schließen">✕</button>
+  <h2 id="info-titel"></h2>
+  <p id="info-art"></p>
+  <p id="info-text"></p>
+  <dl id="info-werte"></dl>
+  <details>
+    <summary>Was ist zu sehen?</summary>
+    <p><strong>Schatten:</strong> Licht aus dieser Richtung kann uns nicht erreichen. Der Schatten wirkt etwa 2,6-mal so breit wie der Ereignishorizont.</p>
+    <p><strong>Bogen über und unter dem Schatten:</strong> die Rückseite der Scheibe. Ihr Licht wird um das Schwarze Loch herum zu uns gelenkt. Ohne Lichtablenkung verschwindet der Bogen.</p>
+    <p><strong>Dünner Ring am Schattenrand:</strong> Licht, das das Schwarze Loch mindestens halb umrundet hat.</p>
+    <p><strong>Eine Seite heller:</strong> Dort kommt das Gas auf uns zu, am Innenrand mit halber Lichtgeschwindigkeit.</p>
+    <p><strong>Was das Modell weglässt:</strong> Die Rotation des Schwarzen Lochs, die Dicke der Scheibe und die Laufzeit des Lichts fehlen. Die Helligkeit ist gestaucht, damit auch der Außenrand sichtbar bleibt. Die Temperatur gilt für eine Scheibe mit 10 % der Eddington-Leuchtkraft.</p>
+  </details>
+</aside>
+
+<div id="steuerung" class="glas">
+  <div id="objekte" class="zeile" role="group" aria-label="Schwarzes Loch wählen"></div>
+  <div class="zeile regler">
+    <label>Masse <input id="masse" type="range" step="any"><output id="masse-wert" for="masse"></output></label>
+    <label>Abstand <input id="abstand" type="range" step="any"><output id="abstand-wert" for="abstand"></output></label>
+    <label>Neigung <input id="neigung" type="range" step="any"><output id="neigung-wert" for="neigung"></output></label>
+  </div>
+  <div class="zeile">
+    <button id="btn-ablenkung" class="knopf klein" type="button" title="Aus: Licht läuft geradeaus, wie ohne Schwerkraft">Lichtablenkung</button>
+    <button id="btn-doppler" class="knopf klein" type="button" title="Aus: beide Seiten der Scheibe gleich hell">Doppler-Effekt</button>
+    <button id="btn-scheibe" class="knopf klein" type="button" title="Aus: nur der verzerrte Sternenhimmel">Scheibe</button>
+    <button id="btn-echt" class="knopf klein" type="button" title="Farbe nach der berechneten Temperatur statt in warmen Tönen">Echte Farbe</button>
+    <span class="trenner"></span>
+    <button id="btn-zeit" class="knopf klein" type="button" title="Umlauf des Gases anhalten oder fortsetzen">Umlauf</button>
+    <button id="btn-kreisen" class="knopf klein" type="button" title="Kamera langsam um das Schwarze Loch kreisen lassen">Kreisen</button>
+    <button id="btn-start" class="knopf klein" type="button" title="Masse, Abstand und Blickwinkel zurücksetzen">Zurücksetzen</button>
+    <button id="btn-info" class="knopf klein" type="button">Werte</button>
+    <span class="trenner"></span>
+    <div class="menge" role="group" aria-label="Auflösung">
+      <button id="btn-weniger" class="knopf klein" type="button" aria-label="Weniger Schärfe" title="Gröber, läuft flüssiger">−</button>
+      <span id="schaerfe" aria-live="polite"></span>
+      <button id="btn-mehr" class="knopf klein" type="button" aria-label="Mehr Schärfe" title="Feiner, braucht eine stärkere Grafik">+</button>
+    </div>
+  </div>
+</div>
+
+<p id="hilfe">Ziehen: drehen · Rad: Abstand</p>
+<p id="quelle">Schwarzschild-Metrik · Scheibe nach Shakura &amp; Sunyaev 1973</p>
+
+<p id="fehler" class="meldung" hidden>Für diese Seite wird WebGL 2 benötigt. Der Browser stellt es nicht bereit.</p>
+<noscript><p class="meldung">Für diese Seite wird JavaScript benötigt.</p></noscript>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leben der Sterne</title>
+  <meta name="description" content="Hertzsprung-Russell-Diagramm mit echten Sternen. Ein Masse-Regler zeigt den Lebensweg eines Sterns bis zum Weißen Zwerg, Neutronenstern oder Schwarzen Loch.">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="stylesheet" href="sternleben.css">
+</head>
+<body>
+
+<header id="kopf">
+  <a href="../index.html" class="knopf klein">← Astronomie</a>
+  <div>
+    <h1>Leben der Sterne</h1>
+    <p>Hertzsprung-Russell-Diagramm mit <span id="anzahl">echten</span> Sternen</p>
+  </div>
+  <div class="zeile rechts">
+    <form id="suche" role="search">
+      <input id="suche-eingabe" type="search" list="suche-liste" placeholder="Stern suchen" aria-label="Stern suchen" autocomplete="off">
+      <datalist id="suche-liste"></datalist>
+      <button class="knopf klein" type="submit">Los</button>
+    </form>
+    <button id="btn-sterne" class="knopf klein aktiv" type="button" aria-pressed="true">Sterne</button>
+    <button id="btn-namen" class="knopf klein aktiv" type="button" aria-pressed="true">Namen</button>
+    <button id="btn-radien" class="knopf klein aktiv" type="button" aria-pressed="true" title="Auf jeder Linie sind alle Sterne gleich groß">Radien</button>
+  </div>
+</header>
+
+<main>
+  <div id="diagramm">
+    <canvas id="grund" role="img" aria-label="Hertzsprung-Russell-Diagramm: Temperatur nach links, Leuchtkraft nach oben"></canvas>
+    <canvas id="weg" aria-hidden="true"></canvas>
+    <div id="tipp" class="glas" hidden></div>
+  </div>
+
+  <aside id="info">
+    <section>
+      <h2 id="phase-titel"></h2>
+      <p id="phase-text"></p>
+      <canvas id="vergleich" aria-hidden="true"></canvas>
+      <p id="vergleich-text" class="klein-text"></p>
+      <dl id="werte"></dl>
+    </section>
+    <section id="stern" hidden>
+      <button id="stern-zu" class="knopf klein" type="button" aria-label="Auswahl aufheben">✕</button>
+      <h2 id="stern-titel"></h2>
+      <p id="stern-art"></p>
+      <dl id="stern-werte"></dl>
+      <button id="stern-masse" class="knopf klein" type="button"></button>
+    </section>
+    <details>
+      <summary>So liest man das Diagramm</summary>
+      <p>Jeder Punkt ist ein echter Stern. Links stehen die heißen, blauen Sterne, rechts die kühlen, roten. Oben stehen die leuchtkräftigen, unten die schwachen. Beide Achsen sind logarithmisch.</p>
+      <p>Die meisten Sterne liegen auf der Hauptreihe, dem Band von links oben nach rechts unten. Dort verschmelzen sie Wasserstoff zu Helium und verbringen so den größten Teil ihres Lebens. Wer kühl ist und trotzdem hell leuchtet, muss groß sein. Das sind die Riesen rechts oben. Weiße Zwerge sind heiß, aber nur etwa so groß wie die Erde und stehen deshalb links unten.</p>
+      <p>Der Lebensweg ist keine Bewegung am Himmel. Er zeigt, wie sich Temperatur und Leuchtkraft eines einzelnen Sterns mit der Zeit ändern.</p>
+    </details>
+    <details>
+      <summary>Woher die Daten kommen</summary>
+      <p>Die Lebenswege sind MIST-Modelle, gerechnet für Sterne mit der Zusammensetzung der Sonne. Der Regler springt zwischen den gerechneten Massen, dazwischen wird nichts geschätzt. Für die heutige Sonne weicht das Modell um wenige Prozent von den echten Werten ab. Gestrichelt ist, was MIST nicht enthält: das Abkühlen der Weißen Zwerge (vereinfacht nach Mestel) sowie bei 8 und unter 0,6 Sonnenmassen der Übergang dorthin.</p>
+      <p>Temperatur und Leuchtkraft der Sterne sind aus Farbe, Spektrum und Helligkeit im HYG-Katalog berechnet, für bekannte Sterne sind es gerundete Literaturwerte. Staub im All ist nicht berücksichtigt, und kühle Sterne sammeln sich in Spalten, weil ihr Spektraltyp nur in Stufen angegeben ist.</p>
+      <p>Ob ein massereicher Stern als Neutronenstern oder Schwarzes Loch endet, hängt nicht nur von der Masse ab. Die Grenze bei gut 20 Sonnenmassen ist ein Richtwert, ebenso die 8 Sonnenmassen für die erste Supernova.</p>
+    </details>
+  </aside>
+</main>
+
+<div id="steuerung">
+  <button id="btn-play" class="knopf gross" type="button" aria-label="Leben abspielen" title="Leben abspielen (Leertaste)">▶</button>
+  <div id="regler">
+    <div class="regler-zeile">
+      <label for="masse">Masse</label>
+      <div class="spur">
+        <input type="range" id="masse" min="0" step="1">
+        <div id="enden" aria-hidden="true"></div>
+      </div>
+      <output id="masse-wert" for="masse"></output>
+    </div>
+    <div class="regler-zeile">
+      <label for="zeit">Leben</label>
+      <div class="spur">
+        <input type="range" id="zeit" min="0" max="1000" step="1">
+        <div id="phasen"></div>
+      </div>
+      <output id="zeit-wert" for="zeit"></output>
+    </div>
+  </div>
+</div>
+
+<footer>Sterne: <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG-Datenbank</a> (CC BY-SA 4.0, daraus abgeleitete Werte ebenso) · Lebenswege: <a href="https://mist.science/" target="_blank" rel="noopener">MIST</a> (Dotter 2016, Choi et al. 2016)</footer>
+
+<noscript><p class="noscript">Für das Diagramm wird JavaScript benötigt.</p></noscript>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

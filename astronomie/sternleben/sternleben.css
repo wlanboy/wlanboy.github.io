@@ -1,0 +1,118 @@
+:root {
+  --bg: #05050a;
+  --text: #f1f5f9;
+  --text-muted: #8892a4;
+  --flaeche: #0e0e16;
+  --rand: rgba(255, 255, 255, 0.09);
+  --rand-hover: rgba(255, 255, 255, 0.22);
+  --akzent: #f59e0b;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  height: 100dvh;
+  display: flex; flex-direction: column; gap: 0.6rem;
+  padding: 0.8rem 1rem 0.4rem;
+}
+
+#kopf { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
+#kopf h1 { font-size: 1.05rem; font-weight: 650; letter-spacing: 0.02em; }
+#kopf p { font-size: 0.75rem; color: var(--text-muted); }
+.zeile, #suche { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.zeile.rechts { margin-left: auto; }
+#suche { flex-wrap: nowrap; }
+#suche input {
+  width: 11rem; min-width: 0; height: 2.1rem; padding: 0 0.5rem;
+  font: inherit; font-size: 0.85rem; color: var(--text); color-scheme: dark;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--rand); border-radius: 8px;
+}
+
+.knopf {
+  font: inherit; color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--rand); border-radius: 8px;
+  height: 2.5rem; padding: 0 0.7rem;
+  cursor: pointer; text-decoration: none; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.knopf:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--rand-hover); }
+.knopf.aktiv { border-color: var(--akzent); color: #fde7b0; background: rgba(245, 158, 11, 0.14); }
+.knopf.gross { width: 3rem; height: 3rem; padding: 0; font-size: 1.15rem; border-radius: 50%; flex: none; }
+.knopf.klein { height: 2.1rem; font-size: 0.82rem; }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+
+/* ─── Diagramm und Infospalte ─── */
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 320px; gap: 1rem; }
+#diagramm { position: relative; min-width: 0; min-height: 0; }
+#diagramm canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#weg { pointer-events: none; }
+#tipp {
+  position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
+  padding: 0.35rem 0.6rem; font-size: 0.78rem; line-height: 1.4; white-space: nowrap;
+  background: rgba(17, 17, 25, 0.94); border: 1px solid var(--rand-hover); border-radius: 8px;
+}
+#tipp small { color: var(--text-muted); display: block; }
+
+#info { overflow-y: auto; display: flex; flex-direction: column; gap: 0.7rem; }
+#info > * { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 12px; padding: 0.85rem 1rem; position: relative; flex: none; }
+#info h2 { font-size: 1.1rem; margin-bottom: 0.4rem; }
+#info p { font-size: 0.84rem; line-height: 1.5; color: #cbd2dc; }
+#info #phase-text { min-height: 7.5em; margin-bottom: 0.7rem; }
+#info details p { margin-top: 0.6rem; }
+#info summary { font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+#info .klein-text { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.7rem; }
+#vergleich { width: 100%; height: 110px; display: block; margin: 0.5rem 0 0.2rem; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.8rem; font-size: 0.8rem; }
+dt { color: var(--text-muted); }
+dd { text-align: right; font-variant-numeric: tabular-nums; }
+#stern-zu { position: absolute; top: 0.6rem; right: 0.6rem; }
+#stern h2 { padding-right: 2.5rem; }
+#stern-art { margin-bottom: 0.6rem; }
+#stern-masse { margin-top: 0.8rem; white-space: normal; }
+
+/* ─── Regler ─── */
+#steuerung {
+  display: flex; align-items: center; gap: 1rem;
+  background: var(--flaeche); border: 1px solid var(--rand); border-radius: 12px;
+  padding: 0.6rem 1rem;
+}
+#regler { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.regler-zeile { display: grid; grid-template-columns: 3.2rem 1fr 9.5rem; gap: 0.8rem; align-items: start; }
+.regler-zeile label { font-size: 0.82rem; color: var(--text-muted); }
+.regler-zeile output { font-size: 0.86rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.spur { min-width: 0; }
+.spur input { width: 100%; display: block; height: 1.2rem; accent-color: var(--akzent); cursor: pointer; }
+/* 8 px: halbe Breite des Reglerknopfs, damit die Abschnitte zu seiner Mitte passen */
+#enden, #phasen { display: flex; gap: 2px; margin: 0.15rem 8px 0; }
+.abschnitt {
+  font: inherit; font-size: 0.7rem; line-height: 1.5; color: var(--text-muted); text-align: center;
+  background: none; border: none; border-top: 3px solid rgba(255, 255, 255, 0.16);
+  min-width: 0; flex-basis: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+button.abschnitt { cursor: pointer; }
+button.abschnitt:hover { color: var(--text); }
+.abschnitt.aktiv { color: var(--text); border-top-color: var(--akzent); }
+
+footer { font-size: 0.66rem; color: var(--text-muted); text-align: right; }
+footer a { color: inherit; }
+.noscript { position: fixed; top: 45%; width: 100%; text-align: center; }
+
+@media (max-width: 900px) {
+  body { height: auto; min-height: 100dvh; padding: 0.6rem; }
+  .zeile.rechts { margin-left: 0; }
+  main { display: contents; }
+  #diagramm { height: 56vh; flex: none; }
+  #steuerung { order: 1; position: sticky; bottom: 0.4rem; z-index: 3; padding: 0.6rem; gap: 0.6rem; }
+  #info { order: 2; overflow: visible; }
+  footer { order: 3; text-align: left; }
+  .regler-zeile { grid-template-columns: 1fr auto; gap: 0 0.6rem; }
+  .regler-zeile .spur { grid-column: 1 / -1; grid-row: 2; }
+  .abschnitt { font-size: 0.62rem; }
+}

@@ -1,0 +1,223 @@
+:root {
+  --bg: #05050a;
+  --text: #f1f5f9;
+  --text-muted: #8892a4;
+  --glas: rgba(17, 17, 25, 0.72);
+  --rand: rgba(255, 255, 255, 0.09);
+  --rand-hover: rgba(255, 255, 255, 0.22);
+  --akzent: #f59e0b;
+  --radius: 12px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+#szene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#szene:active { cursor: grabbing; }
+
+.glas {
+  background: var(--glas);
+  border: 1px solid var(--rand);
+  border-radius: var(--radius);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* ─── Kopf ─── */
+#kopf {
+  position: fixed; top: 1rem; left: 1rem;
+  display: flex; align-items: center; gap: 0.9rem;
+  padding: 0.6rem 0.9rem;
+}
+#kopf h1 { font-size: 1.05rem; font-weight: 650; letter-spacing: 0.02em; }
+#kopf p { font-size: 0.75rem; color: var(--text-muted); }
+
+/* ─── Knöpfe ─── */
+.knopf {
+  font: inherit; color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  min-width: 2.5rem; height: 2.5rem; padding: 0 0.7rem;
+  font-size: 1.05rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.knopf:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--rand-hover); }
+.knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.knopf.aktiv { border-color: var(--akzent); color: #fde7b0; background: rgba(245, 158, 11, 0.14); }
+.knopf.gross { min-width: 3rem; height: 3rem; font-size: 1.25rem; border-radius: 50%; }
+.knopf.klein { height: 2.1rem; font-size: 0.82rem; }
+.knopf.tempo { font-size: 0.8rem; min-width: 6.5rem; color: var(--text-muted); }
+
+/* ─── Steuerung ─── */
+#steuerung {
+  position: fixed; left: 50%; bottom: 1.4rem; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 0.55rem;
+  padding: 0.7rem 0.9rem;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+}
+.zeile { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; justify-content: center; }
+#datum {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.05rem; font-weight: 600;
+  min-width: 15.5rem; text-align: center;
+  padding: 0 0.4rem;
+}
+.eingabe { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--text-muted); }
+.eingabe input {
+  font: inherit; font-size: 0.85rem; color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--rand); border-radius: 8px;
+  height: 2.1rem; padding: 0 0.5rem;
+  color-scheme: dark;
+}
+.eingabe input:focus { outline: 2px solid var(--akzent); outline-offset: 1px; }
+.trenner { width: 1px; height: 1.5rem; background: var(--rand); margin: 0 0.25rem; }
+
+/* ─── Beschriftungen ─── */
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.label {
+  position: absolute; left: 0; top: 0;
+  pointer-events: auto;
+  font: inherit; font-size: 0.72rem; font-weight: 550; letter-spacing: 0.03em;
+  color: var(--farbe, #fff);
+  background: rgba(5, 5, 10, 0.45);
+  border: none; border-radius: 4px;
+  padding: 0.05rem 0.35rem;
+  cursor: pointer;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #000;
+  will-change: transform;
+}
+.label:hover { background: rgba(255, 255, 255, 0.12); }
+.label.klein { font-size: 0.64rem; font-weight: 500; opacity: 0.8; background: none; }
+.label[hidden], #labels[hidden] { display: none; }
+
+/* ─── Infobox ─── */
+#info {
+  position: fixed; top: 1rem; right: 1rem;
+  width: min(360px, calc(100vw - 2rem));
+  max-height: calc(100vh - 15rem); overflow-y: auto;
+  padding: 1rem 1.1rem 1.1rem;
+}
+#info summary {
+  cursor: pointer; font-weight: 650; font-size: 0.92rem; margin-bottom: 0.5rem;
+  list-style-position: outside; margin-left: 1rem;
+}
+#info summary:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+#info p { font-size: 0.82rem; line-height: 1.5; color: #cbd2dc; margin-bottom: 0.6rem; }
+#info details + dl { margin-top: 0.4rem; }
+#info dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.8rem; font-size: 0.8rem; }
+#info dt { color: var(--text-muted); }
+#info dd { text-align: right; font-variant-numeric: tabular-nums; }
+
+#hilfe {
+  position: fixed; left: 1rem; bottom: 0.4rem;
+  font-size: 0.7rem; color: var(--text-muted); opacity: 0.8;
+  pointer-events: none;
+}
+.noscript { position: fixed; top: 45%; width: 100%; text-align: center; }
+
+/* ─── Modus ─── */
+.modi { display: flex; gap: 0.3rem; }
+.modus-jahr .nur-tide, .modus-tide .nur-jahr { display: none !important; }
+.gruppe { display: inline-flex; flex-wrap: wrap; gap: 0.45rem; justify-content: center; }
+
+/* ─── Beschriftungen ─── */
+.label { pointer-events: none; }
+.label.fein { font-size: 0.68rem; font-weight: 500; background: none; }
+
+/* ─── Diagramme ─── */
+#btn-diagramme { display: none; }
+#diagramme {
+  --licht: #f59e0b;
+  --wasser: #338ced;
+  position: fixed; left: 1rem; top: 5.2rem; width: 372px;
+  max-height: calc(100vh - 7rem); overflow-y: auto;
+  padding: 0.8rem 0.9rem;
+}
+#diagramme p { font-size: 0.78rem; line-height: 1.45; color: #cbd2dc; margin-bottom: 0.6rem; }
+#diagramme .fussnote { font-size: 0.68rem; color: var(--text-muted); margin: 0.6rem 0 0; }
+#diagramme a { color: inherit; }
+.filter { display: flex; align-items: center; gap: 0.6rem; font-size: 0.8rem; margin-bottom: 0.5rem; }
+.filter label { color: var(--text-muted); }
+.filter input { flex: 1; min-width: 0; accent-color: var(--licht); }
+.filter output { min-width: 4.2rem; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.filter select {
+  flex: 1; font: inherit; color: var(--text); background: #1b1b26;
+  border: 1px solid var(--rand); border-radius: 8px; height: 2.1rem; padding: 0 0.5rem;
+}
+.filter select:focus-visible, .filter input:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.orte { gap: 0.3rem; flex-wrap: wrap; }
+.orte .knopf { height: 1.6rem; min-width: 0; padding: 0 0.45rem; font-size: 0.7rem; }
+#diagramme figure { margin-bottom: 0.5rem; }
+#diagramme figcaption { font-size: 0.76rem; display: flex; justify-content: space-between; gap: 0.5rem; color: var(--text-muted); }
+#diagramme figcaption b { color: var(--text); font-weight: 600; }
+#diagramme figure output { display: block; min-height: 1.1rem; font-size: 0.74rem; text-align: center; font-variant-numeric: tabular-nums; }
+#diagramme svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+#diagramme svg:focus-visible { outline: 2px solid var(--akzent); border-radius: 6px; }
+.strich { display: inline-block; width: 0.9rem; height: 2px; vertical-align: middle; margin-right: 0.3rem; }
+.strich.licht { background: var(--licht); }
+svg .gitter { stroke: rgba(255, 255, 255, 0.07); }
+svg .null { stroke: rgba(255, 255, 255, 0.25); }
+svg .faden { stroke: rgba(255, 255, 255, 0.55); }
+svg .jetzt { stroke: rgba(255, 255, 255, 0.4); stroke-dasharray: 3 3; }
+svg .achse { fill: var(--text-muted); font-size: 9.5px; }
+svg .marke { fill: var(--text); font-size: 9.5px; }
+svg path { fill: none; stroke-linejoin: round; }
+svg .linie-licht { stroke: var(--licht); stroke-width: 2; }
+svg .linie-wasser { stroke: var(--wasser); stroke-width: 2; }
+svg .linie-wasser.dicht { stroke-width: 1.1; }
+svg .linie-vergleich { stroke: #5b6475; stroke-width: 1; }
+svg .punkt { fill: var(--text); stroke: #111119; stroke-width: 2; }
+svg .mond-hell { fill: #e6e3da; stroke: #e6e3da; }
+svg .mond-dunkel { fill: #1b1e29; stroke: #8892a4; }
+#diagramme summary { cursor: pointer; font-size: 0.78rem; color: var(--text-muted); }
+#diagramme table { width: 100%; margin-top: 0.4rem; border-collapse: collapse; font-size: 0.76rem; font-variant-numeric: tabular-nums; }
+#diagramme th { font-weight: 500; color: var(--text-muted); }
+#diagramme th, #diagramme td { text-align: right; padding: 0.15rem 0; border-bottom: 1px solid var(--rand); }
+#diagramme th:first-child, #diagramme td:first-child { text-align: left; }
+
+#datum { min-width: 13rem; }
+
+/* Zwischen den beiden Seitenspalten bleibt sonst kein Platz für die Steuerung */
+@media (min-width: 1101px) {
+  #steuerung { left: calc(50% + 196px); max-width: calc(100vw - 372px - 3rem); }
+}
+
+@media (max-width: 1100px) {
+  #btn-diagramme { display: inline-flex; position: fixed; left: 1rem; top: 5.2rem; z-index: 3; background: #1b1b26; }
+  #diagramme { display: none; top: 7.8rem; max-height: calc(100vh - 9rem); z-index: 2; background: rgba(17, 17, 25, 0.95); }
+  .diagramme-offen #diagramme { display: block; }
+  #hilfe { display: none; }
+  #steuerung { bottom: 0.6rem; }
+}
+
+@media (max-width: 700px) {
+  #kopf { top: 0.5rem; left: 0.5rem; right: 0.5rem; gap: 0.5rem; flex-wrap: wrap; }
+  #kopf p { display: none; }
+  #kopf h1 { font-size: 0.95rem; }
+  .modi { flex-basis: 100%; }
+  .modi .knopf { flex: 1; }
+  #btn-diagramme { left: 0.5rem; top: 7rem; }
+  #diagramme { left: 0.5rem; right: 0.5rem; width: auto; top: 9.5rem; max-height: calc(100vh - 10rem); }
+  #info { top: 9.5rem; right: 0.5rem; width: calc(100vw - 1rem); max-height: 28vh; padding: 0.6rem 0.8rem; }
+  .diagramme-offen #info { display: none; }
+  #steuerung { left: 0.5rem; right: 0.5rem; width: auto; max-width: none; transform: none; padding: 0.5rem; gap: 0.4rem; }
+  #datum { min-width: 0; font-size: 0.9rem; flex-basis: 100%; order: -1; }
+  .trenner { display: none; }
+}

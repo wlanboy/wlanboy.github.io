@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gezeiten und Jahreszeiten 3D</title>
+  <meta name="description" content="Geneigte Erdachse, Tageslänge nach Breitengrad und die Entstehung von Spring- und Nippflut in 3D, mit Gezeitenkurven echter Pegel.">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="stylesheet" href="gezeiten.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body class="modus-jahr">
+
+<canvas id="szene" aria-label="3D-Ansicht der Erde mit Sonne und Mond"></canvas>
+<div id="labels"></div>
+
+<div id="kopf" class="glas">
+  <a href="../index.html" class="knopf klein">← Astronomie</a>
+  <div>
+    <h1>Gezeiten und Jahreszeiten</h1>
+    <p>Größen und Abstände nicht maßstäblich</p>
+  </div>
+  <div class="modi" role="group" aria-label="Thema">
+    <button id="modus-jahr" class="knopf klein" type="button">Jahreszeiten</button>
+    <button id="modus-tide" class="knopf klein" type="button">Gezeiten</button>
+  </div>
+</div>
+
+<button id="btn-diagramme" class="knopf klein" type="button" aria-expanded="false" aria-controls="diagramme">Diagramme</button>
+
+<aside id="diagramme" class="glas" aria-label="Diagramme">
+  <section class="nur-jahr">
+    <div class="filter">
+      <label for="breite">Breitengrad</label>
+      <input type="range" id="breite" min="-90" max="90" step="0.5" value="52.5">
+      <output id="breite-text" for="breite"></output>
+    </div>
+    <div class="filter orte" id="breiten-orte"></div>
+    <figure id="dia-jahr">
+      <figcaption><b>Tageslänge im Jahreslauf</b> <span><i class="strich licht"></i><span id="jahr-breite"></span></span></figcaption>
+      <svg role="img" aria-label="Tageslänge im Jahreslauf für den gewählten Breitengrad"></svg>
+      <output></output>
+    </figure>
+    <figure id="dia-breite">
+      <figcaption><b>Tageslänge nach Breitengrad</b> <span id="breite-datum"></span></figcaption>
+      <svg role="img" aria-label="Tageslänge am gewählten Datum für alle Breitengrade"></svg>
+      <output></output>
+    </figure>
+    <details>
+      <summary>Werte als Tabelle</summary>
+      <table id="tabelle-jahr"><thead><tr><th>Datum</th><th>Tageslänge</th><th>Sonne mittags</th></tr></thead><tbody></tbody></table>
+    </details>
+  </section>
+  <section class="nur-tide">
+    <div class="filter">
+      <label for="pegel">Pegel</label>
+      <select id="pegel"></select>
+    </div>
+    <p id="pegel-text"></p>
+    <figure id="dia-monat">
+      <figcaption><b>Wasserstand über einen Mondumlauf</b></figcaption>
+      <svg role="img" aria-label="Wasserstand von Neumond zu Neumond"></svg>
+      <output></output>
+    </figure>
+    <figure id="dia-tag">
+      <figcaption><b>Wasserstand 24 Stunden vor und nach jetzt</b></figcaption>
+      <svg role="img" aria-label="Wasserstand 24 Stunden vor und nach dem gezeigten Zeitpunkt"></svg>
+      <output></output>
+    </figure>
+    <details>
+      <summary>Werte als Tabelle</summary>
+      <table id="tabelle-tide"><thead><tr><th></th><th>Ortszeit</th><th>Höhe</th></tr></thead><tbody></tbody></table>
+    </details>
+    <p class="fussnote">Höhen gegenüber dem mittleren Wasserstand, ohne Windstau und Luftdruck. Nicht für die Navigation geeignet.
+      Daten: <a href="https://doi.org/10.1594/PANGAEA.951610">TICON-3</a>, Hart-Davis u. a. 2022,
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, Auswahl gerundet.</p>
+  </section>
+</aside>
+
+<aside id="info" class="glas">
+  <details class="nur-jahr">
+    <summary>Warum gibt es Jahreszeiten?</summary>
+    <p>Die Erdachse steht nicht senkrecht auf der Erdbahn, sondern ist um 23,4° geneigt. Ihre Richtung im Raum bleibt das ganze Jahr über fast gleich. Im Juni ist deshalb die Nordhalbkugel der Sonne zugewandt, im Dezember die Südhalbkugel.</p>
+    <p>Wo die Sonne mittags höher steht, verteilt sich ihr Licht auf weniger Fläche, und der Tag ist länger. Beides zusammen macht den Sommer.</p>
+    <p>Am Abstand zur Sonne liegt es nicht. Anfang Januar, mitten im Winter der Nordhalbkugel, ist die Erde der Sonne am nächsten.</p>
+    <p>Jenseits der Polarkreise geht die Sonne an manchen Tagen gar nicht auf oder gar nicht unter. Am Äquator dauert der Tag immer gut 12 Stunden.</p>
+  </details>
+  <details class="nur-tide">
+    <summary>Wie entstehen Spring- und Nippflut?</summary>
+    <p>Die Anziehung des Mondes ist auf der mondzugewandten Seite der Erde stärker als im Erdmittelpunkt und auf der Rückseite schwächer. Der Unterschied dehnt das Wasser zu zwei Flutbergen. Die Sonne wirkt genauso, aber nur knapp halb so stark.</p>
+    <p>Bei Neumond und Vollmond liegen Sonne, Mond und Erde in einer Linie. Die Wirkungen addieren sich, es gibt Springflut. Bei Halbmond stehen sie im rechten Winkel und schwächen einander ab, dann ist Nippflut.</p>
+    <p>Die Wasserhülle zeigt das Modell eines Ozeans ohne Küsten, rund 3,7-Millionen-fach überhöht. In Wirklichkeit laufen die Gezeiten als Wellen durch die Ozeanbecken. Küstenform und Wassertiefe bestimmen, wie hoch und wie spät das Wasser kommt. Deshalb unterscheiden sich die Pegel so stark, und die Springflut folgt an vielen Küsten erst ein bis drei Tage nach Neu- oder Vollmond.</p>
+  </details>
+  <dl id="werte"></dl>
+</aside>
+
+<div id="steuerung" class="glas">
+  <div class="zeile">
+    <button id="btn-zurueck" class="knopf" type="button" aria-label="Rückwärts" title="Rückwärts (mehrfach drücken = schneller)">⏪</button>
+    <button id="btn-play" class="knopf gross" type="button" aria-label="Anhalten" title="Anhalten / Abspielen (Leertaste)">⏸</button>
+    <button id="btn-vor" class="knopf" type="button" aria-label="Vorwärts" title="Vorwärts (mehrfach drücken = schneller)">⏩</button>
+    <button id="tempo" class="knopf tempo" type="button" title="Tempo wechseln. Ab 1 Tag/s ist die Erde immer um 12 Uhr UT zu sehen, sonst würde sie nur flackern"></button>
+    <div id="datum" aria-live="off"></div>
+  </div>
+  <div class="zeile">
+    <span class="gruppe nur-jahr">
+      <button class="knopf klein" type="button" data-laenge="0" title="Tagundnachtgleiche im März, Frühlingsanfang auf der Nordhalbkugel">Frühling</button>
+      <button class="knopf klein" type="button" data-laenge="90" title="Sonnenwende im Juni, Sommeranfang auf der Nordhalbkugel">Sommer</button>
+      <button class="knopf klein" type="button" data-laenge="180" title="Tagundnachtgleiche im September, Herbstanfang auf der Nordhalbkugel">Herbst</button>
+      <button class="knopf klein" type="button" data-laenge="270" title="Sonnenwende im Dezember, Winteranfang auf der Nordhalbkugel">Winter</button>
+    </span>
+    <span class="gruppe nur-tide">
+      <button id="btn-spring" class="knopf klein" type="button" title="Zur nächsten Zeit mit großem Tidenhub: Neu- oder Vollmond plus Springverspätung des Pegels">Springflut</button>
+      <button id="btn-nipp" class="knopf klein" type="button" title="Zur nächsten Zeit mit kleinem Tidenhub: Halbmond plus Springverspätung des Pegels">Nippflut</button>
+      <button class="knopf klein" type="button" data-phase="0" title="Zum nächsten Neumond">Neumond</button>
+      <button class="knopf klein" type="button" data-phase="180" title="Zum nächsten Vollmond">Vollmond</button>
+    </span>
+    <span class="trenner"></span>
+    <label class="eingabe">
+      <span>Datum</span>
+      <input type="date" id="datum-eingabe" min="1900-01-01" max="2099-12-31">
+    </label>
+    <button id="btn-springen" class="knopf klein" type="button">Springen</button>
+    <button id="btn-heute" class="knopf klein" type="button">Heute</button>
+  </div>
+  <div class="zeile">
+    <span class="gruppe nur-jahr">
+      <button class="knopf klein ansicht" type="button" data-ansicht="umlauf" title="Die Erdbahn mit den vier Jahreszeitenpunkten">Erdbahn</button>
+      <button class="knopf klein ansicht" type="button" data-ansicht="seite" title="Die Erde von der Seite, die Sonne steht rechts">Erde von der Seite</button>
+      <button class="knopf klein ansicht" type="button" data-ansicht="sonne" title="Blick von der Sonne auf die Erde">Von der Sonne</button>
+      <button class="knopf klein ansicht" type="button" data-ansicht="nordpol" title="Blick auf den Nordpol">Nordpol</button>
+    </span>
+    <span class="gruppe nur-tide">
+      <button class="knopf klein ansicht" type="button" data-ansicht="oben" title="Von oben auf die Ekliptik">Von oben</button>
+      <button class="knopf klein ansicht" type="button" data-ansicht="schraeg" title="Schräg von der Seite">Schräg</button>
+      <button class="knopf klein ansicht" type="button" data-ansicht="nah" title="Nah an der Erde">Erde nah</button>
+    </span>
+    <span class="trenner"></span>
+    <button id="btn-sonnefest" class="knopf klein aktiv" type="button" title="Die Sonne bleibt an derselben Stelle. Ausgeschaltet behält die Erdachse ihre Richtung im Bild">Sonne fest</button>
+    <button id="btn-namen" class="knopf klein aktiv" type="button">Namen</button>
+  </div>
+</div>
+
+<p id="hilfe">Ziehen: drehen · Rad: zoomen · Leertaste: Start/Stopp · Küsten: Natural Earth</p>
+
+<noscript><p class="noscript">Für das 3D-Modell wird JavaScript benötigt.</p></noscript>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

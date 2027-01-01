@@ -241,9 +241,19 @@ In der Spec beschreibt das neue Schema `Fehler` das XML-Dokument. Die Antwort `N
 ## Redoc aktualisieren
 
 Die drei Redoc-Bundles liegen in `xrepo/vendor/`, die Versionen stehen in `xrepo/vendor/VERSIONS`. Die Seiten
-laden nichts von einem CDN. Die Bundles selbst wollen trotzdem Dateien von außen holen, Redoc 1 die Google
-Fonts, Redoc 2 und 3 das Redocly-Logo und Redoc 3 zusätzlich die Telemetrie. Das blockiert eine
-Content-Security-Policy in jeder `redoc-v*.html`.
+laden nichts von einem CDN. Redoc 1 will trotzdem die Google Fonts von außen holen und Redoc 3 Telemetrie
+senden. Das blockiert eine Content-Security-Policy in jeder `redoc-v*.html`.
+
+In den Bundles von Redoc 2 und 3 ist außerdem das Redocly-Logo von `cdn.redoc.ly` von Hand entfernt, im Footer
+steht stattdessen Text. Ein Update überschreibt diese Änderung, sie muss danach erneut gemacht werden:
+
+| Datei | Suchen | Ersetzen |
+|-------|--------|----------|
+| `redoc-2.standalone.js` | `n.createElement(pw,null),` | `null,` |
+| `redoc-3.standalone.js` | `n?K.jsx(uW,{}):` | `n?null:` |
+| `redoc-3.standalone.js` | `K.jsx(uW,{full:!0})` | `` ` Redocly` `` |
+
+Die minifizierten Namen (`pw`, `uW`) können in einer neuen Version anders lauten.
 
 ```
 vendorupdate.sh --check      # zeigt, welche Versionen neuer sind

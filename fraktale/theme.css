@@ -1,0 +1,17 @@
+/* Farbpalette aller Seiten */
+:root {
+    --bg-start: #1a1c29;
+    --bg-end: #0d0e14;
+    --card-bg: #21232f;
+    --card-border: #363a4a;
+    --cell-dead: #2b2e3d;
+    --cell-border: #363a4a;
+    --cell-live: #2ee6a6;
+    --cell-live-glow: rgba(46, 230, 166, 0.55);
+    --text-primary: #f2f3f7;
+    --text-muted: #8b8fa3;
+    --accent: #5b7cfa;
+    --accent-hover: #7590ff;
+    --ant-color: #ff6b6b;
+    --spiral-color: #ffb347;
+}

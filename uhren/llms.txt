@@ -1,0 +1,46 @@
+# uhren
+
+> Statische Website der eigenen Uhrensammlung auf GitHub Pages (https://wlanboy.github.io/uhren/). Sie zeigt eine Galerie mit Tag-Filter, eine Wunschliste, eine Detailansicht und einen Vergleich von bis zu vier Uhren mit maßstabsgetreuer Größenzeichnung. Vanilla JS ohne Framework und ohne Build, die Daten kommen aus lokalen JSON-Dateien.
+
+Daten:
+
+- Die Sammlung steht in `data/watches.json`, die Wunschliste in `data/wishlist.json`. Beide sind Arrays mit Einträgen aus `brand`, `name`, `code`, `value` (Euro), `tags` und `tech` (freie Schlüssel-Wert-Paare).
+- `code` ist zugleich der Dateiname des Fotos unter `faces/<code>.jpg`. Codes müssen eindeutig sein, Links und Vergleich arbeiten mit ihnen.
+- Der Größenvergleich liest die `tech`-Felder `Durchmesser`, `Lug-to-Lug`, `Höhe` und `Bandanstoß` im Format `42 mm`. Ohne `Durchmesser` fehlt die Uhr in der Zeichnung. `Form` ist `rund` (Standard), `eckig` oder `achteckig`, bei eckigen Gehäusen gilt der Durchmesser als Breite über die Flächen.
+- Wandert eine Uhr von der Wunschliste in die Sammlung, wird ihr Eintrag aus `wishlist.json` entfernt und in `watches.json` eingefügt.
+- Markenfarben stehen in `BRAND_COLORS` in `script.js`. Eine neue Marke bekommt dort einen Eintrag.
+
+Oberfläche (`script.js`, Größenzeichnung in `sizes.js`):
+
+- Tag-Chips filtern Sammlung und Wunschliste gemeinsam. Mehrere gewählte Tags werden mit UND verknüpft.
+- Der Vergleich fasst höchstens `MAX_COMPARE` = 4 Uhren, bei einer fünften fällt die älteste heraus. Eine Option blendet gleiche Zeilen aus.
+- Zustand im URL-Hash, nicht der Tag-Filter: `#compare=SP-5088,SP-5062-05&view=compare` oder `#watch=SP-5088`. Overlays legen einen History-Eintrag an, „Zurück“ schließt sie.
+- In der Detailansicht kann man zwischen Uhren blättern und das Foto zoomen (Pointer-Gesten).
+- Das Farbschema folgt beim Laden `prefers-color-scheme` und lässt sich per Knopf umschalten. Es wird nicht gespeichert.
+- Texte aus den JSON-Dateien gehen durch `esc()`, bevor sie ins HTML kommen.
+
+Lokal testen:
+
+- `uv run --no-project python -m http.server <port>` im Repo-Wurzelverzeichnis. Ein Öffnen per `file://` geht nicht, weil `fetch` die JSON-Dateien laden muss.
+
+## Docs
+
+- [readme.md](readme.md): Zweck, Datenstruktur, Felder für den Größenvergleich, Filter und Vergleich, teilbare Links, lokal starten
+
+## Seite
+
+- [index.html](index.html): Gerüst mit Galerie, Wunschliste, Vergleichsleiste und Overlays
+- [script.js](script.js): Laden, Filter, Karten, Vergleich, Detailansicht, URL-Zustand
+- [sizes.js](sizes.js): maßstabsgetreue Größenzeichnung im Vergleich
+- [style.css](style.css): Stylesheet mit hellem und dunklem Farbschema
+- [favicon.svg](favicon.svg): Favicon
+
+## Daten
+
+- [data/watches.json](data/watches.json): Uhren der Sammlung
+- [data/wishlist.json](data/wishlist.json): Wunschliste
+- [faces/](faces/): Zifferblatt-Fotos, benannt nach `code`
+
+## Optional
+
+- [LICENSE](LICENSE): Apache License 2.0

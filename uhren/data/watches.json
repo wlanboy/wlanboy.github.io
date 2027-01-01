@@ -1,0 +1,320 @@
+[
+  {
+    "brand": "Spinnaker",
+    "name": "Spinnaker Bradner Automatik Tidal Blue SP-5062-05",
+    "code": "SP-5062-05",
+    "value": 350,
+    "tags": [
+      "Automatik",
+      "Diver",
+      "Saphirglas",
+      "NH35",
+      "Vintage-Style",
+      "Edelstahl"
+    ],
+    "tech": {
+      "Werk": "Seiko NH35 Automatik",
+      "Kaliber": "NH35A",
+      "Gangreserve": "41 Stunden",
+      "Genauigkeit": "-20/+40 Sekunden pro Tag",
+      "Halbschwingungen": "21.600 A/h",
+      "Steine": "24 Jewels",
+      "Material Gehäuse": "316L Edelstahl",
+      "Material Glas": "Saphirglas",
+      "Material Lünette": "Innenliegende Taucherlünette",
+      "Material Band": "Echtleder",
+      "Wasserdichtigkeit": "150 m",
+      "Leuchtmasse": "Swiss Super-LumiNova",
+      "Durchmesser": "42 mm",
+      "Form": "rund",
+      "Höhe": "14 mm",
+      "Lug-to-Lug": "50 mm",
+      "Bandanstoß": "20 mm",
+      "Besonderheiten": "Vintage-Kompressor-Stil"
+    }
+  },
+  {
+    "brand": "Spinnaker",
+    "name": "Spinnaker Hull Diver Automatic SP-5088",
+    "code": "SP-5088",
+    "value": 350,
+    "tags": [
+      "Automatik",
+      "Diver",
+      "Saphirglas",
+      "Edelstahl",
+      "NH35",
+      "300m Wasserdicht",
+      "Keramiklünette"
+    ],
+    "tech": {
+      "Werk": "Seiko NH35 Automatik",
+      "Kaliber": "NH35A",
+      "Gangreserve": "41 Stunden",
+      "Genauigkeit": "−20/+40 Sekunden pro Tag",
+      "Halbschwingungen": "21.600 A/h",
+      "Steine": "24 Jewels",
+      "Material Gehäuse": "316L Edelstahl",
+      "Material Glas": "Saphirglas",
+      "Lünette": "Einseitig drehbare Lünette mit Keramik-Inlay",
+      "Material Band": "Edelstahl oder Leder (modellabhängig)",
+      "Wasserdichtigkeit": "300 m",
+      "Leuchtmasse": "Swiss Super-LumiNova",
+      "Durchmesser": "42 mm",
+      "Form": "rund",
+      "Höhe": "14 mm",
+      "Lug-to-Lug": "50 mm",
+      "Bandanstoß": "22 mm",
+      "Gewicht": "110 g",
+      "Besonderheiten": "Vintage-inspirierter Diver, robustes Gehäuse, Keramiklünette"
+    }
+  },
+  {
+    "brand": "Casio",
+    "name": "Casio EFS-S660PB-1A",
+    "code": "EFS-S660PB-1A",
+    "value": 199,
+    "tags": [
+      "Solar",
+      "Saphirglas",
+      "Edelstahl",
+      "Chronograph",
+      "Resin"
+    ],
+    "tech": {
+      "Werk": "Quarz (Solar)",
+      "Kaliber": "Module 5334",
+      "Batterie": "Solar, 5 Monate Dunkelreserve",
+      "Material Gehäuse": "Edelstahl mit grauer Ionenbeschichtung",
+      "Material Glas": "Saphirglas",
+      "Material Band": "Resin",
+      "Wasserdichtigkeit": "100 m",
+      "Funktionen": "Chronograph (1/20 s), Tachymeter, Datum",
+      "Durchmesser": "38.3 mm",
+      "Form": "achteckig",
+      "Höhe": "11.6 mm",
+      "Lug-to-Lug": "45.3 mm",
+      "Gewicht": "71 g"
+    }
+  },
+  {
+    "brand": "Bering",
+    "name": "Bering Solar 14440-393",
+    "code": "14440-393",
+    "value": 200,
+    "tags": [
+      "Solar",
+      "Saphirglas",
+      "Edelstahl",
+      "Edelstahlband"
+    ],
+    "tech": {
+      "Werk": "Quarz (Solar)",
+      "Material Gehäuse": "Edelstahl",
+      "Material Glas": "Saphirglas",
+      "Material Band": "Edelstahl",
+      "Wasserdichtigkeit": "50 m",
+      "Durchmesser": "40 mm",
+      "Form": "rund"
+    }
+  },
+  {
+    "brand": "Casio",
+    "name": "CASIO G-Shock G-Steel GST-B400-1AER",
+    "code": "GST-B400-1AER",
+    "value": 300,
+    "tags": [
+      "Solar",
+      "Bluetooth",
+      "G-Shock",
+      "Edelstahl",
+      "Carbon Core Guard"
+    ],
+    "tech": {
+      "Werk": "Quarz (Tough Solar + Bluetooth)",
+      "Kaliber": "Module 5657",
+      "Batterie": "Solar",
+      "Material Gehäuse": "Edelstahl + Resin",
+      "Material Glas": "Mineralglas",
+      "Material Band": "Resin",
+      "Wasserdichtigkeit": "200 m",
+      "Funktionen": "Weltzeit, Stoppuhr, Timer, 5 Alarme",
+      "Durchmesser": "46 mm",
+      "Form": "rund",
+      "Höhe": "12.9 mm",
+      "Lug-to-Lug": "46.6 mm",
+      "Bandanstoß": "20 mm",
+      "Gewicht": "80 g"
+    }
+  },
+  {
+    "brand": "Casio",
+    "name": "Casio GBM-2100A-1A3ER",
+    "code": "GBM-2100A-1A3ER",
+    "value": 150,
+    "tags": [
+      "Solar",
+      "Bluetooth",
+      "G-Shock",
+      "Carbon Core Guard",
+      "Digital-Analog"
+    ],
+    "tech": {
+      "Werk": "Quarz (Tough Solar + Bluetooth)",
+      "Kaliber": "Module 5729",
+      "Batterie": "Solar",
+      "Material Gehäuse": "Carbon Core Guard",
+      "Material Glas": "Mineralglas",
+      "Material Band": "Bio-basiertes Resin",
+      "Wasserdichtigkeit": "200 m",
+      "Funktionen": "Weltzeit, Stoppuhr, Timer, 5 Alarme, Super Illuminator",
+      "Durchmesser": "45 mm",
+      "Form": "achteckig",
+      "Höhe": "11.9 mm",
+      "Lug-to-Lug": "49.3 mm",
+      "Gewicht": "72 g"
+    }
+  },
+  {
+    "brand": "Casio",
+    "name": "CASIO G-Shock GW-B5600BC-1BER",
+    "code": "GW-B5600BC-1BER",
+    "value": 200,
+    "tags": [
+      "Solar",
+      "Funk",
+      "Bluetooth",
+      "G-Shock",
+      "Digital"
+    ],
+    "tech": {
+      "Werk": "Quarz (Tough Solar + Funk + Bluetooth)",
+      "Kaliber": "Module 3461",
+      "Batterie": "Solar",
+      "Funkempfang": "Multiband 6",
+      "Material Gehäuse": "Resin",
+      "Material Glas": "Mineralglas",
+      "Material Band": "Resin mit Edelstahl-Verbundelementen",
+      "Wasserdichtigkeit": "200 m",
+      "Funktionen": "Weltzeit, Stoppuhr, Timer, 5 Alarme",
+      "Durchmesser": "43 mm",
+      "Form": "eckig",
+      "Höhe": "13 mm",
+      "Lug-to-Lug": "48.9 mm",
+      "Bandanstoß": "16 mm",
+      "Gewicht": "85 g"
+    }
+  },
+  {
+    "brand": "Casio",
+    "name": "Casio EFS-S630DC-2AVUEF",
+    "code": "EFS-S630DC-2AVUEF",
+    "value": 180,
+    "tags": [
+      "Solar",
+      "Saphirglas",
+      "Edelstahl",
+      "Chronograph"
+    ],
+    "tech": {
+      "Werk": "Quarz (Solar)",
+      "Kaliber": "Module 5634",
+      "Batterie": "Solar, 5 Monate Dunkelreserve",
+      "Material Gehäuse": "Edelstahl",
+      "Material Glas": "Saphirglas",
+      "Material Band": "Edelstahl mit schwarzer Ionenbeschichtung",
+      "Wasserdichtigkeit": "100 m",
+      "Funktionen": "Chronograph, Datum",
+      "Durchmesser": "45 mm",
+      "Form": "rund",
+      "Höhe": "10.8 mm",
+      "Lug-to-Lug": "48 mm",
+      "Bandanstoß": "22 mm",
+      "Gewicht": "135 g"
+    }
+  },
+  {
+    "brand": "Casio",
+    "name": "Casio AE-1200WH-1CVEF",
+    "code": "AE-1200WH-1CVEF",
+    "value": 40,
+    "tags": [
+      "Digital",
+      "Weltzeit",
+      "10 Jahre Batterie",
+      "Resin",
+      "Budget"
+    ],
+    "tech": {
+      "Werk": "Quarz",
+      "Kaliber": "3299",
+      "Batterie": "10 Jahre (CR2025)",
+      "Material Gehäuse": "Resin",
+      "Material Glas": "Acryl",
+      "Material Band": "Resin",
+      "Wasserdichtigkeit": "100 m",
+      "Funktionen": "Weltzeit, Stoppuhr, Timer, 5 Alarme, LED-Licht",
+      "Durchmesser": "45 mm",
+      "Form": "eckig",
+      "Höhe": "12.5 mm",
+      "Bandanstoß": "18 mm",
+      "Gewicht": "32 g"
+    }
+  },
+  {
+    "brand": "Casio",
+    "name": "Casio AE-1600H-8BVEF",
+    "code": "AE-1600H-8BVEF",
+    "value": 45,
+    "tags": [
+      "Digital",
+      "Weltzeit",
+      "10 Jahre Batterie",
+      "Resin",
+      "Outdoor"
+    ],
+    "tech": {
+      "Werk": "Quarz",
+      "Kaliber": "5689",
+      "Batterie": "10 Jahre (CR2032)",
+      "Material Gehäuse": "Resin",
+      "Material Glas": "Acryl",
+      "Material Band": "Resin",
+      "Wasserdichtigkeit": "100 m",
+      "Funktionen": "Weltzeit, Stoppuhr, Timer, 5 Alarme, LED-Licht",
+      "Durchmesser": "50 mm",
+      "Form": "eckig",
+      "Höhe": "15.9 mm",
+      "Bandanstoß": "28 mm",
+      "Gewicht": "52 g"
+    }
+  },
+  {
+    "brand": "Casio",
+    "name": "Casio A130WE-7AEF",
+    "code": "A130WE-7AEF",
+    "value": 55,
+    "tags": [
+      "Digital",
+      "Retro",
+      "Resin",
+      "Edelstahl",
+      "Edelstahlband"
+    ],
+    "tech": {
+      "Werk": "Quarz",
+      "Kaliber": "3294",
+      "Batterie": "7 Jahre (CR2016)",
+      "Material Gehäuse": "Resin",
+      "Material Glas": "Acryl",
+      "Material Band": "Edelstahl",
+      "Wasserdichtigkeit": "Spritzwassergeschützt",
+      "Funktionen": "Stoppuhr, Alarm, LED-Licht",
+      "Durchmesser": "38 mm",
+      "Form": "eckig",
+      "Höhe": "9 mm",
+      "Bandanstoß": "20 mm",
+      "Gewicht": "44 g"
+    }
+  }
+]

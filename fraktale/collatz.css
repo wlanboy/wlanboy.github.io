@@ -1,0 +1,21 @@
+.collatz-inputs {
+    gap: 16px;
+}
+
+.collatz-inputs input[type="number"] {
+    width: 130px;
+    padding: 6px 10px;
+    border: 1px solid var(--cell-border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text-primary);
+}
+
+.collatz-sequence {
+    margin: 0;
+    max-width: 100%;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    word-break: break-word;
+    text-align: center;
+}

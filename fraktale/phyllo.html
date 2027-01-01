@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phyllotaxis und Fibonacci</title>
+    <link rel="stylesheet" href="theme.css" />
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="chaos.css" />
+</head>
+<body>
+
+    <main class="app">
+        <header class="app-header">
+            <a href="index.html" class="back-link">&larr; Startseite</a>
+            <h1>Phyllotaxis und Fibonacci</h1>
+            <p class="subtitle">Sonnenblumenmuster im goldenen Winkel und die Fibonacci-Spirale</p>
+        </header>
+
+        <section id="boardcontainer" class="board-card">
+            <canvas id="chaoscanvas"></canvas>
+        </section>
+
+        <p id="info" class="hint"></p>
+
+        <div class="controls inputs chaos-inputs">
+            <label>Ansicht:
+                <select id="mode">
+                    <option value="sunflower">Sonnenblume</option>
+                    <option value="fibonacci">Fibonacci-Spirale</option>
+                </select>
+            </label>
+            <label class="sunflower-only">Punkte: <span id="countvalue">1200</span>
+                <input id="count" type="range" min="1" max="3000" step="1" value="1200" />
+            </label>
+            <label class="sunflower-only">Winkel: <span id="anglevalue">137.508&deg;</span>
+                <input id="angle" type="range" min="0" max="360" step="0.001" value="137.508" />
+            </label>
+            <label class="fibonacci-only" hidden>Quadrate: <span id="squaresvalue">12</span>
+                <input id="squares" type="range" min="2" max="14" step="1" value="12" />
+            </label>
+        </div>
+
+        <div class="controls">
+            <button id="start" class="btn btn-primary">Pause</button>
+            <button id="golden" class="btn btn-secondary sunflower-only">Goldener Winkel</button>
+            <button id="clear" class="btn btn-secondary">Neu wachsen</button>
+        </div>
+    </main>
+
+    <script src="common.js"></script>
+    <script src="phyllo.js"></script>
+
+</body>
+</html>

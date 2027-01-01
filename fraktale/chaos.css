@@ -1,0 +1,25 @@
+.chaos-inputs {
+    gap: 24px;
+}
+
+.draw-canvas {
+    touch-action: none;
+    cursor: crosshair;
+}
+
+.chaos-inputs select {
+    padding: 6px 10px;
+    border: 1px solid var(--cell-border);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+}
+
+.chaos-inputs input[type="range"] {
+    min-width: 180px;
+}
+
+[hidden] {
+    display: none !important;
+}

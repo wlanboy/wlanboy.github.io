@@ -1,0 +1,37 @@
+/* Ergänzt ../finsternisse/finsternisse.css */
+[hidden] { display: none !important; }
+
+#fernrohr-box {
+  position: fixed; left: 1rem; top: 6rem; width: 292px; padding: 0.8rem;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; justify-items: center;
+}
+#fernrohr { width: 264px; height: 264px; border-radius: 50%; display: block; background: #010207; border: 1px solid var(--rand-hover); }
+#gesichtsfeld { font-size: 0.72rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+#fernrohr-box .eingabe { width: 100%; }
+#fernrohr-box .eingabe span { min-width: 2.4rem; }
+#zoom { flex: 1; min-width: 0; height: 1.4rem; padding: 0; accent-color: var(--akzent); }
+#bildlage {
+  flex: 1; min-width: 0; font: inherit; font-size: 0.78rem; color: var(--text);
+  background: #16161f; border: 1px solid var(--rand); border-radius: 8px; height: 2.1rem; padding: 0 0.4rem;
+}
+#bildlage:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+
+#info details { margin-top: 0.8rem; }
+#info .fussnote { font-size: 0.68rem; line-height: 1.45; color: var(--text-muted); margin: 0.8rem 0 0; }
+#zeitbild { width: 100%; height: auto; display: block; border-radius: 8px; background: #02030a; border: 1px solid var(--rand); }
+#zeitbild-box { margin-bottom: 0.8rem; }
+#zeitbild-text { font-size: 0.68rem; line-height: 1.4; color: var(--text-muted); margin-top: 0.3rem; }
+
+@media (max-width: 1100px) {
+  #fernrohr-box { width: 212px; }
+  #fernrohr { width: 184px; height: 184px; }
+  #info { width: 300px; }
+}
+@media (max-width: 600px) {
+  #fernrohr-box { top: 3.8rem; left: 0.5rem; width: 158px; padding: 0.5rem; gap: 0.35rem; }
+  #fernrohr { width: 140px; height: 140px; }
+  #fernrohr-box .eingabe span, #gesichtsfeld { display: none; }
+  #info { top: 3.8rem; width: calc(100vw - 1.5rem - 158px); max-height: 15.5rem; padding: 0.6rem; }
+  #info dl { grid-template-columns: 1fr; gap: 0.1rem; }
+  #info dd { text-align: left; margin-bottom: 0.3rem; }
+}

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jupiter- und Saturnmonde 3D</title>
+  <meta name="description" content="Die galileischen Monde mit 1:2:4-Resonanz, Schattenwürfen und der Ansicht im Fernrohr, dazu sieben Monde des Saturn.">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="stylesheet" href="../finsternisse/finsternisse.css">
+  <link rel="stylesheet" href="monde.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+
+<canvas id="szene" aria-label="3D-Ansicht des Planeten mit seinen Monden"></canvas>
+<div id="labels"></div>
+
+<div id="kopf" class="glas">
+  <a href="../index.html" class="knopf klein">← Astronomie</a>
+  <div>
+    <h1>Jupiter- und Saturnmonde</h1>
+    <p>Größen und Abstände maßstäblich, ferne Monde als Punkte vergrößert</p>
+  </div>
+</div>
+
+<aside id="fernrohr-box" class="glas" aria-label="Ansicht im Fernrohr">
+  <canvas id="fernrohr" width="600" height="600" aria-label="Der Planet von der Erde aus gesehen"></canvas>
+  <p id="gesichtsfeld"></p>
+  <label class="eingabe zoom">
+    <span>Zoom</span>
+    <input type="range" id="zoom" min="0" max="1" step="0.005" value="0" aria-label="Vergrößerung im Fernrohr">
+  </label>
+  <label class="eingabe">
+    <span>Bild</span>
+    <select id="bildlage">
+      <option value="1,1">aufrecht (Norden oben)</option>
+      <option value="-1,-1">umgekehrt (Fernrohr ohne Zenitspiegel)</option>
+      <option value="-1,1">seitenverkehrt (mit Zenitspiegel)</option>
+    </select>
+  </label>
+</aside>
+
+<aside id="info" class="glas">
+  <figure id="zeitbild-box">
+    <canvas id="zeitbild" width="640" height="300" aria-label="Seitlicher Abstand der Monde vom Planeten über die Zeit"></canvas>
+    <figcaption id="zeitbild-text"></figcaption>
+  </figure>
+  <dl id="werte"></dl>
+  <details id="liste-box">
+    <summary>Die nächsten Ereignisse</summary>
+    <ol id="liste"></ol>
+  </details>
+  <details id="erklaerung-jupiter">
+    <summary>Was ist die 1:2:4-Resonanz?</summary>
+    <p>Während Ganymed Jupiter einmal umrundet, schafft Europa zwei Umläufe und Io vier. Io und Europa überholen sich deshalb immer an fast derselben Stelle ihrer Bahn, Europa und Ganymed genau gegenüber. Die beiden gestrichelten Linien zeigen diese Treffpunkte.</p>
+    <p>Die Umlaufzeiten stehen nicht ganz im Verhältnis 1:2:4. Die Treffpunkte wandern dadurch langsam rückwärts, in rund 16 Monaten einmal herum. Beide Linien drehen sich aber gleich schnell und bleiben einander gegenüber. Das sagt der Laplace-Winkel λ(Io) − 3 λ(Europa) + 2 λ(Ganymed), er liegt immer nahe 180°.</p>
+    <p>Die drei Monde stehen dadurch nie gemeinsam auf einer Seite in einer Reihe. Ein Dreifachschatten gelingt nur mit Kallisto, die nicht zur Resonanz gehört. Der regelmäßige Zug der Nachbarn hält Ios Bahn leicht elliptisch. Die Gezeiten kneten Io deshalb ständig durch und heizen seine Vulkane.</p>
+  </details>
+  <details id="erklaerung-saturn" hidden>
+    <summary>Resonanzen bei Saturn</summary>
+    <p>Enceladus läuft zweimal um Saturn, während Dione einmal herumkommt. Die gestrichelte Linie zeigt, wo sich die beiden überholen. Die Resonanz hält Enceladus’ Bahn elliptisch, und die Gezeitenwärme treibt die Geysire an seinem Südpol an.</p>
+    <p>Auch Mimas und Tethys stehen im Verhältnis 2:1. Mimas pendelt dabei in rund 70 Jahren um mehr als 40° vor und zurück.</p>
+    <p>Schattenwürfe sind seltener als bei Jupiter, weil Saturns Achse um fast 27° geneigt ist. Titans Schatten trifft Saturn nur rund um die Tagundnachtgleichen, also etwa alle 15 Jahre.</p>
+  </details>
+  <p class="fussnote">Alles ist so gezeigt, wie es auf der Erde ankommt. Die Lichtlaufzeit ist eingerechnet. Mondbahnen angepasst an JPL Horizons, gültig 1900 bis 2100. Zeiten der Ereignisse gelten für die Mitte des Mondes oder Schattens und sind auf wenige Minuten genau. Wolken und Mondoberflächen sind nur angedeutet.</p>
+</aside>
+
+<div id="steuerung" class="glas">
+  <div class="zeile">
+    <button id="planet-jupiter" class="knopf klein planet aktiv" type="button">Jupiter</button>
+    <button id="planet-saturn" class="knopf klein planet" type="button">Saturn</button>
+    <span class="trenner"></span>
+    <button id="btn-zurueck" class="knopf" type="button" aria-label="Rückwärts" title="Rückwärts (mehrfach drücken = schneller)">⏪</button>
+    <button id="btn-play" class="knopf gross" type="button" aria-label="Anhalten" title="Anhalten / Abspielen (Leertaste)">⏸</button>
+    <button id="btn-vor" class="knopf" type="button" aria-label="Vorwärts" title="Vorwärts (mehrfach drücken = schneller)">⏩</button>
+    <button id="tempo" class="knopf tempo" type="button" title="Tempo wechseln"></button>
+    <div id="datum" aria-live="off"></div>
+  </div>
+  <div class="zeile">
+    <button id="btn-schatten-zurueck" class="knopf klein" type="button" title="Zum vorigen Mondschatten auf dem Planeten">⏮ Schatten</button>
+    <button id="btn-schatten-vor" class="knopf klein" type="button" title="Zum nächsten Mondschatten auf dem Planeten">Schatten ⏭</button>
+    <button id="btn-doppel" class="knopf klein" type="button" title="Zum nächsten Moment mit zwei Schatten auf dem Planeten">2 Schatten ⏭</button>
+    <button id="btn-dreifach" class="knopf klein" type="button" title="Zum nächsten Moment mit drei Schatten auf Jupiter">3 Schatten ⏭</button>
+    <button id="btn-treffen" class="knopf klein" type="button" title="Zum nächsten Überholen zweier Monde in Resonanz">Mondtreffen ⏭</button>
+    <span class="trenner"></span>
+    <label class="eingabe">
+      <span>Datum</span>
+      <input type="date" id="datum-eingabe" min="1900-01-01" max="2100-12-31">
+    </label>
+    <button id="btn-springen" class="knopf klein" type="button">Springen</button>
+    <button id="btn-heute" class="knopf klein" type="button">Heute</button>
+  </div>
+  <div class="zeile">
+    <button id="ansicht-schraeg" class="knopf klein ansicht" type="button">Schräg</button>
+    <button id="ansicht-oben" class="knopf klein ansicht" type="button" title="Auf den Nordpol. Hier sieht man die Resonanz am besten">Oben</button>
+    <button id="ansicht-erde" class="knopf klein ansicht" type="button" title="Aus der Richtung der Erde">Von der Erde</button>
+    <button id="ansicht-nah" class="knopf klein ansicht" type="button" title="Nah am Planeten, mit Blick auf die Mondschatten">Planet nah</button>
+    <span class="trenner"></span>
+    <button id="btn-resonanz" class="knopf klein aktiv" type="button" title="Linien, an denen sich die Monde in Resonanz überholen">Treffpunkte</button>
+    <button id="btn-kegel" class="knopf klein aktiv" type="button" title="Kernschatten des Planeten und der Monde">Schattenkegel</button>
+    <button id="btn-namen" class="knopf klein aktiv" type="button">Namen</button>
+  </div>
+</div>
+
+<p id="hilfe">Ziehen: drehen · Rad: zoomen · Rechte Maustaste: verschieben · Leertaste: Start/Stopp</p>
+
+<noscript><p class="noscript">Für das 3D-Modell wird JavaScript benötigt.</p></noscript>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

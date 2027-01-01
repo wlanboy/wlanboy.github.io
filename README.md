@@ -9,10 +9,8 @@ Private homepage hosted by GitHub Pages — a portfolio explorer that automatica
 ## Structure
 
 Pages are grouped by topic: `ki/`, `kubernetes/`, `netzwerk/`, `messaging/`, `daten/`, `linux/`, `astronomie/`,
-`hardware/` and `freizeit/`. Each folder has an `index.html` that lists its pages. A new page goes into one of these
-folders and gets a card on the start page and on the folder's overview.
-
-The HTML files left at the old addresses only redirect to the new location.
+`hardware/`, `freizeit/`, `fraktale/`, `uhren/` and `xrepo/`. Each folder has an `index.html` as its entry page.
+A new page goes into one of these folders and gets a card on the start page and on the folder's overview.
 
 ## Data generation
 
@@ -21,21 +19,10 @@ updated once a day.
 
 - **Favorites**: `fav.json` lists repository names (case-insensitive) that are pinned to the top of the repository list in the given order and marked with a star. All other repositories follow, newest first.
 - **Frontend**: Vanilla HTML/CSS/JavaScript, no framework dependencies.
-- **Deployment**: GitHub Pages (static files only) or Kubernetes via the included Helm chart.
+- **Deployment**: GitHub Pages (static files only).
 
 ## Run locally
 
 ```bash
 python3 -m http.server 8000
 ```
-
-## Kubernetes deployment
-
-A Helm chart is provided in [website-chart/](website-chart/) for self-hosted deployment.
-
-Features:
-
-- Init container pulls this repository at startup
-- TLS support via cert-manager (`values.yaml`)
-- Istio Gateway + VirtualService integration
-- Simplified no-SSL variant (`values-simple.yaml`)

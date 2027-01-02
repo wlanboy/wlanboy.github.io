@@ -17,14 +17,13 @@
     <a class="feature-btn" href="./fraktale/index.html" title="Simulationen, Fraktale und Visualisierungen im Browser."><span class="feature-title">Fraktale</span></a>
   </div>
   <div id="search-wrapper">
-    <input type="text" id="search" placeholder="Alles durchsuchen: Wissen, Tools, Projekte, READMEs…" aria-label="Suche">
+    <input type="text" id="search" placeholder="Wissen und Tools durchsuchen…" aria-label="Suche">
   </div>
 </header>
 
 <nav id="rubrics" role="tablist" aria-label="Rubriken">
   <button class="rubric rubric-wissen" type="button" role="tab" id="tab-wissen" aria-controls="panel-wissen" aria-selected="false"><span class="feature-title">Wissen<span class="hit-count"></span></span><span class="feature-desc">Konzepte, Bad Cases und Erklärungen zu Kubernetes, Istio, Kafka, Knative, Valkey, PostgreSQL, Linux und mehr.</span></button>
   <button class="rubric rubric-tools" type="button" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false"><span class="feature-title">Tools<span class="hit-count"></span></span><span class="feature-desc">Anleitungen und kleine Werkzeuge rund um Server, Netzwerk, Hardware und Kubernetes.</span></button>
-  <button class="rubric rubric-repos" type="button" role="tab" id="tab-repos" aria-controls="panel-repos" aria-selected="false"><span class="feature-title">Repositories<span class="hit-count"></span></span><span class="feature-desc" id="repo-desc">READMEs, Module und Doku aus meinen GitHub-Repositories, neueste zuerst.</span></button>
 </nav>
 
 <p id="no-results" class="hidden">Keine Treffer.</p>
@@ -154,19 +153,6 @@
     </div>
   </div>
 </section>
-<section id="panel-repos" class="panel panel-repos hidden" role="tabpanel" aria-labelledby="tab-repos">
-  <div id="grid"></div>
-</section>
-
-<div id="modal" class="hidden">
-  <div id="modalContent">
-    <button id="modalClose">✕</button>
-    <h2 id="modalTitle"></h2>
-    <h4 id="modalRepo"></h4>
-    <pre id="modalText"></pre>
-    <a id="modalLink" href="#" target="_blank" rel="noopener noreferrer">Auf GitHub öffnen</a>
-  </div>
-</div>
 
 <script src="script.js"></script>
 </body>

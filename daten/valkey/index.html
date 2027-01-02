@@ -174,7 +174,7 @@
       <ul>
         <li>Ein Befehl, der über viele Elemente läuft (<code>KEYS *</code>, <code>HGETALL</code> auf einem riesigen Hash), hält alle anderen Clients auf.</li>
         <li>Lua-Skripte und Functions laufen ebenfalls am Stück. Lange Skripte blockieren genauso.</li>
-        <li>Für einen RDB-Snapshot forkt Valkey per Default. Geänderte Speicherseiten werden dabei kopiert, das kostet zusätzlichen RAM. Seit 9.2 geht es auch ohne Fork (<code>forkless-infrastructure-enabled</code>, <code>bgsave-default-method</code>).</li>
+        <li>Für einen RDB-Snapshot forkt Valkey per Default. Geänderte Speicherseiten werden dabei kopiert, das kostet zusätzlichen RAM. Seit 9.2 geht es auch ohne Fork (<code>forkless-infrastructure-enabled yes</code> zusammen mit <code>forkless-policy prefer-forkless</code>).</li>
       </ul>
     </div>
   </div>
@@ -203,9 +203,17 @@
 
   <div class="card risk">
     <h3>Falle beim Restore</h3>
-    <p>Startet Valkey mit <code>appendonly yes</code> und findet ein AOF-Verzeichnis auf dem Volume, lädt es das AOF und
-       übergeht ein daneben liegendes <code>dump.rdb</code>. Wer Backups als RDB-Datei zurückspielt, muss das beim Restore
-       berücksichtigen oder bleibt bei reinem RDB.</p>
+    <p>Mit <code>appendonly yes</code> lädt Valkey beim Start nie ein <code>dump.rdb</code>, auch wenn es noch kein
+       AOF-Verzeichnis gibt. Die Instanz startet leer, und mit <code>save</code>-Regeln überschreibt sie beim Beenden
+       die Datei mit dem leeren Stand. Eine RDB-Datei spielt man deshalb so zurück, mit einer Kopie des Backups an
+       anderer Stelle:</p>
+    <ol>
+      <li>Mit <code>appendonly no</code> starten und mit <code>DBSIZE</code> prüfen, ob die Daten da sind.</li>
+      <li><code>CONFIG SET appendonly yes</code> ausführen. Valkey schreibt damit das AOF aus dem geladenen Stand.</li>
+      <li>Warten, bis <code>INFO persistence</code> bei <code>aof_rewrite_in_progress</code> und
+          <code>aof_rewrite_scheduled</code> eine 0 zeigt.</li>
+      <li>Erst dann die Konfiguration auf <code>appendonly yes</code> umstellen.</li>
+    </ol>
   </div>
 </section>
 

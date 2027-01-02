@@ -13,8 +13,8 @@ const devices = [
     network: "100 Mbit LAN · USB 2.0 ×2",
     os: "Raspberry Pi OS 32-Bit · Linux",
     usecase: "IoT, Lernen, einfache Miniserver",
-    cb23: 30,
-    perf: 0.2
+    cb23: 20,
+    est: true
   },
   {
     name: "Raspberry Pi 2 Model B",
@@ -28,10 +28,10 @@ const devices = [
     tdp: "~3 W",
     storage: "MicroSD",
     network: "100 Mbit LAN · USB 2.0 ×4",
-    os: "Raspberry Pi OS 32/64-Bit · Linux",
+    os: "Raspberry Pi OS 32-Bit · Linux",
     usecase: "Miniserver, IoT, Heimautomation",
-    cb23: 200,
-    perf: 1.2
+    cb23: 120,
+    est: true
   },
   {
     name: "Odroid C2",
@@ -47,8 +47,8 @@ const devices = [
     network: "GbE · USB 2.0 ×4 · HDMI 2.0 (4K/60)",
     os: "Ubuntu · Android · Linux",
     usecase: "Miniserver, IoT, Heimautomation",
-    cb23: 450,
-    perf: 2.8
+    cb23: 280,
+    est: true
   },
   {
     name: "Bqeel Z83 II",
@@ -57,15 +57,14 @@ const devices = [
     vendorLabel: "Intel",
     cpu: "Atom x5-Z8350 · 4C/4T · 1.44 / 1.92 GHz",
     ram: "2 GB DDR3L-1600",
-    gpu: "Intel HD Graphics 400 · ~230 GFLOPS",
+    gpu: "Intel HD Graphics 400 · ~96 GFLOPS",
     tdpW: 4,
     tdp: "4 W",
     storage: "32 GB eMMC",
     network: "100 Mbit LAN · WiFi 5 · BT 4.0 · USB 3.0",
     os: "Windows 10 · Linux",
     usecase: "Thin Client, HTPC, leichtes Büro",
-    cb23: 600,
-    perf: 3.8
+    cb23: 440
   },
   {
     name: "Raspberry Pi 400",
@@ -74,15 +73,15 @@ const devices = [
     vendorLabel: "ARM",
     cpu: "Cortex-A72 · 4C/4T · 1.8 GHz",
     ram: "4 GB LPDDR4-3200",
-    gpu: "VideoCore VI · ~55 GFLOPS",
+    gpu: "VideoCore VI · ~32 GFLOPS",
     tdpW: 5,
     tdp: "~5 W",
     storage: "MicroSD",
     network: "GbE · WiFi 5 · BT 5.0 · USB 3.0 ×2",
     os: "Raspberry Pi OS 64-Bit · Linux",
     usecase: "Desktop-Ersatz, Entwicklung, Bildung",
-    cb23: 2000,
-    perf: 12.5
+    cb23: 700,
+    est: true
   },
   {
     name: "Intel NUC7PJYH",
@@ -91,15 +90,14 @@ const devices = [
     vendorLabel: "Intel",
     cpu: "Pentium Silver J5005 · 4C/4T · 1.50 / 2.80 GHz",
     ram: "8 GB DDR4-2400",
-    gpu: "Intel UHD Graphics 605 · ~403 GFLOPS",
+    gpu: "Intel UHD Graphics 605 · ~230 GFLOPS",
     tdpW: 10,
     tdp: "10 W",
     storage: "M.2 SATA + 2,5\" SATA",
     network: "GbE · WiFi 5 · BT 5.0 · USB 3.1 · HDMI 2.0",
     os: "Windows · Linux",
     usecase: "Heimserver, Büro, HTPC",
-    cb23: 2200,
-    perf: 13.7
+    cb23: 1571
   },
   {
     name: "Intel NUC (i5-7260U)",
@@ -108,15 +106,15 @@ const devices = [
     vendorLabel: "Intel",
     cpu: "Core i5-7260U · 2C/4T · 2.20 / 3.40 GHz",
     ram: "32 GB DDR4-2133",
-    gpu: "Intel Iris Plus 640 · ~832 GFLOPS",
+    gpu: "Intel Iris Plus 640 · ~730 GFLOPS",
     tdpW: 15,
     tdp: "15 W",
     storage: "M.2 NVMe + 2,5\" SATA",
     network: "Thunderbolt 3 · GbE · WiFi 5 · BT · USB 3.0 · HDMI",
     os: "Windows · Linux",
     usecase: "Entwicklung, Virtualisierung, Büro",
-    cb23: 2800,
-    perf: 17.5
+    cb23: 2400,
+    est: true
   },
   {
     name: "AWOW Mini PC (N150)",
@@ -125,15 +123,14 @@ const devices = [
     vendorLabel: "Intel",
     cpu: "Intel N150 · 4C/4T · 0.80 / 3.60 GHz",
     ram: "16 GB DDR4-3200",
-    gpu: "Intel UHD Graphics (48 EU) · ~730 GFLOPS",
+    gpu: "Intel UHD Graphics (24 EU) · ~384 GFLOPS",
     tdpW: 6,
     tdp: "6 W",
     storage: "NVMe M.2 (PCIe 3.0)",
     network: "GbE · WiFi 5 · BT 4.2 · USB 3.2 · HDMI 2.0 · DP 1.4",
     os: "Windows 11 · Linux",
     usecase: "Energieeffizienter Server, NAS, Thin Client",
-    cb23: 4700,
-    perf: 29
+    cb23: 2700
   },
   {
     name: "GMKtec G3 Plus (N150)",
@@ -141,16 +138,15 @@ const devices = [
     vendor: "intel",
     vendorLabel: "Intel",
     cpu: "Intel N150 · 4C/4T · 0.80 / 3.60 GHz",
-    ram: "16 GB DDR5-4800",
-    gpu: "Intel UHD Graphics (48 EU) · ~730 GFLOPS",
+    ram: "16 GB DDR4-3200",
+    gpu: "Intel UHD Graphics (24 EU) · ~384 GFLOPS",
     tdpW: 6,
     tdp: "6 W",
-    storage: "NVMe M.2 (PCIe 3.0)",
-    network: "2,5 GbE · WiFi 6 · BT 5.2 · USB 3.2 · HDMI 2.0 · DP 1.4",
+    storage: "M.2 NVMe (PCIe 3.0) + M.2 SATA",
+    network: "2,5 GbE · WiFi 6 · BT 5.2 · USB 3.2 · HDMI 2.0 ×2",
     os: "Windows 11 · Linux",
     usecase: "Energieeffizienter Server, NAS, Büro",
-    cb23: 4800,
-    perf: 30
+    cb23: 2700
   },
   {
     name: "Beelink SER5 (5800H)",
@@ -159,15 +155,14 @@ const devices = [
     vendorLabel: "AMD",
     cpu: "Ryzen 7 5800H · 8C/16T · 3.20 / 4.40 GHz",
     ram: "16 GB DDR4-3200",
-    gpu: "Radeon RX Vega 8 · ~1126 GFLOPS",
+    gpu: "Radeon RX Vega 8 · ~2048 GFLOPS",
     tdpW: 45,
     tdp: "45 W (konfig.)",
     storage: "M.2 NVMe (PCIe 3.0) + 2,5\" SATA",
     network: "2,5 GbE · WiFi 6 · BT 5.0 · USB 3.2 · HDMI 2.0 · DP 1.4",
     os: "Windows 11 · Linux",
     usecase: "Entwicklung, Heimserver, Virtualisierung",
-    cb23: 13500,
-    perf: 84
+    cb23: 12200
   },
   {
     name: "GMKtec M8 (Ryzen 5 PRO 6650H)",
@@ -179,12 +174,12 @@ const devices = [
     gpu: "Radeon 660M RDNA 2 · ~1500 GFLOPS",
     tdpW: 45,
     tdp: "45–54 W (konfig.)",
-    storage: "M.2 NVMe (PCIe 3.0)",
-    network: "2× 2,5 GbE · WiFi 6E · BT 5.2 · USB4 40 Gbps · OCuLink · USB 3.2 Gen2 ×3 · HDMI 2.1 · DP 1.4",
+    storage: "2× M.2 NVMe (PCIe 4.0)",
+    network: "2× 2,5 GbE · WiFi 6E · BT 5.2 · USB4 40 Gbps · OCuLink · USB 3.2 Gen2 ×3 · HDMI 2.0 · DP 1.4",
     os: "Windows 11 · Linux",
     usecase: "Entwicklung, Heimserver, Virtualisierung",
-    cb23: 11500,
-    perf: 72
+    cb23: 10200,
+    est: true
   },
   {
     name: "Minisforum UM890 Pro",
@@ -193,19 +188,23 @@ const devices = [
     vendorLabel: "AMD",
     cpu: "Ryzen 9 8945HS · 8C/16T · 4.00 / 5.20 GHz",
     ram: "32 GB DDR5-5600",
-    gpu: "Radeon 780M RDNA 3 · ~3700 GFLOPS",
+    gpu: "Radeon 780M RDNA 3 · ~4300 GFLOPS",
     tdpW: 65,
     tdp: "45–65 W (konfig.)",
-    storage: "M.2 NVMe (PCIe 4.0) + 2,5\" SATA",
-    network: "2,5 GbE · WiFi 6E · BT 5.3 · USB 4 · TB4 · HDMI 2.1 · DP 2.0",
+    storage: "2× M.2 NVMe (PCIe 4.0)",
+    network: "2× 2,5 GbE · WiFi 6E · BT 5.3 · USB4 ×2 · OCuLink · HDMI 2.1 · DP 1.4",
     os: "Windows 11 · Linux",
     usecase: "Workstation, Gaming, KI/ML, Virtualisierung",
-    cb23: 16000,
-    perf: 100
+    cb23: 17000
   }
 ];
 
-devices.forEach(d => { d.eff = Math.round(d.cb23 / d.tdpW); });
+// est: true markiert geschätzte Cinebench-Werte, perf ist der Anteil am schnellsten Gerät
+const maxCb23 = Math.max(...devices.map(d => d.cb23));
+devices.forEach(d => {
+  d.perf = d.cb23 / maxCb23 * 100;
+  d.eff = Math.round(d.cb23 / d.tdpW);
+});
 const maxEff = Math.max(...devices.map(d => d.eff));
 
 function getPerfClass(perf) {
@@ -228,14 +227,14 @@ function renderCards(sorted) {
       <div class="perf-section">
         <div class="perf-label">
           <span>Cinebench R23 Multi-Core</span>
-          <span>${d.cb23.toLocaleString('de-DE')}</span>
+          <span>${d.est ? '≈ ' : ''}${d.cb23.toLocaleString('de-DE')}${d.est ? ' (geschätzt)' : ''}</span>
         </div>
         <div class="perf-bar-bg">
           <div class="perf-bar-fill ${getPerfClass(d.perf)}" style="width:${Math.max(d.perf, 0.5)}%"></div>
         </div>
         <div class="perf-label" style="margin-top:6px">
           <span>Effizienz (CB/W)</span>
-          <span>${d.eff}</span>
+          <span>${d.est ? '≈ ' : ''}${d.eff}</span>
         </div>
         <div class="eff-bar-bg">
           <div class="eff-bar-fill" style="width:${effPct}%"></div>
@@ -269,7 +268,10 @@ document.querySelectorAll('.sort-btn').forEach(btn => {
   });
 });
 
-document.getElementById('toggleTheme').addEventListener('click', () =>
-  document.body.classList.toggle('light'));
+if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+document.getElementById('toggleTheme').addEventListener('click', () => {
+  document.body.classList.toggle('light');
+  localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+});
 
 sortAndRender('perf');

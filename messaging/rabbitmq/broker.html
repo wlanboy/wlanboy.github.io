@@ -25,7 +25,7 @@
   <div class="tag">Messaging &middot; RabbitMQ 4.x</div>
   <h1>RabbitMQ: Routing im Broker</h1>
   <p>RabbitMQ entscheidet beim Eintreffen einer Nachricht, welche Queues sie bekommen. Consumer erhalten nur,
-     was zu ihren Bindings passt, und bestätigen jede Nachricht einzeln.<br>Stand: November 2026</p>
+     was zu ihren Bindings passt, und bestätigen jede Nachricht einzeln.<br>Stand: Januar 2027</p>
 </div>
 
 <main>
@@ -133,7 +133,7 @@
       <tr><td><strong>Nach dem Ack</strong></td><td>gelöscht</td><td>gelöscht</td><td>bleibt bis zur Retention</td></tr>
       <tr><td><strong>Replay</strong></td><td>nein</td><td>nein</td><td>ja, ab Offset oder Zeitpunkt</td></tr>
       <tr><td><strong>Ausfallsicherheit</strong></td><td>keine Replikation</td><td>übersteht Ausfall einer Minderheit</td><td>übersteht Ausfall einer Minderheit</td></tr>
-      <tr><td><strong>Fan-out</strong></td><td>eine Kopie pro Queue</td><td>eine Kopie pro Queue und Replikat</td><td>ein Log, viele Leser</td></tr>
+      <tr><td><strong>Fan-out</strong></td><td>eine Kopie pro Queue, über 4 KB nur eine pro Virtual Host</td><td>eine Kopie pro Queue und Replikat</td><td>ein Log, viele Leser</td></tr>
       <tr><td><strong>Einsatz</strong></td><td>temporäre, exklusive oder Reply-Queues</td><td>Standard für dauerhafte Arbeits-Queues</td><td>Broadcast, Replay, große Backlogs</td></tr>
     </tbody>
   </table>
@@ -142,7 +142,7 @@
     <p style="margin-bottom:0">
       RabbitMQ 4.0 hat <strong>Classic Mirrored Queues entfernt</strong>. Wer Replikation braucht, nutzt Quorum
       Queues oder Streams. Quorum Queues haben seit 4.0 ein Standard-<code>delivery-limit</code> von 20 und
-      unterstützen zwei Prioritätsstufen.
+      seit 4.3 32 strikte Prioritätsstufen (0 bis 31). Davor waren es zwei.
     </p>
   </div>
 
@@ -163,9 +163,11 @@
     </div>
     <div class="card info">
       <h3 style="margin-top:0">Consumer Acks und Prefetch</h3>
-      <p>Der Consumer bestätigt jede Nachricht mit <code>ack</code> oder lehnt sie mit <code>nack</code> ab.
+      <p>Der Consumer bestätigt jede Nachricht mit <code>ack</code> oder lehnt sie mit <code>nack</code> oder <code>reject</code> ab.
          Stirbt er vorher, stellt RabbitMQ die Nachricht neu zu. <code>basic.qos</code> begrenzt, wie viele
-         unbestätigte Nachrichten ein Consumer gleichzeitig hält.</p>
+         unbestätigte Nachrichten ein Consumer gleichzeitig hält. Bei Quorum Queues gilt außerdem ein Ack-Timeout von
+         30 Minuten. Danach geht die Nachricht zurück in die Queue, und RabbitMQ beendet den Consumer. Für längere Jobs
+         muss <code>consumer_timeout</code> höher stehen.</p>
     </div>
     <div class="card info">
       <h3 style="margin-top:0">Dead Letter Exchange</h3>
@@ -174,8 +176,10 @@
     </div>
     <div class="card info">
       <h3 style="margin-top:0">Poison Messages</h3>
-      <p>Quorum Queues zählen Zustellversuche. Nach Erreichen des <code>delivery-limit</code> verwirft die Queue die
-         Nachricht oder schickt sie an den Dead Letter Exchange, statt sie endlos neu zuzustellen.</p>
+      <p>Quorum Queues zählen gescheiterte Zustellungen. Über dem <code>delivery-limit</code> verwirft die Queue die
+         Nachricht oder schickt sie an den Dead Letter Exchange. Seit 4.3 zählen nur noch <code>reject</code> und
+         abgebrochene Channels. Ein <code>nack</code> mit <code>requeue=true</code> zählt nicht mit und kann die
+         Nachricht endlos kreisen lassen. Wer sich auf das Limit verlässt, nimmt <code>reject</code>.</p>
     </div>
   </div>
 
@@ -189,6 +193,19 @@ rabbitmqctl set_policy orders <span class="str">"^orders$"</span> \
 <span class="cm"># Retry-Queue: nach 30 s zurück an den Arbeits-Exchange</span>
 rabbitmqctl set_policy orders-retry <span class="str">"^orders\.retry$"</span> \
   <span class="str">'{"message-ttl":30000,"dead-letter-exchange":"orders"}'</span> --apply-to queues</pre>
+
+  <div class="card note">
+    <p>
+      Seit RabbitMQ 4.3 können Quorum Queues das selbst: Mit <strong>Delayed Retry</strong> hält die Queue eine
+      abgelehnte Nachricht zurück, bevor sie sie neu zustellt. Die RabbitMQ-Doku empfiehlt das statt des Kreislaufs
+      über DLX und TTL, denn Dead Lettering kann in der Voreinstellung (<code>at-most-once</code>) Nachrichten verlieren.
+      Der Consumer lehnt dafür mit <code>requeue=true</code> ab. Die Wartezeit wächst nur mit gezählten
+      Fehlversuchen, also mit <code>reject</code>, bei <code>nack</code> bleibt es beim Minimum.
+    </p>
+    <pre style="margin-bottom:0">rabbitmqctl set_policy orders <span class="str">"^orders$"</span> \
+  <span class="str">'{"delayed-retry-type":"all","delayed-retry-min":30000,"delayed-retry-max":300000,"delivery-limit":5,"dead-letter-exchange":"orders.dlx"}'</span> \
+  --apply-to quorum_queues</pre>
+  </div>
 </section>
 
 <!-- ═══════════════════ 5. STÄRKEN ═══════════════════ -->
@@ -251,7 +268,7 @@ rabbitmqctl set_policy orders-retry <span class="str">"^orders\.retry$"</span> \
       <tr><td><strong>Nach dem Lesen</strong></td><td>gelöscht nach Ack</td><td>bleibt bis zur Retention</td></tr>
       <tr><td><strong>Replay</strong></td><td>nur mit Streams</td><td>ja</td></tr>
       <tr><td><strong>Reihenfolge</strong></td><td>pro Queue, mit einem aktiven Consumer</td><td>pro Partition</td></tr>
-      <tr><td><strong>Fehlerbehandlung</strong></td><td>pro Nachricht: nack, Requeue, DLX, delivery-limit</td><td>pro Offset, Retry-Topics baut der Client</td></tr>
+      <tr><td><strong>Fehlerbehandlung</strong></td><td>pro Nachricht: nack, reject, Requeue, DLX, delivery-limit</td><td>Consumer Groups: pro Offset, Retry-Topics baut der Client. Share Groups (seit 4.2): Ack und Zählung pro Record, DLQ seit 4.4</td></tr>
       <tr><td><strong>Stark bei</strong></td><td>Aufgaben-Queues, selektives Routing, Request/Reply, IoT</td><td>Event-Logs, Replay, Stream-Processing, sehr hoher Durchsatz</td></tr>
     </tbody>
   </table>

@@ -17,7 +17,7 @@
         RabbitMQ filtert im Broker und speichert pro passender Queue eine Kopie. Bei selektivem Routing ist das
         günstig. Bei Fan-out an viele Queues wächst die Last mit der Zahl der Queues und Replikate.
       </p>
-      <p class="lead">Stand: November 2026 · <a href="broker.html">Konzepte und Stärken</a></p>
+      <p class="lead">Stand: Januar 2027 · <a href="broker.html">Konzepte und Stärken</a></p>
     </header>
 
     <!-- ============ 4 STUFEN ============ -->
@@ -159,6 +159,8 @@
       <p class="nuance">
         Bei Topic- und Direct-Exchanges zählen nur die Queues, deren Binding passt. Solange jede Nachricht wenige
         Queues trifft, bleiben die Kosten pro Nachricht konstant, egal wie viele Queues am Exchange hängen.
+        Classic Queues legen Nachrichten über 4&nbsp;KB nur einmal pro Virtual Host ab. Die Rechnung oben gilt deshalb für
+        Quorum Queues.
       </p>
     </section>
 

@@ -4,7 +4,8 @@
 //   Sonne: Kap. 25, geringe Genauigkeit (etwa 0,01°)
 //   Mond: Kap. 47, die größten Terme der Tabellen 47.A und 47.B (etwa 0,01° in Länge und Breite)
 //   Mondphasen und Finsternisse: Kap. 49 und 54, Zeiten auf wenige Minuten genau
-//   ΔT: Polynome von Espenak und Meeus (NASA Five Millennium Canon)
+//   ΔT: Polynome von Espenak und Meeus (NASA Five Millennium Canon), ab dem Jahr 500
+//   https://eclipse.gsfc.nasa.gov/SEhelp/deltatpoly2004.html
 //
 // Koordinaten: geozentrisch, Ekliptik und mittleres Äquinoktium des Datums.
 // Zeiten: JD in UT, intern für die Bahnen JDE = JD + ΔT.
@@ -28,7 +29,23 @@ export const msAusJd = jd => (jd - 2440587.5) * 86400000;
 export function deltaT(jd) {
   const y = 2000 + (jd - 2451544.5) / 365.25;
   let t;
-  if (y < 1900 || y >= 2150) { const u = (y - 1820) / 100; return -20 + 32 * u * u; }
+  if (y < 500 || y >= 2150) { const u = (y - 1820) / 100; return -20 + 32 * u * u; }
+  if (y < 1600) {
+    t = (y - 1000) / 100;
+    return 1574.2 - 556.01 * t + 71.23472 * t ** 2 + 0.319781 * t ** 3 - 0.8503463 * t ** 4 - 0.005050998 * t ** 5
+      + 0.0083572073 * t ** 6;
+  }
+  if (y < 1700) { t = y - 1600; return 120 - 0.9808 * t - 0.01532 * t ** 2 + t ** 3 / 7129; }
+  if (y < 1800) { t = y - 1700; return 8.83 + 0.1603 * t - 0.0059285 * t ** 2 + 0.00013336 * t ** 3 - t ** 4 / 1174000; }
+  if (y < 1860) {
+    t = y - 1800;
+    return 13.72 - 0.332447 * t + 0.0068612 * t ** 2 + 0.0041116 * t ** 3 - 0.00037436 * t ** 4 + 0.0000121272 * t ** 5
+      - 0.0000001699 * t ** 6 + 0.000000000875 * t ** 7;
+  }
+  if (y < 1900) {
+    t = y - 1860;
+    return 7.62 + 0.5737 * t - 0.251754 * t ** 2 + 0.01680668 * t ** 3 - 0.0004473624 * t ** 4 + t ** 5 / 233174;
+  }
   if (y < 1920) { t = y - 1900; return -2.79 + 1.494119 * t - 0.0598939 * t ** 2 + 0.0061966 * t ** 3 - 0.000197 * t ** 4; }
   if (y < 1941) { t = y - 1920; return 21.2 + 0.84493 * t - 0.0761 * t ** 2 + 0.0020936 * t ** 3; }
   if (y < 1961) { t = y - 1950; return 29.07 + 0.407 * t - t ** 2 / 233 + t ** 3 / 2547; }
@@ -170,15 +187,17 @@ export function finsternis(k) {
   if (!vollmond) {
     if (g > 1.5433 + u) return null;
     let typ;
-    if (g < 0.9972) {
+    const zentral = g < 0.9972;
+    // Bis 0,9972 + |u| streift der Kernschatten die Erde noch, nur seine Achse geht vorbei (nicht zentral)
+    if (g < 0.9972 + Math.abs(u)) {
       if (u < 0) typ = "total";
       else if (u > 0.0047) typ = "ringförmig";
-      else typ = u < 0.00464 * Math.sqrt(1 - gamma * gamma) ? "hybrid" : "ringförmig";
+      else typ = u < 0.00464 * Math.sqrt(Math.max(0, 1 - gamma * gamma)) ? "hybrid" : "ringförmig";
     } else {
       typ = "partiell";
     }
     const groesse = typ === "partiell" ? (1.5433 + u - g) / (0.5461 + 2 * u) : null;
-    return { ...basis, art: "sonne", typ, groesse };
+    return { ...basis, art: "sonne", typ, zentral, groesse };
   }
 
   const n = 0.5458 + 0.04 * c(Mp);
@@ -186,9 +205,11 @@ export function finsternis(k) {
   const umbral = (1.0128 - u - g) / 0.545;
   if (penumbral <= 0) return null;
   const halb = r => (r > g ? 60 / n * Math.sqrt(r * r - gamma * gamma) : 0);
-  const typ = umbral >= 1 ? "total" : umbral > 0 ? "partiell" : "halbschatten";
+  // Die Größe ist auf etwa 0,005 genau. Mit diesem Spielraum stimmen mehr Grenzfälle mit dem NASA-Katalog überein
+  // und keiner weniger (geprüft 1001 bis 2100), zum Beispiel die knapp totale Finsternis vom 4.4.2015.
+  const typ = umbral >= 0.995 ? "total" : umbral > -0.005 ? "partiell" : "halbschatten";
   return {
-    ...basis, art: "mond", typ, groesse: umbral > 0 ? umbral : penumbral,
+    ...basis, art: "mond", typ, groesse: typ === "halbschatten" ? penumbral : Math.max(umbral, 0),
     dauer: { halbschatten: 2 * halb(1.5573 + u), partiell: 2 * halb(1.0128 - u), total: 2 * halb(0.4678 - u) },
   };
 }

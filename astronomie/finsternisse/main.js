@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
 import { erzeugeTexturen, scheinTextur } from "../sonnensystem/texturen.js";
+import { kalenderHinweis } from "../sonnensystem/bahnen.js";
 import {
   sonne, mond, knoten, kartesisch, jdAusMs, msAusJd, naechsteFinsternis, naechstePhase, finsternisseZwischen,
   ERDRADIUS_KM, MONDRADIUS_KM, SONNENRADIUS_KM, NEIGUNG_MONDBAHN, SCHIEFE,
 } from "./rechnung.js";
 
 const DEG = Math.PI / 180;
-const JD_MIN = 2086307.5; // 1. Januar 1000
+const JD_MIN = 2086302.5; // 1. Januar 1000
 const JD_MAX = 2817151.5; // 31. Dezember 3000
 
 // Szene: geozentrisch, Ekliptik des Datums, Einheit Erdradius. three.js: y = Ekliptikpol.
@@ -264,6 +265,7 @@ let laeuft = true, richtung = 1, tempo = 4;
 const $ = id => document.getElementById(id);
 const ui = {
   play: $("btn-play"), zurueck: $("btn-zurueck"), vor: $("btn-vor"), tempo: $("tempo"), datum: $("datum"),
+  kalender: $("kalender"),
   eingabe: $("datum-eingabe"), springen: $("btn-springen"), heute: $("btn-heute"),
   finZurueck: $("btn-fin-zurueck"), finVor: $("btn-fin-vor"), neumond: $("btn-neumond"), vollmond: $("btn-vollmond"),
   sonnefest: $("btn-sonnefest"), schatten: $("btn-schatten"), namen: $("btn-namen"),
@@ -403,7 +405,7 @@ const ART = {
   sonne: { total: "Totale Sonnenfinsternis", "ringförmig": "Ringförmige Sonnenfinsternis", hybrid: "Hybride Sonnenfinsternis", partiell: "Partielle Sonnenfinsternis" },
   mond: { total: "Totale Mondfinsternis", partiell: "Partielle Mondfinsternis", halbschatten: "Halbschatten-Mondfinsternis" },
 };
-const finsternisName = f => ART[f.art][f.typ];
+const finsternisName = f => ART[f.art][f.typ] + (f.zentral === false && f.typ !== "partiell" ? " (nicht zentral)" : "");
 const tageText = t => {
   const a = Math.abs(t);
   const txt = a < 1 ? `${zahl(a * 24, 0)} Std.` : `${zahl(a, 0)} ${Math.round(a) === 1 ? "Tag" : "Tagen"}`;
@@ -693,7 +695,10 @@ function bild(jetzt) {
   controls.update();
 
   const text = datumText(jd);
-  if (text !== letztesDatum) { ui.datum.textContent = text; letztesDatum = text; }
+  if (text !== letztesDatum) {
+    ui.datum.textContent = text; letztesDatum = text;
+    ui.kalender.textContent = kalenderHinweis(jd);
+  }
   if (jetzt - letzteWerte > 200) {
     aktualisiereWerte(d);
     zeichneHimmel(d);

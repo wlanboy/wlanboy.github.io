@@ -28,7 +28,7 @@
   <p>Alloy hat Grafana Agent und Promtail abgelöst. Die Seite zeigt, wie Alloy-Pipelines aufgebaut sind,
      was die neue OTel-Engine ändert und wann Vector, Fluent Bit oder der OpenTelemetry Collector
      die bessere Wahl sind.</p>
-  <p>Stand: Dezember 2026, Alloy 1.23</p>
+  <p>Stand: Januar 2027, Alloy 1.23</p>
 </div>
 
 <main>
@@ -38,9 +38,9 @@
   <h2><span class="num">1</span> Der LGTM-Stack: wer speichert was?</h2>
 
   <p>
-    LGTM steht für <strong>Loki, Grafana, Tempo, Mimir</strong>. Jedes Backend speichert genau ein Signal.
-    Grafana fragt alle vier ab und verknüpft sie, zum Beispiel springt man aus einer Log-Zeile mit
-    <code>trace_id</code> direkt in den Trace. Pyroscope ergänzt als fünftes Backend die Profile.
+    LGTM steht für <strong>Loki, Grafana, Tempo, Mimir</strong>. Loki, Tempo und Mimir speichern je ein Signal.
+    Grafana fragt alle drei ab und verknüpft sie, zum Beispiel springt man aus einer Log-Zeile mit
+    <code>trace_id</code> direkt in den Trace. Pyroscope ergänzt als viertes Backend die Profile.
     Davor sitzt ein Collector, der die Daten einsammelt, umbaut und verschickt. Bei Grafana ist das Alloy.
   </p>
 
@@ -169,7 +169,7 @@
 <span class="cm">// Host-Metriken: eingebauter node_exporter, liest die Host-Mounts</span>
 <span class="kw">prometheus.exporter.unix</span> <span class="str">"host"</span> {
   <span class="key">procfs_path</span> = <span class="str">"/host/proc"</span>
-  <span class="key">sysfs_path</span>  = <span class="str">"/host/sys"</span>
+  <span class="key">sysfs_path</span>  = <span class="str">"/sys"</span>
   <span class="key">rootfs_path</span> = <span class="str">"/host/root"</span>
 }
 
@@ -413,9 +413,9 @@ alloy otel validate --config=config.yaml
       <tr><td><strong>Sprache</strong></td><td>Go</td><td>Rust</td><td>C</td><td>Go</td></tr>
       <tr><td><strong>Konfiguration</strong></td><td>Alloy-Syntax, OTel-YAML in der OTel-Engine</td><td>YAML/TOML, Transformation in VRL</td><td>YAML (früher INI-artig), Lua für Sonderfälle</td><td>YAML</td></tr>
       <tr><td><strong>Stärke</strong></td><td>Prometheus-Scraping, Kubernetes-Discovery, Loki, Clustering, Profile</td><td>Log-Transformation und Routing mit hohem Durchsatz</td><td>Kleiner Footprint, Log-Sammlung auf vielen Knoten</td><td>Herstellerneutraler OTLP-Standard, größte Auswahl an Receivern</td></tr>
-      <tr><td><strong>Traces</strong></td><td>ja (otelcol.*)</td><td>nur per OTLP-Source und -Sink (Source ist Beta)</td><td>OTLP rein und raus</td><td>ja</td></tr>
+      <tr><td><strong>Traces</strong></td><td>ja (otelcol.*)</td><td>per OTLP (Source und Sink sind Beta) oder Datadog (<code>datadog_agent</code>, <code>datadog_traces</code>)</td><td>OTLP rein und raus</td><td>ja</td></tr>
       <tr><td><strong>Ziel LGTM</strong></td><td>nativ</td><td>Sink <code>loki</code>, <code>prometheus_remote_write</code>, <code>opentelemetry</code></td><td>Output <code>loki</code>, <code>prometheus_remote_write</code>, <code>opentelemetry</code></td><td>OTLP, <code>prometheusremotewrite</code></td></tr>
-      <tr><td><strong>Stand Dez. 2026</strong></td><td>1.23.0</td><td>0.64.0</td><td>5.2.2</td><td>0.166 (in Alloy 1.23)</td></tr>
+      <tr><td><strong>Stand Dez. 2026</strong></td><td>1.23.0</td><td>0.64.0</td><td>5.2.3</td><td>0.166 (in Alloy 1.23)</td></tr>
     </tbody>
   </table>
 
@@ -564,6 +564,7 @@ alloy run --config.format=promtail promtail.yaml
     <li><a href="https://grafana.com/docs/mimir/latest/get-started/about-grafana-mimir-architecture/about-ingest-storage-architecture/">Mimir-Doku: Ingest Storage</a></li>
     <li><a href="https://grafana.com/blog/2025/05/07/opentelemetry-ebpf-instrumentation-beyla-donation/">Grafana Blog: Beyla an OpenTelemetry gespendet</a></li>
     <li><a href="https://vector.dev/releases/">Vector Releases</a></li>
+    <li>Vector-Doku: <a href="https://vector.dev/docs/reference/configuration/sources/datadog_agent/">Source datadog_agent</a>, <a href="https://vector.dev/docs/reference/configuration/sinks/datadog_traces/">Sink datadog_traces</a></li>
     <li><a href="https://fluentbit.io/announcements/">Fluent Bit Release Notes</a></li>
   </ul>
 </section>

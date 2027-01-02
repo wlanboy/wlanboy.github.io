@@ -1,6 +1,6 @@
 # Fraktale
 
-Kleine Browser-Experimente in HTML, CSS und JavaScript. Es gibt keinen Build-Schritt und keine eigenen Abhängigkeiten. Nur der Markdown Converter nutzt zwei Bibliotheken, die lokal in `vendor/` liegen und mit `vendorupdate.sh` aktualisiert werden.
+Kleine Browser-Experimente in HTML, CSS und JavaScript. Es gibt keinen Build-Schritt und keine eigenen Abhängigkeiten. Nur der Markdown Converter nutzt zwei Bibliotheken, die lokal in `vendor/` liegen.
 
 ## Seiten
 

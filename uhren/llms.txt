@@ -1,6 +1,6 @@
 # uhren
 
-> Statische Website der eigenen Uhrensammlung auf GitHub Pages (https://wlanboy.github.io/uhren/). Sie zeigt eine Galerie mit Tag-Filter, eine Wunschliste, eine Detailansicht und einen Vergleich von bis zu vier Uhren mit maßstabsgetreuer Größenzeichnung. Vanilla JS ohne Framework und ohne Build, die Daten kommen aus lokalen JSON-Dateien.
+> Statische Website der eigenen Uhrensammlung. Sie zeigt eine Galerie mit Tag-Filter, eine Wunschliste, eine Detailansicht und einen Vergleich von bis zu vier Uhren mit maßstabsgetreuer Größenzeichnung. Vanilla JS ohne Framework und ohne Build, die Daten kommen aus lokalen JSON-Dateien.
 
 Daten:
 

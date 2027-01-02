@@ -5,7 +5,7 @@
 # Eigenständig: keine weiteren Dateien nötig. Die neueste Version wird bei jedem Lauf
 # online ermittelt. Ist sie schon installiert, wird nichts heruntergeladen.
 #
-#   curl -fsSL https://wlanboy.github.io/freizeit/minecraft/minecraft.sh -o minecraft.sh
+#   curl -fsSL ./freizeit/minecraft/minecraft.sh -o minecraft.sh
 #   bash minecraft.sh
 set -e
 

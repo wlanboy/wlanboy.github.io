@@ -1,10 +1,6 @@
-# wlanboy.github.io
+# wlanboy
 
-Private homepage hosted by GitHub Pages: a searchable start page for guides, tools and visualizations, grouped by topic.
-
-## Link
-
-- https://wlanboy.github.io
+Private homepage: a searchable start page for guides, tools and visualizations, grouped by topic.
 
 ## Structure
 

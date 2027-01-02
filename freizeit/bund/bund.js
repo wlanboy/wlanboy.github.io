@@ -3,7 +3,7 @@ const countries = [
   { name: "Bremen",                     capital: "Bremen",       region: "Nord", code: "HB",
     flag: "repeating-linear-gradient(to bottom, #C8102E 0 12.5%, #ffffff 12.5% 25%)" },
   { name: "Hamburg",                    capital: "Hamburg",      region: "Nord", code: "HH",
-    flag: "#ffffff", emblem: "🏰" },
+    flag: "url('data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 42 27%27%3E%3Cpath fill=%27%23C8102E%27 d=%27M0 0h42v27H0z%27/%3E%3Cpath fill=%27%23fff%27 d=%27M11 22V9h1.5v1.5h1V9h1.5v1.5h1V9H17v5h2V8l2-3 2 3v6h2V9h1.5v1.5h1V9H29v1.5h1V9h1v13h-7.5v-4a2.5 2.5 0 0 0-5 0v4z%27/%3E%3C/svg%3E') center / cover" },
   { name: "Mecklenburg-Vorpommern",     capital: "Schwerin",     region: "Nord", code: "MV",
     flag: "linear-gradient(to bottom, #003399 0 26.67%, #ffffff 26.67% 46.67%, #FFCC00 46.67% 53.33%, #ffffff 53.33% 73.33%, #C8102E 73.33% 100%)" },
   { name: "Niedersachsen",              capital: "Hannover",     region: "Nord", code: "NI",
@@ -13,7 +13,7 @@ const countries = [
 
   // Osten
   { name: "Berlin",                     capital: "Berlin",       region: "Ost",  code: "BE",
-    flag: "linear-gradient(to right, #E30017 0 20%, #ffffff 20% 80%, #E30017 80% 100%)", emblem: "🐻" },
+    flag: "linear-gradient(to bottom, #E30017 0 20%, #ffffff 20% 80%, #E30017 80% 100%)", emblem: "🐻" },
   { name: "Brandenburg",                capital: "Potsdam",      region: "Ost",  code: "BB",
     flag: "linear-gradient(to bottom, #C8102E 50%, #ffffff 50%)", emblem: "🦅" },
   { name: "Sachsen",                    capital: "Dresden",      region: "Ost",  code: "SN",
@@ -33,7 +33,7 @@ const countries = [
   { name: "Nordrhein-Westfalen",        capital: "Düsseldorf",   region: "West", code: "NW",
     flag: "linear-gradient(to bottom, #00A550 0 33.33%, #ffffff 33.33% 66.66%, #C8102E 66.66% 100%)" },
   { name: "Rheinland-Pfalz",            capital: "Mainz",        region: "West", code: "RP",
-    flag: "linear-gradient(to bottom, #000000 0 33.33%, #C8102E 33.33% 66.66%, #FFCC00 66.66% 100%)" },
+    flag: "linear-gradient(to bottom, #000000 0 33.33%, #C8102E 33.33% 66.66%, #FFCC00 66.66% 100%)", emblem: "🦁" },
   { name: "Saarland",                   capital: "Saarbrücken",  region: "West", code: "SL",
     flag: "linear-gradient(to bottom, #000000 0 33.33%, #C8102E 33.33% 66.66%, #FFCC00 66.66% 100%)", emblem: "🛡️" },
 
@@ -72,7 +72,7 @@ function buildGrid() {
       <span class="continent-badge ${continentClass[c.region]}">${continentLabel[c.region]}</span>
       <div class="country-flag" style="background:${c.flag}" title="${c.code}">${c.emblem || ''}</div>
       <div class="country-name">${c.name}</div>
-      <div class="country-capital">🏛 ${c.capital}</div>
+      <div class="country-capital">🏛 ${c.capital} · ${c.code}</div>
     `;
     grid.appendChild(card);
   });
@@ -124,7 +124,7 @@ function openModal(c, startHidden = false) {
   modalFlag.style.background = c.flag;
   modalFlag.textContent = c.emblem || '';
   modalName.textContent = c.name;
-  modalCapital.textContent = '🏛 ' + c.capital;
+  modalCapital.textContent = `🏛 ${c.capital} · ${c.code}`;
   modalInfo.classList.toggle('hidden-info', startHidden);
   modalToggle.textContent = startHidden ? 'Anzeigen' : 'Verstecken';
   modal.classList.add('open');

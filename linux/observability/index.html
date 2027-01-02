@@ -260,14 +260,20 @@ alloy otel validate --config=config.yaml
       <span class="key">inline</span>:
         <span class="key">content</span>: |
           <span class="str">prometheus.exporter.unix "host" { }</span>
-          <span class="str">...</span>
 <span class="key">receivers</span>:
   <span class="key">otlp</span>:
     <span class="key">protocols</span>:
       <span class="key">grpc</span>: {}
       <span class="key">http</span>: {}
+<span class="key">exporters</span>:
+  <span class="key">otlphttp</span>:
+    <span class="key">endpoint</span>: <span class="val">http://tempo:4318</span>
 <span class="key">service</span>:
-  <span class="key">extensions</span>: [<span class="val">alloyengine</span>]</code></pre>
+  <span class="key">extensions</span>: [<span class="val">alloyengine</span>]
+  <span class="key">pipelines</span>:
+    <span class="key">traces</span>:
+      <span class="key">receivers</span>: [<span class="val">otlp</span>]
+      <span class="key">exporters</span>: [<span class="val">otlphttp</span>]</code></pre>
     </div>
   </div>
 

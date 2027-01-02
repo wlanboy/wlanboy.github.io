@@ -258,7 +258,27 @@
     </div>
     <div>
       <h3>TLS Origination zu externem Dienst</h3>
+      <p>Die Anwendung ruft <code>http://api.github.com</code> auf. Der Sidecar leitet Port 80 auf 443 um und baut
+         TLS auf. Wer selbst <code>https://</code> aufruft, bleibt auf Port 443 und wird nicht doppelt
+         verschlüsselt.</p>
 <pre><code><span class="key">apiVersion</span>: <span class="val">networking.istio.io/v1</span>
+<span class="key">kind</span>: <span class="val">ServiceEntry</span>
+<span class="key">metadata</span>:
+  <span class="key">name</span>: <span class="val">api-github-com</span>
+<span class="key">spec</span>:
+  <span class="key">hosts</span>:
+    - <span class="val">api.github.com</span>
+  <span class="key">ports</span>:
+    - <span class="key">number</span>: <span class="val">80</span>
+      <span class="key">name</span>: <span class="val">http</span>
+      <span class="key">protocol</span>: <span class="val">HTTP</span>
+      <span class="key">targetPort</span>: <span class="val">443</span>
+    - <span class="key">number</span>: <span class="val">443</span>
+      <span class="key">name</span>: <span class="val">https</span>
+      <span class="key">protocol</span>: <span class="val">HTTPS</span>
+  <span class="key">resolution</span>: <span class="val">DNS</span>
+---
+<span class="key">apiVersion</span>: <span class="val">networking.istio.io/v1</span>
 <span class="key">kind</span>: <span class="val">DestinationRule</span>
 <span class="key">metadata</span>:
   <span class="key">name</span>: <span class="val">api-github-com</span>
@@ -266,11 +286,10 @@
   <span class="key">host</span>: <span class="val">api.github.com</span>
   <span class="key">trafficPolicy</span>:
     <span class="key">portLevelSettings</span>:
-      - <span class="key">port</span>: { <span class="key">number</span>: <span class="val">443</span> }
+      - <span class="key">port</span>: { <span class="key">number</span>: <span class="val">80</span> }
         <span class="key">tls</span>:
           <span class="key">mode</span>: <span class="val">SIMPLE</span>
-          <span class="key">sni</span>: <span class="val">api.github.com</span>
-          <span class="key">caCertificates</span>: <span class="str">/etc/istio-egress-certs/github-ca-bundle.pem</span></code></pre>
+          <span class="key">sni</span>: <span class="val">api.github.com</span></code></pre>
     </div>
   </div>
 

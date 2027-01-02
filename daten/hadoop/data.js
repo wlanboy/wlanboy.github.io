@@ -44,10 +44,10 @@
         "id": "hdfs-block",
         "label": "Blöcke & Replikation",
         "group": "hdfs",
-        "description": "HDFS speichert Dateien als Sequenz gleichgroßer Blöcke. Kleine Dateien erzeugen viele Metadatenobjekte im NameNode.",
+        "description": "HDFS speichert Dateien als Folge gleich großer Blöcke, nur der letzte darf kleiner sein. Kleine Dateien erzeugen viele Metadatenobjekte im NameNode.",
         "details": [
-          "Produktive Blockgröße für gemischte Workloads: dfs.blocksize = 33554432 (32 MB).",
-          "Begründung: 32 MB reduziert den Metadaten-Overhead pro Block gegenüber 128 MB, ohne die Fragmentierung großer Dateien zu stark zu erhöhen.",
+          "Blockgröße: dfs.blocksize = 134217728 (128 MB, Standard).",
+          "Kleinere Blöcke erhöhen die Metadatenlast: Eine Datei mit 1 GB belegt bei 128 MB acht Blöcke, bei 32 MB sind es 32. Dateien unter der Blockgröße belegen immer genau einen Block.",
           "Replikationsfaktor: dfs.replication = 3 (Standard für Produktionscluster).",
           "Replikations-Pipeline: Client → DN1 → DN2 → DN3, 64 KB Packets, ACK-Kaskade.",
           "Block-Gesundheitszustände:",
@@ -70,7 +70,7 @@
         "group": "hdfs",
         "description": "Der NameNode verwaltet den gesamten Namespace im RAM. Small-Files erhöhen die Metadatenlast massiv.",
         "details": [
-          "Produktiver Heap für Small-Files: -Xms32g -Xmx32g (bis 200 Mio. Objekte).",
+          "Heap für Small-Files, z. B. -Xms32g -Xmx32g: rechnerisch höchstens rund 90 Mio. Dateien mit je einem Block (etwa 350 Bytes pro Datei), dazu Reserve für RPC und GC.",
           "G1GC empfohlen: -XX:+UseG1GC, -XX:G1HeapRegionSize=32m.",
           "Handler für hohe Create-Last:",
           [
@@ -153,11 +153,11 @@
           "Komponenten: 2 NameNodes, 3 JournalNodes, 3 ZooKeeper-Knoten, 2 ZKFCs.",
           "Produktives Fencing:",
           [
-            "dfs.ha.fencing.methods = sshfence",
+            "dfs.ha.fencing.methods = sshfence, in der nächsten Zeile shell(/bin/true)",
             "dfs.ha.fencing.ssh.private-key-files=/etc/hadoop/conf/ha_key",
             "dfs.ha.fencing.ssh.connect-timeout=30000"
           ],
-          "Lab-Setup (nicht produktiv!): shell(/bin/true).",
+          "Warum shell(/bin/true) am Ende: Ist der alte Host ganz weg, scheitert sshfence. Ohne eine letzte Methode, die immer Erfolg meldet, bleibt der Failover hängen. Doppeltes Schreiben verhindert der QJM selbst, veraltete Lesezugriffe auf den alten Active sind kurz möglich.",
           "Failover-Ablauf: ZKFC erkennt Fehler → ZK Lock → Fencing → Promotion."
         ],
         "connections": ["hdfs-namenode-role", "hdfs-editlog", "hdfs-fsimage"]
@@ -173,8 +173,8 @@
         "description": "Trennung von Control-Path (NameNode) und Data-Path (DataNodes). Rack-Awareness steuert die Platzierung der Replikate.",
         "details": [
           "Write Path: create() → addBlock → Pipeline → ACK-Kaskade.",
-          "Rack-Awareness: DN1 (lokales Rack) → DN2 (anderes Rack) → DN3 (anderes Rack). Schützt vor Rack-Ausfall.",
-          "Pipeline-Fehlerbehandlung: Fehlerhafte DN wird aus Pipeline entfernt, Block-ID neu vergeben, fehlende Replikate nachgezogen.",
+          "Rack-Awareness: DN1 (lokal) → DN2 (anderes Rack) → DN3 (anderer Node im selben Rack wie DN2). Die Kopien liegen also in zwei Racks und überstehen einen Rack-Ausfall.",
+          "Pipeline-Fehlerbehandlung: Fehlerhafte DN wird aus Pipeline entfernt, der Block bekommt einen neuen Generation Stamp, fehlende Replikate nachgezogen.",
           "Read Path: Client liest direkt vom nächsten DataNode (nach Rack-Distanz gewählt).",
           "Short-Circuit Read: dfs.client.read.shortcircuit = true → Client liest direkt von lokalem Disk, umgeht DataNode-RPC.",
           "Voraussetzung Short-Circuit: dfs.domain.socket.path muss gesetzt sein.",
@@ -193,7 +193,7 @@
         "description": "Viele kleine Dateien belasten den NameNode durch hohe Metadatenlast. Optimierungen reduzieren RAM-Verbrauch, RPC-Last und EditLog-Druck.",
         "details": [
           "NameNode-RAM-Verbrauch: ~150 Bytes pro Inode + ~200 Bytes pro Block. Millionen kleiner Dateien erzeugen extrem viele Metadatenobjekte.",
-          "Produktive Blockgröße für Small-Files: dfs.blocksize = 33554432 (32 MB). Reduziert Metadaten-Overhead pro Block und vermeidet unnötig große Block-Einträge im NameNode.",
+          "Eine kleinere dfs.blocksize hilft nicht: Eine kleine Datei belegt immer einen Inode und einen Block, größere Dateien bekämen nur mehr Blöcke. Beim Standard von 128 MB bleiben und Dateien zusammenfassen.",
           "Replikation bleibt auf 3, da kleine Dateien anfälliger für Blockverlust sind.",
           "I/O-Puffer erhöhen: io.file.buffer.size = 262144 (256 KB) → weniger RPC-Overhead bei vielen kleinen Writes.",
           "Short-Circuit Reads aktivieren: dfs.client.read.shortcircuit = true → reduziert Latenz für kleine Dateien.",
@@ -213,7 +213,7 @@
             "dfs.datanode.max.transfer.threads = 8192 (viele kleine Blocktransfers)",
             "dfs.datanode.directoryscan.interval = 3600 (häufigere Volume-Scans)"
           ],
-          "Trash deaktiviert, um Metadatenlast zu reduzieren: fs.trash.interval = 0.",
+          "Trash: Dateien im Papierkorb belegen weiter Inodes und Blöcke. Statt ihn abzuschalten, die Aufbewahrung kurz halten oder Massenlöschungen mit hdfs dfs -rm -skipTrash ausführen.",
           "Quota Management zwingend notwendig, um unkontrolliertes Wachstum zu verhindern.",
           "Langfristige Alternativen: HAR, SequenceFiles, Apache Ozone."
         ],
@@ -232,7 +232,7 @@
           "Aufruf: hdfs balancer -threshold 10 -blockpools <pool>.",
           "Threshold: maximale prozentuale Abweichung vom Cluster-Durchschnitt (Standard: 10 %).",
           "Produktive Bandbreite für 40 GbE-Cluster: dfs.datanode.balance.bandwidthPerSec = 1073741824 (1 GiB/s).",
-          "Parallele Moves pro DataNode: dfs.datanode.balance.max.concurrent.moves = 50.",
+          "Parallele Moves pro DataNode: dfs.datanode.balance.max.concurrent.moves (Standard 100), kleiner setzen, wenn der Balancer den Betrieb stört.",
           "Small-Files erzeugen viele kleine Blöcke → Balancer häufiger ausführen oder per Cron planen.",
           "Zusammenspiel mit Storage Policies: hdfs mover -p <Pfad> verschiebt Blöcke auf das richtige Speichermedium.",
           "Balancer stoppt automatisch, wenn Threshold erreicht ist."
@@ -270,9 +270,9 @@
           "Snapshot erstellen: hdfs dfs -createSnapshot <Pfad> <Name>.",
           "Snapshots speichern nur Deltas — keine vollständige Datenkopie.",
           "Zugriff über .snapshot/<Name>/ Unterverzeichnis.",
-          "Maximum: 65536 Snapshots pro snapshotfähigem Verzeichnis.",
+          "Maximum: per Default 65536 Snapshots pro snapshotfähigem Verzeichnis.",
           "Typische Nutzung: Backup, Rollback, distcp -diff für inkrementelle Replikation.",
-          "Snapshot-Quota (max. Anzahl): hdfs dfsadmin -setSnapshotQuota <Pfad> <Anzahl>.",
+          "Obergrenze ändern: dfs.namenode.snapshot.max.limit in hdfs-site.xml. Einen dfsadmin-Befehl dafür gibt es nicht.",
           "Snapshot deaktivieren (alle Snapshots müssen vorher gelöscht sein): hdfs dfsadmin -disallowSnapshot <Pfad>."
         ],
         "connections": ["hdfs-namenode-role", "hdfs-block", "hdfs-replication-pipeline"]
@@ -288,7 +288,7 @@
         "description": "Speicheroptimierte Alternative zur Replikation.",
         "details": [
           "Typische Policy: RS-6-3-1024k.",
-          "Reduziert Speicherbedarf um 50–70%.",
+          "Halbiert den Speicherbedarf: RS-6-3 braucht 1,5× statt 3×. RS-10-4 kommt auf 1,4×.",
           "Nicht geeignet für kleine Dateien.",
           "Erfordert CPU für Encoding/Decoding."
         ],
@@ -317,7 +317,7 @@
           "Policy abfragen: hdfs storagepolicies -getStoragePolicy -path <Pfad>.",
           "Alle Policies anzeigen: hdfs storagepolicies -listPolicies.",
           "Mover-Tool: hdfs mover -p <Pfad> verschiebt Blöcke gemäß aktueller Policy.",
-          "Kombination mit Erasure Coding: COLD-Daten mit RS-6-3 spart 50–70 % Speicher."
+          "Kombination mit Erasure Coding: COLD-Daten mit RS-6-3 brauchen halb so viel Speicher wie mit dreifacher Replikation."
         ],
         "connections": ["hdfs-erasurecoding", "hdfs-block", "hdfs-datanode-role"]
       },
@@ -347,7 +347,7 @@
             "autopurge.snapRetainCount = 3",
             "autopurge.purgeInterval = 1"
           ],
-          "Monitoring: ZooKeeper-Metriken via JMX oder 4-Letter-Words (mntr, stat, ruok).",
+          "Monitoring: ZooKeeper-Metriken via JMX oder 4-Letter-Words. Freigegeben ist nur srvr, für mntr, stat und ruok 4lw.commands.whitelist setzen.",
           "Produktiv: dedizierte Hosts, SSDs, kein Swap (vm.swappiness = 0)."
         ],
         "connections": ["zkfc", "journalnode", "namenode", "resourcemanager"]
@@ -393,7 +393,7 @@
         "details": [
           "HA-Rollen: Active NameNode bedient alle Client-RPCs; Standby synchronisiert sich kontinuierlich über JournalNodes.",
           "Ports: RPC 8020 (Clients, DataNodes), HTTP 9870 (Web-UI), HTTPS 9871.",
-          "Produktiver Heap: 32 GB (-Xms32g -Xmx32g) für bis zu 200 Mio. Inodes.",
+          "Heap, z. B. 32 GB (-Xms32g -Xmx32g): rechnerisch höchstens rund 90 Mio. Dateien mit je einem Block. 200 Mio. Dateien bräuchten etwa 70 GB.",
           "GC-Konfiguration: G1GC empfohlen:",
           [
             "-XX:+UseG1GC",
@@ -407,13 +407,12 @@
             "dfs.namenode.checkpoint.txns = 250000",
             "dfs.namenode.checkpoint.period = 900 s (15 min)"
           ],
-          "Trash: in Produktion deaktiviert (fs.trash.interval = 0) um Metadatenlast zu reduzieren.",
+          "Trash: Standard ist fs.trash.interval = 0, also aus. Ein versehentliches rm ist dann endgültig. Mit z. B. 1440 (Minuten, 1 Tag) liegen gelöschte Dateien so lange unter /user/<name>/.Trash.",
           "I/O-Puffer: io.file.buffer.size = 262144 (256 KB) für kleine Dateien.",
           "Quota Management:",
           [
             "Directory Quota: hdfs dfsadmin -setQuota <N> <Pfad>",
-            "Space Quota: hdfs dfsadmin -setSpaceQuota <Bytes> <Pfad>",
-            "Snapshot Quota: hdfs dfsadmin -setSnapshotQuota <N> <Pfad>"
+            "Space Quota: hdfs dfsadmin -setSpaceQuota <Bytes> <Pfad>"
           ],
           "Safe Mode: beim Start bis 99,9 % der Blöcke gemeldet → dann automatisch verlassen.",
           "Monitoring: fsck, dfsadmin -report, JMX-Metriken (MissingBlocks, UnderReplicatedBlocks)."
@@ -430,7 +429,7 @@
         "group": "hadoop",
         "description": "ZooKeeper Failover Controller — läuft als Daemon neben jedem NameNode. Überwacht dessen Gesundheit via lokaler RPC-Verbindung und koordiniert automatischen Failover über ZooKeeper-Leader-Election.",
         "details": [
-          "Health-Check: Periodische RPC-Anfragen an den lokalen NameNode (haadmin -getServiceState).",
+          "Health-Check: Periodische RPC-Anfragen an den lokalen NameNode (getServiceStatus und monitorHealth).",
           "Election: ZKFC des aktiven NameNode hält Ephemeral ZNode /hadoop-ha/<ns>/ActiveStandbyElectorLock.",
           "Failover-Ablauf:",
           [
@@ -441,16 +440,16 @@
           ],
           "Fencing-Methoden:",
           [
-            "Produktiv: sshfence — SSH-Login auf alten Active, kill -9 auf NameNode-Prozess",
-            "Lab (nicht produktiv): shell(/bin/true) — kein echtes Fencing"
+            "Zuerst sshfence: SSH-Login auf den alten Active, fuser beendet den NameNode-Prozess",
+            "Als letzte Methode shell(/bin/true): meldet immer Erfolg, damit der Failover auch bei ausgefallenem Host weiterläuft"
           ],
           "Fencing-Konfiguration:",
           [
-            "dfs.ha.fencing.methods = sshfence",
+            "dfs.ha.fencing.methods = sshfence, in der nächsten Zeile shell(/bin/true)",
             "dfs.ha.fencing.ssh.private-key-files = /etc/hadoop/conf/ha_key",
             "dfs.ha.fencing.ssh.connect-timeout = 30000"
           ],
-          "Split-Brain-Schutz: Fencing verhindert, dass beide NameNodes gleichzeitig als Active schreiben.",
+          "Split-Brain-Schutz: Gleichzeitiges Schreiben verhindert der QJM. Fencing beendet den alten Active, damit er keine veralteten Daten mehr ausliefert.",
           "Automatischer vs. manueller Failover: dfs.ha.automatic-failover.enabled = true für automatischen Betrieb.",
           "Manueller Failover: hdfs haadmin -failover nn1 nn2."
         ],
@@ -468,7 +467,7 @@
         "details": [
           "Ports: Transfer-Port 9866 (Block-Reads/-Writes), RPC 9867, HTTP 9864 (Web-UI).",
           "Heartbeat: alle 3 s an NameNode; Stale nach 30 s; Dead nach 10 min → NameNode leitet Re-Replikation ein.",
-          "Block-Reports: Vollständiger Report beim Start; inkrementelle Reports alle 6 h (dfs.blockreport.intervalMsec = 21600000).",
+          "Block-Reports: Vollständiger Report beim Start und danach alle 6 h (dfs.blockreport.intervalMsec = 21600000). Inkrementelle Reports über neue und gelöschte Blöcke gehen sofort raus.",
           "Volume-Fehlertoleranz: dfs.datanode.failed.volumes.tolerated = 1 → DataNode bleibt aktiv bei 1 ausgefallener Disk.",
           "Mehrere Volumes empfohlen für Parallelität:",
           [
@@ -484,7 +483,8 @@
             "dfs.datanode.data.dir = [SSD]/ssd/data,[DISK]/hdd/data,[ARCHIVE]/archive/data"
           ],
           "Disk Balancer: hdfs diskbalancer -plan / -execute bei ungleichmäßiger Volume-Auslastung.",
-          "Out-of-Service: hdfs dfsadmin -shutdownDatanode <host:port> für wartungsfreundliches Decommissioning."
+          "Decommissioning: Host in die Exclude-Datei (dfs.hosts.exclude) eintragen, dann hdfs dfsadmin -refreshNodes. Erst wenn alle Blöcke umkopiert sind, steht der Node auf DECOMMISSIONED.",
+          "Kurzer Neustart, etwa beim Upgrade: hdfs dfsadmin -shutdownDatanode <host:ipc_port> upgrade. Blöcke werden dabei nicht umkopiert."
         ],
         "connections": ["namenode"]
       },
@@ -536,7 +536,7 @@
         "group": "hadoop",
         "description": "YARN-Agent auf jedem Worker-Node. Startet und überwacht Container im Auftrag des ResourceManagers, isoliert Ressourcen per cgroups und aggregiert Container-Logs nach HDFS.",
         "details": [
-          "Ports: HTTP 8042 (Web-UI), RPC 8041, Localizer 8040.",
+          "Ports: HTTP 8042 (Web-UI), Localizer 8040. Der RPC-Port ist per Default zufällig (yarn.nodemanager.address = …:0) und sollte für Firewalls fest gesetzt werden.",
           "Ressourcen pro Node (Beispiel Produktionscluster):",
           [
             "yarn.nodemanager.resource.memory-mb = 49152 (48 GB)",
@@ -554,7 +554,7 @@
           "Local Dirs: yarn.nodemanager.local-dirs = /tmp/nm-local-dir → Shuffle-Daten, Jar-Dateien.",
           "Verlust eines NodeManagers → alle laufenden Container auf dem Node verloren → AM leitet Re-Scheduling ein.",
           "Health Checks: yarn.nodemanager.health-checker.script.path → Node markiert UNHEALTHY bei Fehler.",
-          "Decommissioning: yarn rmadmin -refreshNodes → NodeManager gracefully decommission.",
+          "Decommissioning: yarn rmadmin -refreshNodes -g <Sekunden> -client wartet auf laufende Container. Ohne -g fällt der Node sofort heraus.",
           "Node-Labels: Ein NodeManager kann Labels anmelden (z. B. GPU, HIGH_MEM) für spezialisierte Queues."
         ],
         "connections": ["resourcemanager", "datanode"]
@@ -582,17 +582,128 @@
           ],
           "Inkrementelle Replikation via Snapshots:",
           [
-            "hdfs dfs -createSnapshot /src snap1",
-            "hadoop distcp -diff snap1 snap2 -update hdfs://src/path hdfs://dst/path",
+            "Basis: snap1 auf der Quelle anlegen, einmal voll kopieren, danach snap1 auch auf dem Ziel anlegen",
+            "Später: hdfs dfs -createSnapshot /src/path snap2 auf der Quelle",
+            "hadoop distcp -update -diff snap1 snap2 hdfs://src/path hdfs://dst/path",
+            "Voraussetzung: Das Ziel ist seit snap1 unverändert",
             "Überträgt nur Deltas → deutlich weniger Datenvolumen als Vollkopie"
           ],
           "Parallelisierung: -m <N> steuert Anzahl der Mapper (Standard: 20).",
-          "Cross-Cluster: Quell- und Ziel-NameNode müssen sich gegenseitig erreichen können (WebHDFS oder HDFS-RPC).",
+          "Cross-Cluster: Alle NodeManager, auf denen Mapper laufen, müssen beide Cluster erreichen (WebHDFS oder HDFS-RPC).",
           "Atomic-Commit: -atomic kopiert in temporäres Verzeichnis, dann Rename → atomare Sicht für Konsumenten.",
           "Strategie bei Migration: distcp -update für initiale Bulk-Kopie, dann inkrementelle distcp -diff Läufe bis zum Cut-over.",
           "Monitoring: YARN-Job-UI (Port 8088) zeigt Mapper-Fortschritt und Fehler."
         ],
-        "connections": ["resourcemanager", "nodemanager", "hdfs-replication-pipeline", "hdfs-snapshots"]
+        "connections": ["resourcemanager", "nodemanager", "hdfs-replication-pipeline", "hdfs-snapshots", "mapreduce"]
+      },
+
+      /* -----------------------------------------------------------
+       * MAPREDUCE
+       * ----------------------------------------------------------- */
+      {
+        "id": "mapreduce",
+        "label": "MapReduce",
+        "group": "hadoop",
+        "description": "Batch-Framework aus dem Hadoop-Kern. Zerlegt einen Job in parallele Map-Tasks, sortiert deren Ausgabe und verarbeitet sie in Reduce-Tasks.",
+        "details": [
+          "Ablauf: Input-Splits → Map → Shuffle und Sort → Reduce → Ausgabe im Dateisystem.",
+          "Pro Job läuft ein MRAppMaster auf YARN. Fehlgeschlagene Tasks startet das Framework neu.",
+          "Datenlokalität: Map-Tasks laufen möglichst auf dem Node, auf dem der HDFS-Block liegt.",
+          "Shuffle: Der NodeManager liefert Map-Ausgaben über den Zusatzdienst mapreduce_shuffle (Port 13562) aus.",
+          "Hadoop Streaming erlaubt Mapper und Reducer als beliebige Programme, nicht nur in Java.",
+          "Heute vor allem die Basis von Werkzeugen wie DistCp. In Hive ist MapReduce als Engine abgekündigt."
+        ],
+        "connections": ["resourcemanager", "nodemanager", "distcp"]
+      },
+
+      /* -----------------------------------------------------------
+       * HIVE
+       * ----------------------------------------------------------- */
+      {
+        "id": "hive",
+        "label": "Hive",
+        "group": "hadoop",
+        "description": "Data Warehouse mit SQL auf verteiltem Speicher. Gedacht für Auswertungen über große Datenmengen, nicht für OLTP.",
+        "details": [
+          "HiveServer2 nimmt SQL über JDBC und ODBC an.",
+          "Hive Metastore: zentraler Katalog für Tabellen und Partitionen, den auch Spark und andere Engines nutzen.",
+          "Engine: hive.execution.engine = tez (Standard). Der Wert mr für MapReduce ist abgekündigt.",
+          "Iceberg-Tabellen werden ohne Zusatzmodul unterstützt.",
+          "Viele kleine Dateien belasten auch hier den NameNode, deshalb Compaction einplanen."
+        ],
+        "connections": ["resourcemanager", "mapreduce", "spark", "hadoop-security"]
+      },
+
+      /* -----------------------------------------------------------
+       * HBASE
+       * ----------------------------------------------------------- */
+      {
+        "id": "hbase",
+        "label": "HBase",
+        "group": "hadoop",
+        "description": "Verteilte NoSQL-Datenbank auf HDFS. Liefert schnelle Zugriffe auf einzelne Zeilen, die HDFS selbst nicht bietet.",
+        "details": [
+          "Tabellen sind in Regionen geteilt. Wachsende Regionen werden automatisch geteilt und auf RegionServer verteilt.",
+          "Schreibpfad: Write-Ahead-Log und MemStore, danach Flush in StoreFiles auf HDFS. Compaction fasst diese zusammen.",
+          "Lese- und Schreibzugriffe sind stark konsistent.",
+          "ZooKeeper koordiniert den Cluster.",
+          "Keine typisierten Spalten, Sekundärindizes oder komplexe Abfragesprache wie in einer relationalen Datenbank."
+        ],
+        "connections": ["zookeeper", "datanode", "hadoop-security"]
+      },
+
+      /* -----------------------------------------------------------
+       * SPARK
+       * ----------------------------------------------------------- */
+      {
+        "id": "spark",
+        "label": "Spark",
+        "group": "hadoop",
+        "description": "Engine für Batch, SQL, Streaming und Machine Learning. Läuft auf YARN, aber auch ohne Hadoop-Cluster.",
+        "details": [
+          "Auf YARN: spark-submit --master yarn. HADOOP_CONF_DIR oder YARN_CONF_DIR muss auf die Client-Konfiguration zeigen.",
+          "Cluster-Modus: Der Driver läuft im ApplicationMaster auf YARN. Client-Modus: Er läuft beim Aufrufer.",
+          "Für HDFS und YARN nutzt Spark die Client-Bibliotheken von Hadoop.",
+          "Kann Tabellen aus dem Hive Metastore lesen und schreiben."
+        ],
+        "connections": ["resourcemanager", "nodemanager", "hive"]
+      },
+
+      /* -----------------------------------------------------------
+       * SICHERHEIT
+       * ----------------------------------------------------------- */
+      {
+        "id": "hadoop-security",
+        "label": "Sicherheit: Kerberos & Ranger",
+        "group": "hadoop",
+        "description": "Ohne Secure Mode prüft Hadoop keine Identitäten: Der Client nennt seinen Benutzernamen, und der Cluster glaubt ihm. Kerberos prüft, wer zugreift, Ranger regelt, was erlaubt ist.",
+        "details": [
+          "Standard: hadoop.security.authentication = simple, also keine Authentifizierung. Solche Cluster gehören in ein abgeschottetes Netz.",
+          "Secure Mode: hadoop.security.authentication = kerberos und hadoop.security.authorization = true.",
+          "Jeder Dienst braucht einen Kerberos-Principal und eine Keytab-Datei. Die Namensauflösung muss vorwärts und rückwärts stimmen.",
+          "Apache Ranger: zentrale Policies und Audit für HDFS, YARN, Hive und HBase. Die Plugins laufen im Prozess des Dienstes, bei HDFS im NameNode, nicht auf den DataNodes.",
+          "Fällt der Ranger-Server aus, arbeiten die Plugins mit den zuletzt geladenen Policies weiter."
+        ],
+        "connections": ["namenode", "resourcemanager", "hive", "hbase"]
+      },
+
+      /* -----------------------------------------------------------
+       * VERSIONEN
+       * ----------------------------------------------------------- */
+      {
+        "id": "hadoop-versions",
+        "label": "Versionsstand",
+        "group": "hadoop",
+        "description": "Stand: Januar 2027. Die Werte in dieser Karte beziehen sich auf Hadoop 3.",
+        "details": [
+          "Hadoop 3.5.0 (2. April 2026), daneben 3.4.3 (24. Februar 2026).",
+          "Hive 4.2.1 (24. August 2026). Alle Linien außer 4.2 sind am Supportende.",
+          "HBase 2.5.16 als stabile Version, neueste Linie ist 3.0.1 (21. Dezember 2026).",
+          "Spark 4.3.0.",
+          "Ranger 2.9.0.",
+          "Vor einem Upgrade prüfen, mit welcher Hadoop-Version Hive, HBase und Spark gebaut sind."
+        ],
+        "connections": ["namenode", "resourcemanager"]
       }
     ],
 
@@ -611,9 +722,6 @@
       { "from": "hdfs-erasurecoding", "to": "hdfs-namenode-role" },
       { "from": "hdfs-erasurecoding", "to": "hdfs-datanode-role" },
 
-      { "from": "hdfs-rbf", "to": "namenode" },
-      { "from": "hdfs-rbf", "to": "hdfs-namenode-role" },
-
       { "from": "hdfs-diskbalancer", "to": "datanode" },
       { "from": "hdfs-diskbalancer", "to": "hdfs-balancer" },
 
@@ -625,7 +733,13 @@
 
       { "from": "hdfs-snapshots", "to": "namenode" },
 
-      { "from": "distcp", "to": "namenode" }
+      { "from": "distcp", "to": "namenode" },
+
+      { "from": "mapreduce", "to": "hdfs-block" },
+      { "from": "hive", "to": "hdfs-small-files" },
+      { "from": "hbase", "to": "hdfs-replication-pipeline" },
+      { "from": "spark", "to": "hdfs-block" },
+      { "from": "hadoop-security", "to": "hdfs-namenode-role" }
     ]
   };
 

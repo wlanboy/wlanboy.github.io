@@ -15,63 +15,69 @@ const CRITERIA = [
   { id: "rolling",      label: "Rolling Upgrades",  weight: 2, desc: "Nodes können einzeln aktualisiert werden ohne Cluster-Downtime — kein Maintenance-Fenster nötig" },
   { id: "observ",      label: "Observability",      weight: 2, desc: "Eingebaute Prometheus-Metriken oder natives Monitoring — kein externer Exporter-Umbau für Basis-Metriken nötig" },
   { id: "multitenancy", label: "Mandantenfähig",    weight: 2, desc: "Namespaces, Buckets oder Volumes pro Team/Projekt isolierbar — kein geteilter Namespace für alle Nutzer" },
+  { id: "maintained",  label: "Wird gepflegt",      weight: 2, desc: "Repository nicht archiviert und mindestens ein stabiles Release in den letzten 24 Monaten (Stand: Januar 2027)" },
 ];
 
 const ALTERNATIVES = [
   {
     id: "minio", name: "MinIO", hue: 140,
-    desc: "S3-kompatibler Objektspeicher als Single Binary. Einfache Installation, Erasure Coding auf 4+ Nodes. ACHTUNG: MinIO hat die Lizenz auf AGPL-3.0 umgestellt — kommerzielle Nutzung ohne Enterprise-Vertrag ist rechtlich problematisch. Für viele Organisationen kein echter OpenSource-Einsatz mehr möglich.",
-    scores: { esxi:1, noops:1, oss:0, docs:1, scale:1, net:0, smallfiles:0, metadata:0, posix:0, standalone:1, erasure:1, backup:1, quotas:1, rolling:1, observ:1, multitenancy:1 },
+    desc: "S3-kompatibler Objektspeicher als Single Binary mit Erasure Coding. ACHTUNG: Das Open-Source-Projekt ist eingestellt. Das Repository ist archiviert, das letzte Release stammt von Oktober 2025, der Hersteller verweist auf das proprietäre AIStor. Für neue Installationen ungeeignet. Die Lizenz AGPL-3.0 erlaubt kommerzielle Nutzung, verlangt aber die Offenlegung eigener Änderungen.",
+    scores: { esxi:1, noops:1, oss:0, docs:1, scale:1, net:0, smallfiles:0, metadata:1, posix:0, standalone:1, erasure:1, backup:1, quotas:1, rolling:1, observ:1, multitenancy:1, maintained:0 },
   },
   {
     id: "ceph", name: "Ceph", hue: 300,
     desc: "Umfassendstes Open-Source-Storage-System: Block (RBD), Object (RGW/S3), Filesystem (CephFS) in einem. Sehr hohe Betriebskomplexität — benötigt erfahrene Admins, stabile Netzwerke und dedizierte OSD-Nodes.",
-    scores: { esxi:0, noops:0, oss:1, docs:1, scale:1, net:0, smallfiles:0, metadata:0, posix:1, standalone:1, erasure:1, backup:1, quotas:1, rolling:1, observ:1, multitenancy:1 },
+    scores: { esxi:0, noops:0, oss:1, docs:1, scale:1, net:0, smallfiles:0, metadata:1, posix:1, standalone:1, erasure:1, backup:1, quotas:1, rolling:1, observ:1, multitenancy:1, maintained:1 },
   },
   {
     id: "ozone", name: "Apache Ozone", hue: 30,
-    desc: "Der direkte HDFS-Nachfolger aus dem Hadoop-Projekt. Kein Single-NameNode-Flaschenhals mehr — der Ozone Manager (OM) verwaltet Metadaten verteilt via Raft. Bei vielen kleinen Dateien weiterhin limitiert. Erfordert Hadoop-Kenntnisse im Betrieb.",
-    scores: { esxi:0, noops:0, oss:1, docs:1, scale:1, net:1, smallfiles:0, metadata:1, posix:0, standalone:1, erasure:1, backup:1, quotas:1, rolling:0, observ:1, multitenancy:1 },
+    desc: "Der direkte HDFS-Nachfolger, aus dem Hadoop-Projekt entstanden. Der Ozone Manager (OM) hält den Namespace in RocksDB statt komplett im RAM und repliziert ihn per Raft. Der Namespace bleibt aber ungeteilt, Anfragen laufen über den OM-Leader. Verkraftet deutlich mehr kleine Dateien als HDFS, jede bleibt trotzdem ein eigener Eintrag im OM. Upgrades laufen bis 2.2 nur mit Stopp aller Dienste. Erfordert Hadoop-Kenntnisse im Betrieb.",
+    scores: { esxi:0, noops:0, oss:1, docs:1, scale:1, net:1, smallfiles:0, metadata:0, posix:0, standalone:1, erasure:1, backup:1, quotas:1, rolling:0, observ:1, multitenancy:1, maintained:1 },
   },
   {
     id: "seaweedfs", name: "SeaweedFS", hue: 50,
-    desc: "Verteilter Objektspeicher in Go — designed für viele kleine Dateien. Trennt Metadaten (Master) von Daten (Volume Server). Einfacher Betrieb, S3-API und FUSE-Mount verfügbar. Aktive Community.",
-    scores: { esxi:1, noops:1, oss:1, docs:1, scale:1, net:1, smallfiles:1, metadata:1, posix:1, standalone:1, erasure:1, backup:1, quotas:0, rolling:1, observ:1, multitenancy:1 },
+    desc: "Verteilter Objektspeicher in Go, ausgelegt auf viele kleine Dateien. Der Master kennt nur die Volumes, die Datei-Metadaten liegen in Filern mit wählbarer Datenbank. Einfacher Betrieb, S3-API, FUSE-Mount und Bucket-Quotas verfügbar. Aktive Community.",
+    scores: { esxi:1, noops:1, oss:1, docs:1, scale:1, net:1, smallfiles:1, metadata:1, posix:1, standalone:1, erasure:1, backup:1, quotas:1, rolling:1, observ:1, multitenancy:1, maintained:1 },
   },
   {
     id: "glusterfs", name: "GlusterFS", hue: 200,
-    desc: "Reifes verteiltes POSIX-Dateisystem, nativ in viele Linux-Distributionen integriert. Einfaches Brick-Konzept. Schwach bei sehr vielen kleinen Dateien und netzwerkinstabilen Umgebungen (Split-Brain-Risiko).",
-    scores: { esxi:1, noops:1, oss:1, docs:1, scale:1, net:0, smallfiles:0, metadata:0, posix:1, standalone:1, erasure:1, backup:1, quotas:1, rolling:1, observ:0, multitenancy:0 },
+    desc: "Reifes verteiltes POSIX-Dateisystem ohne Metadaten-Server, Dateien werden per Hash auf Bricks verteilt. Schwach bei sehr vielen kleinen Dateien und netzwerkinstabilen Umgebungen (Split-Brain-Risiko). Red Hat hat sein Gluster-Produkt Ende 2024 eingestellt. Das Projekt läuft weiter, das letzte Release 11.2 ist vom Juli 2025.",
+    scores: { esxi:1, noops:1, oss:1, docs:1, scale:1, net:0, smallfiles:0, metadata:1, posix:1, standalone:1, erasure:1, backup:1, quotas:1, rolling:1, observ:0, multitenancy:0, maintained:1 },
   },
   {
     id: "juicefs", name: "JuiceFS", hue: 160,
-    desc: "POSIX-Dateisystem das Metadaten (Redis/TiKV/MySQL) und Daten (MinIO/S3/etc.) trennt. Aggregiert kleine Dateien zu Chunks. Benötigt zwei Backend-Systeme — erhöhte Komplexität, aber elegante Architektur.",
-    scores: { esxi:1, noops:0, oss:0, docs:1, scale:1, net:1, smallfiles:1, metadata:1, posix:1, standalone:0, erasure:0, backup:1, quotas:1, rolling:1, observ:1, multitenancy:1 },
+    desc: "POSIX-Dateisystem das Metadaten (Redis/TiKV/MySQL) und Daten (S3 und andere Objektspeicher) trennt. Zerlegt große Dateien in Chunks und Blöcke bis 4 MB. Kleine Dateien fasst es nicht zusammen, jede wird ein eigenes Objekt. Benötigt zwei Backend-Systeme, das erhöht die Komplexität, ist aber eine elegante Architektur.",
+    scores: { esxi:1, noops:0, oss:0, docs:1, scale:1, net:1, smallfiles:0, metadata:1, posix:1, standalone:0, erasure:0, backup:1, quotas:1, rolling:1, observ:1, multitenancy:1, maintained:1 },
   },
   {
     id: "moosefs", name: "MooseFS", hue: 80,
-    desc: "Einfaches verteiltes POSIX-Dateisystem mit Master-Chunk-Client-Architektur. Community Edition ist voll funktionsfähig. Gut für mittlere Installationen. Master-Server bleibt Metadaten-Flaschenhals in der CE.",
-    scores: { esxi:1, noops:1, oss:0, docs:1, scale:1, net:1, smallfiles:0, metadata:0, posix:1, standalone:1, erasure:1, backup:1, quotas:1, rolling:0, observ:0, multitenancy:0 },
+    desc: "Einfaches verteiltes POSIX-Dateisystem mit Master-Chunk-Client-Architektur. Die Community Edition hat nur einen aktiven Master: Fällt er aus, startet ein Admin den Ersatz von Hand. Automatisches Failover und Erasure Coding mit mehr als einer Parität gibt es nur in Pro. Gut für mittlere Installationen.",
+    scores: { esxi:1, noops:1, oss:0, docs:1, scale:1, net:1, smallfiles:0, metadata:0, posix:1, standalone:1, erasure:1, backup:1, quotas:1, rolling:0, observ:1, multitenancy:0, maintained:1 },
   },
   {
     id: "lizardfs", name: "LizardFS", hue: 260,
-    desc: "MooseFS-fork mit Multi-Master-Unterstützung und Erasure Coding. Binärkompatibel zu MooseFS. Kleinere Community als MooseFS, Entwicklungstempo hat nachgelassen. Gute Wahl wenn Multi-Master kritisch ist.",
-    scores: { esxi:1, noops:1, oss:1, docs:0, scale:1, net:1, smallfiles:0, metadata:0, posix:1, standalone:1, erasure:1, backup:1, quotas:1, rolling:1, observ:0, multitenancy:0 },
+    desc: "MooseFS-Fork mit Shadow-Mastern und Erasure Coding. ACHTUNG: faktisch eingestellt. Das letzte stabile Release ist von 2017, der letzte Release Candidate von 2020. Nicht für neue Installationen. Nachfolger ist LeilFS, früher SaunaFS.",
+    scores: { esxi:1, noops:1, oss:1, docs:0, scale:1, net:1, smallfiles:0, metadata:0, posix:1, standalone:1, erasure:1, backup:1, quotas:1, rolling:1, observ:0, multitenancy:0, maintained:0 },
+  },
+  {
+    id: "leilfs", name: "LeilFS", hue: 285,
+    desc: "Aktiv gepflegter Nachfolger von LizardFS, früher SaunaFS (GPL-3.0, Release 5.13 vom Dezember 2026). POSIX-Dateisystem mit Erasure Coding, Snapshots, Quotas und automatischem Master-Failover über uRaft. Aktiv ist immer nur ein Master, er hält alle Metadaten. Prometheus-Metriken sind experimentell und per Default aus. Wenig Knowhow, ESXi, Netzwerk, Community und Rolling Upgrades sind vom Vorgänger übernommen, nicht einzeln geprüft.",
+    scores: { esxi:1, noops:1, oss:1, docs:0, scale:1, net:1, smallfiles:0, metadata:0, posix:1, standalone:1, erasure:1, backup:1, quotas:1, rolling:1, observ:1, multitenancy:0, maintained:1 },
   },
   {
     id: "beegfs", name: "BeeGFS", hue: 340,
-    desc: "Paralleles HPC-Dateisystem mit verteilten Metadaten-Servern — kein Metadaten-Flaschenhals. Sehr hoher Durchsatz. Ausgelegt für schnelle, stabile Netzwerke. Community Edition kostenlos, Dokumentation gut.",
-    scores: { esxi:1, noops:1, oss:1, docs:1, scale:1, net:0, smallfiles:0, metadata:1, posix:1, standalone:1, erasure:0, backup:0, quotas:1, rolling:0, observ:1, multitenancy:0 },
+    desc: "Paralleles HPC-Dateisystem mit verteilten Metadaten-Servern, also ohne Metadaten-Flaschenhals. Sehr hoher Durchsatz. Ausgelegt für schnelle, stabile Netzwerke. Die Community Edition ist kostenlos, steht aber unter einer eigenen Lizenz mit Kapazitätsgrenzen (1.200 TB gesamt, 200 TB SSD). Mirroring, Hochverfügbarkeit, Quotas und ACLs brauchen die Enterprise-Lizenz.",
+    scores: { esxi:1, noops:1, oss:0, docs:1, scale:1, net:0, smallfiles:0, metadata:1, posix:1, standalone:1, erasure:0, backup:0, quotas:0, rolling:0, observ:1, multitenancy:0, maintained:1 },
   },
   {
     id: "garage", name: "Garage", hue: 15,
-    desc: "Leichtgewichtiger S3-kompatibler Objektspeicher in Rust — designed für geo-verteilte und netzwerkinstabile Umgebungen. Echter Community-OpenSource (AGPL), keine kommerzielle Einschränkung. Kein POSIX, aber S3-API stabil und gut dokumentiert.",
-    scores: { esxi:1, noops:1, oss:1, docs:1, scale:1, net:1, smallfiles:0, metadata:0, posix:0, standalone:1, erasure:0, backup:0, quotas:0, rolling:1, observ:1, multitenancy:1 },
+    desc: "Leichtgewichtiger S3-kompatibler Objektspeicher in Rust, ausgelegt auf geo-verteilte und netzwerkinstabile Umgebungen. Alle Nodes sind gleichberechtigt, es gibt keinen Leader. Community-OpenSource (AGPL-3.0), ohne Enterprise-Edition. Kein POSIX und keine Objekt-Versionierung, aber S3-API stabil und gut dokumentiert.",
+    scores: { esxi:1, noops:1, oss:1, docs:1, scale:1, net:1, smallfiles:0, metadata:1, posix:0, standalone:1, erasure:0, backup:0, quotas:1, rolling:1, observ:1, multitenancy:1, maintained:1 },
   },
   {
     id: "alluxio", name: "Alluxio", hue: 180,
-    desc: "Virtuelles verteiltes Dateisystem als Caching-Schicht über beliebigen Storage-Backends (MinIO, Ceph, NFS, HDFS). Bietet HDFS-kompatible API für Migration. Kein primärer Speicher — setzt anderen Storage voraus.",
-    scores: { esxi:0, noops:0, oss:1, docs:1, scale:1, net:1, smallfiles:0, metadata:0, posix:1, standalone:0, erasure:0, backup:0, quotas:0, rolling:0, observ:1, multitenancy:0 },
+    desc: "Virtuelles verteiltes Dateisystem als Caching-Schicht über beliebigen Storage-Backends (MinIO, Ceph, NFS, HDFS). Bietet HDFS-kompatible API für Migration. Kein primärer Speicher, setzt anderen Storage voraus. Die OSS-Edition hat seit 2.9.4 (Juni 2024) kein Release mehr und wird nur für Tests und kleine Produktionsumgebungen empfohlen. Verteilte Metadaten gibt es nur in Enterprise.",
+    scores: { esxi:0, noops:0, oss:0, docs:1, scale:1, net:1, smallfiles:0, metadata:0, posix:1, standalone:0, erasure:0, backup:0, quotas:0, rolling:0, observ:1, multitenancy:0, maintained:0 },
   },
 ];
 
@@ -84,6 +90,7 @@ const POSITIONS = {
   juicefs:  { x: 800, y: 430 },
   moosefs:  { x: 580, y: 450 },
   lizardfs: { x: 360, y: 420 },
+  leilfs:   { x: 960, y: 130 },
   beegfs:   { x: 180, y: 360 },
   garage:   { x: 650, y: 300 },
   alluxio:  { x: 480, y: 280 },
@@ -185,13 +192,10 @@ function buildBubbles() {
 }
 
 function updateBubbles() {
-  let bestAlt = null;
-  let bestR   = -1;
-
-  for (const alt of ALTERNATIVES) {
-    const r = getRadius(alt);
-    if (r > bestR) { bestR = r; bestAlt = alt; }
-  }
+  // Bei Gleichstand gelten alle mit der höchsten Punktzahl als beste
+  const scoreOf  = alt => weightedScore(alt, selectedCriteria).score;
+  const topScore = Math.max(...ALTERNATIVES.map(scoreOf));
+  const bestAlts = ALTERNATIVES.filter(alt => scoreOf(alt) === topScore);
 
   for (const outer of document.querySelectorAll(".bubble")) {
     const id  = outer.getAttribute("data-id");
@@ -200,7 +204,7 @@ function updateBubbles() {
 
     const r      = getRadius(alt);
     const scale  = r / NEUTRAL_R;
-    const isBest = selectedCriteria.size > 0 && alt === bestAlt;
+    const isBest = selectedCriteria.size > 0 && bestAlts.includes(alt);
 
     const { score, max } = weightedScore(alt, selectedCriteria);
     const ratio = selectedCriteria.size === 0 ? 1 : (score + max) / (2 * max);
@@ -221,11 +225,11 @@ function updateBubbles() {
       : bubbleColor(alt.hue, 0.13));
   }
 
-  updateStatus(bestAlt);
+  updateStatus(bestAlts);
   if (selectedAltId) openDetail(selectedAltId);
 }
 
-function updateStatus(bestAlt) {
+function updateStatus(bestAlts) {
   const count = selectedCriteria.size;
   document.getElementById("tb-count").textContent =
     `${count} / ${CRITERIA.length} kriterien aktiv`;
@@ -244,11 +248,9 @@ function updateStatus(bestAlt) {
     .map(id => CRITERIA.find(c => c.id === id)?.label ?? id)
     .join(" · ");
 
-  if (bestAlt) {
-    const { score, max } = weightedScore(bestAlt, selectedCriteria);
-    sbRight.textContent = `beste: ${bestAlt.name} · ${score}/${max} punkten`;
-    sbRight.className   = "best";
-  }
+  const { score, max } = weightedScore(bestAlts[0], selectedCriteria);
+  sbRight.textContent = `beste: ${bestAlts.map(a => a.name).join(", ")} · ${score}/${max} punkten`;
+  sbRight.className   = "best";
 }
 
 function openDetail(id) {
@@ -298,7 +300,7 @@ function buildPills() {
   for (const c of CRITERIA) {
     const pill = document.createElement("button");
     pill.className   = c.weight > 1 ? "pill pill-heavy" : "pill";
-    pill.textContent = c.weight > 1 ? `${c.label} ×2` : c.label;
+    pill.textContent = c.weight > 1 ? `${c.label} ×${c.weight}` : c.label;
     pill.title       = c.desc;
     pill.setAttribute("data-id", c.id);
 

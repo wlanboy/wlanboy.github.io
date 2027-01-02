@@ -260,6 +260,8 @@
     @media (max-width: 600px) {
       .doc-body { padding: 1.25rem 1rem 3rem; }
       .step-title { font-size: 1rem; }
+      .comp-table td:first-child { white-space: normal; }
+      .comp-table th, .comp-table td { padding-left: 0.4rem; padding-right: 0.4rem; overflow-wrap: anywhere; }
     }
 
     .cmt { color: #6b7280; }
@@ -621,7 +623,7 @@ No containers need to be restarted.</pre>
 
     <div class="callout warn">
       <span class="callout-icon">⚠</span>
-      <span>Im November 2024 wurden mehrere Lücken in needrestart veröffentlicht (u. a. CVE-2024-48990), über die lokale Benutzer root-Rechte erlangen konnten. Behoben ist das ab Version 3.8. Mit <code>needrestart --version</code> prüfen, ob das System aktuell ist.</span>
+      <span>Im November 2024 wurden mehrere Lücken in needrestart veröffentlicht (u. a. CVE-2024-48990), über die lokale Benutzer root-Rechte erlangen konnten. Upstream ist das ab Version 3.8 behoben. Debian und Ubuntu haben die Korrektur auch in ältere Versionen übernommen, die Versionsnummer allein sagt deshalb wenig. <code>apt policy needrestart</code> zeigt nach einem <code>apt update</code>, ob die neueste Version der Distribution installiert ist.</span>
     </div>
   </div>
 
@@ -632,7 +634,7 @@ No containers need to be restarted.</pre>
       <div class="step-title">Neustart-Modus festlegen</div>
     </div>
 
-    <p>Ab Werk fragt needrestart interaktiv nach. Bei manuellem <code>apt upgrade</code> erscheint dann der bekannte Dialog „Which services should be restarted?“. Für Server ist eine feste Einstellung besser. Die Konfiguration ist Perl, eigene Dateien gehören nach <code>/etc/needrestart/conf.d/</code>:</p>
+    <p>Ab Werk fragt needrestart interaktiv nach. Bei manuellem <code>apt upgrade</code> erscheint dann der bekannte Dialog „Which services should be restarted?“. Bei Läufen von unattended-upgrades startet Ubuntu die Dienste seit 24.04 auch ohne eigene Einstellung neu. Wer das für einzelne Dienste nicht will, trägt sie wie in Schritt 8 aus. Für Server ist eine feste Einstellung besser. Die Konfiguration ist Perl, eigene Dateien gehören nach <code>/etc/needrestart/conf.d/</code>:</p>
 
     <div class="code-block">
       <div class="code-label file">/etc/needrestart/conf.d/50-local.conf</div>
@@ -732,7 +734,8 @@ NEEDRESTART-SVC: nginx.service</pre>
       <pre class="code">#!/usr/bin/env bash
 set -euo pipefail
 
-ksta=$(needrestart -b -k | awk -F': ' '/^NEEDRESTART-KSTA/ {print $2}')
+<span class="cmt"># Voller Pfad: Cron sucht nur in /usr/bin und /bin</span>
+ksta=$(/usr/sbin/needrestart -b -k | awk -F': ' '/^NEEDRESTART-KSTA/ {print $2}')
 
 if [ "${ksta:-0}" -ge 2 ] || [ -e /var/run/reboot-required ]; then
     logger -t reboot-if-kernel "Neustart wegen Kernel-Update (KSTA=${ksta:-?})"

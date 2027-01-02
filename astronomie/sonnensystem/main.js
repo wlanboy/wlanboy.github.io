@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
 import {
   elementeZu, elementeKlein, epochenBereich, positionAusElementen, linieAusElementen, mondGeozentrisch,
-  asteroidPosition, jdAusMs, msAusJd, J2000,
+  asteroidPosition, jdAusMs, msAusJd, kalenderHinweis, J2000,
 } from "./bahnen.js";
 import { SONNE, PLANETEN, MOND } from "./planeten.js";
 import { ASTEROIDEN } from "./asteroiden.js";
@@ -16,7 +16,7 @@ const AE_KM = 149597870.7;
 const EPSILON = 23.4392911 * DEG; // Schiefe der Ekliptik J2000
 
 // Gültigkeitsbereich der Bahnelemente: 3000 v. Chr. bis 3000 n. Chr.
-const JD_MIN = 625307.5;   // 1. Januar -2999 (astronomisch)
+const JD_MIN = 625697.5;   // 1. Januar -2999 (astronomisch)
 const JD_MAX = 2817151.5;  // 31. Dezember 3000
 
 // ─── Maßstab ───
@@ -196,7 +196,7 @@ let laeuft = true, richtung = 1, tempo = 1;
 const $ = id => document.getElementById(id);
 const ui = {
   play: $("btn-play"), zurueck: $("btn-zurueck"), vor: $("btn-vor"), heute: $("btn-heute"),
-  tempo: $("tempo"), datum: $("datum"), eingabe: $("datum-eingabe"), springen: $("btn-springen"),
+  tempo: $("tempo"), datum: $("datum"), eingabe: $("datum-eingabe"), aera: $("aera"), kalender: $("kalender"), springen: $("btn-springen"),
   massstab: $("btn-massstab"), bahnen: $("btn-bahnen"), namen: $("btn-namen"), hinweis: $("hinweis"),
   asteroiden: $("btn-asteroiden"), guertel: $("btn-guertel"),
   info: $("info"), infoTitel: $("info-titel"), infoText: $("info-text"), infoWerte: $("info-werte"),
@@ -246,18 +246,21 @@ function datumText(jdWert) {
 }
 
 function synchronisiereEingabe() {
-  if (document.activeElement === ui.eingabe) return;
+  if (document.activeElement === ui.eingabe || document.activeElement === ui.aera) return;
   const { j, m, t } = zerlege(jd);
-  ui.eingabe.value = j >= 1 ? `${String(j).padStart(4, "0")}-${zwei(m)}-${zwei(t)}` : "";
+  ui.aera.value = j >= 1 ? "n" : "v";
+  ui.eingabe.value = `${String(j >= 1 ? j : 1 - j).padStart(4, "0")}-${zwei(m)}-${zwei(t)}`;
 }
 
 function springe() {
   const treffer = /^(\d{4,})-(\d{2})-(\d{2})$/.exec(ui.eingabe.value);
   if (!treffer) { ui.eingabe.focus(); return; }
   const d = new Date(0);
-  d.setUTCFullYear(+treffer[1], +treffer[2] - 1, +treffer[3]);
+  const jahr = ui.aera.value === "v" ? 1 - treffer[1] : +treffer[1];
+  d.setUTCFullYear(jahr, +treffer[2] - 1, +treffer[3]);
   d.setUTCHours(12, 0, 0, 0);
   ui.eingabe.blur();
+  ui.aera.blur();
   setzeJd(jdAusMs(d.getTime()));
 }
 ui.springen.addEventListener("click", springe);
@@ -299,7 +302,7 @@ ui.namen.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", e => {
-  if (e.target === ui.eingabe) return;
+  if (e.target === ui.eingabe || e.target === ui.aera) return;
   if (e.key === " ") { e.preventDefault(); ui.play.click(); }
   else if (e.key === "ArrowLeft") spule(-1);
   else if (e.key === "ArrowRight") spule(1);
@@ -557,7 +560,10 @@ function bild(jetzt) {
   controls.update();
 
   const text = datumText(jd);
-  if (text !== letztesDatum) { ui.datum.textContent = text; letztesDatum = text; }
+  if (text !== letztesDatum) {
+    ui.datum.textContent = text; letztesDatum = text;
+    ui.kalender.textContent = kalenderHinweis(jd);
+  }
   if (jetzt - letzteInfo > 250) { aktualisiereInfoWerte(); letzteInfo = jetzt; }
 
   renderer.render(scene, camera);

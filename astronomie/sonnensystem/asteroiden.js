@@ -72,7 +72,7 @@ export const ASTEROIDEN = [
     durchmesser: 0.48444, form: [505, 457, 492], rauh: 0.05, kreisel: 0.28, rotation: 4.296061, pol: [85.65, -60.17],
     hell: "#6c6760", dunkel: "#3a3734",
     text: "OSIRIS-REx nahm 2020 Material von Bennu auf und brachte es im September 2023 zur Erde. Er gehört zu "
-      + "den Asteroiden mit dem höchsten bekannten Einschlagrisiko, bis zum Jahr 2300 etwa 1 zu 2700.",
+      + "den Asteroiden mit dem höchsten bekannten Einschlagrisiko, bis zum Jahr 2300 zusammen etwa 1 zu 1750.",
   },
   {
     id: "apophis", name: "Apophis", art: "Erdnaher Asteroid", farbe: "#e0a070",

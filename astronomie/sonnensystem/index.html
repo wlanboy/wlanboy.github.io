@@ -44,6 +44,7 @@
     <label class="eingabe">
       <span>Datum</span>
       <input type="date" id="datum-eingabe" min="0001-01-01" max="3000-12-31">
+      <select id="aera" aria-label="Zeitrechnung"><option value="n">n. Chr.</option><option value="v">v. Chr.</option></select>
     </label>
     <button id="btn-springen" class="knopf klein" type="button">Springen</button>
     <button id="btn-heute" class="knopf klein" type="button">Heute</button>
@@ -54,6 +55,7 @@
     <button id="btn-guertel" class="knopf klein" type="button" title="Asteroidengürtel ein- und ausblenden">Gürtel</button>
     <button id="btn-namen" class="knopf klein aktiv" type="button">Namen</button>
   </div>
+  <p id="kalender" class="kalender"></p>
 </div>
 
 <p id="hilfe">Ziehen: drehen · Rad: zoomen · Rechte Maustaste: verschieben · Klick auf einen Körper: Details · Esc: Übersicht</p>

@@ -60,6 +60,20 @@ export const ELEMENTE = {
 export const jdAusMs = ms => ms / 86400000 + 2440587.5;
 export const msAusJd = jd => (jd - 2440587.5) * 86400000;
 
+// Datum im julianischen Kalender, [Jahr, Monat, Tag], Jahre astronomisch gezählt (Meeus, Kap. 7, für jd ≥ 0)
+export function julianisch(jd) {
+  const b = Math.floor(jd + 0.5) + 1524, c = Math.floor((b - 122.1) / 365.25), d = Math.floor(365.25 * c);
+  const e = Math.floor((b - d) / 30.6001), m = e < 14 ? e - 1 : e - 13;
+  return [m > 2 ? c - 4716 : c - 4715, m, b - d - Math.floor(30.6001 * e)];
+}
+
+// Hinweis für Daten vor der Kalenderreform am 15.10.1582, sonst leer. Die Seiten rechnen durchgehend gregorianisch.
+export function kalenderHinweis(jd) {
+  if (jd >= 2299160.5) return "";
+  const [j, m, t] = julianisch(jd), zwei = n => String(n).padStart(2, "0");
+  return `Gregorianisch zurückgerechnet. Im julianischen Kalender: ${zwei(t)}.${zwei(m)}.${j > 0 ? j : `${1 - j} v. Chr.`}`;
+}
+
 export function normWinkel(grad) {
   const r = grad % 360;
   return r > 180 ? r - 360 : r < -180 ? r + 360 : r;

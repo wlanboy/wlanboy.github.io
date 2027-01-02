@@ -21,7 +21,7 @@
 </nav>
 
 <div class="hero">
-  <div class="tag">Service Mesh · Kubernetes · Envoy · Stand: November 2026 · Istio 1.32</div>
+  <div class="tag">Service Mesh · Kubernetes · Envoy · Stand: Januar 2027 · Istio 1.32</div>
   <h1>Wie Istio den Traffic durch euren Cluster lenkt</h1>
   <p>Ein Rundgang durch die wichtigsten Bausteine: vom externen Request bis zur Antwort eines internen Microservice,
      inklusive kontrolliertem Zugriff auf externe Systeme wie RabbitMQ.</p>
@@ -36,7 +36,7 @@
   <p>
     Istio besteht aus zwei getrennten Ebenen: der <strong>Data Plane</strong>, die den eigentlichen Netzwerkverkehr
     transportiert, und der <strong>Control Plane</strong> (<code>istiod</code>), die Konfiguration verteilt und Zertifikate
-    ausstellt. Kein Anwendungscode wird verändert. Der gesamte Netzwerkverkehr eines Pods wird transparent über einen
+    ausstellt. Kein Anwendungscode wird verändert. Der TCP-Verkehr eines Pods wird transparent über einen
     injizierten <strong>Envoy-Sidecar</strong> umgeleitet.
   </p>
 
@@ -48,10 +48,11 @@
     </div>
     <div class="card security">
       <h3>Data Plane: Envoy Sidecar</h3>
-      <p>Jeder Pod bekommt einen eigenen Envoy-Proxy. Seit Istio 1.27 läuft er als nativer Kubernetes-Sidecar, also
+      <p>Jeder Pod im Mesh bekommt einen eigenen Envoy-Proxy. Die Injection müsst ihr einschalten, meist mit dem Label
+      <code>istio-injection=enabled</code> am Namespace. Sie wirkt nur auf neu erstellte Pods. Seit Istio 1.27 läuft der Proxy als nativer Kubernetes-Sidecar, also
       als Init-Container mit <code>restartPolicy: Always</code>, und startet damit vor der App und endet nach ihr.
-      Er fängt <strong>jeden</strong> ein- und ausgehenden Netzwerkverkehr des Pods ab, per <code>iptables</code>
-      oder alternativ per <code>nftables</code>.</p>
+      Er fängt den ein- und ausgehenden <strong>TCP-Verkehr</strong> des Pods ab, per <code>iptables</code>
+      oder alternativ per <code>nftables</code>. UDP und ICMP laufen am Sidecar vorbei.</p>
     </div>
     <div class="card data">
       <h3>Transparent für die App</h3>
@@ -67,8 +68,17 @@
     <span><i style="background:var(--c-routing)"></i> istiod (Control Plane)</span>
   </div>
   <div class="diagram" id="diag-1"></div>
-  <p class="diagram-caption">iptables-Regeln leiten allen In-/Outbound-Traffic des Pods zunächst durch den lokalen Envoy-Sidecar.
+  <p class="diagram-caption">iptables-Regeln leiten den ein- und ausgehenden TCP-Traffic des Pods zunächst durch den lokalen Envoy-Sidecar.
   istiod pusht Konfiguration &amp; Zertifikate per gRPC (xDS-API) an jeden Sidecar.</p>
+
+  <div class="card routing">
+    <h3>Alternative ohne Sidecar: Ambient Mode</h3>
+    <p>
+      Seit Istio 1.24 ist auch der <strong>Ambient Mode</strong> allgemein verfügbar. Dort übernimmt <code>ztunnel</code>,
+      ein Proxy pro Node, das mTLS. L7-Routing läuft über optionale Waypoint-Proxys. Dieser Rundgang beschreibt den
+      Sidecar-Modus, mehr zu Ambient steht auf der Seite <a href="../tls/index.html#istio">TLS &amp; Zertifikate</a>.
+    </p>
+  </div>
 </section>
 
 <!-- ═══════════════════ 2. INGRESS GATEWAY ═══════════════════ -->
@@ -230,13 +240,14 @@
     <li><code>iptables</code> im selben Pod-Netzwerk-Namespace fängt den Outbound-Call ab und leitet ihn transparent an den lokalen Envoy-Sidecar (Port 15001) um.</li>
     <li>Der Outbound-Sidecar löst den Service-Namen über die von istiod gelieferte Endpoint-Liste auf, wendet VirtualService/DestinationRule an und wählt eine konkrete Ziel-Pod-IP per Load Balancing.</li>
     <li>Verbindung wird per <strong>mTLS</strong> aufgebaut und direkt zum Inbound-Sidecar des Ziel-Pods gesendet (Service/ClusterIP wird dabei nur für die initiale Namensauflösung benötigt).</li>
-    <li>Inbound-Sidecar terminiert mTLS, prüft <strong>AuthorizationPolicies</strong> und reicht den Klartext-Request an den lokalen App-Container weiter (<code>localhost</code>).</li>
+    <li>Inbound-Sidecar terminiert mTLS, prüft <strong>AuthorizationPolicies</strong> und reicht den Klartext-Request an den lokalen App-Container weiter. Ziel ist die Pod-IP, nicht <code>localhost</code>. Eine App, die nur auf <code>127.0.0.1</code> lauscht, ist für andere Pods nicht erreichbar.</li>
   </ol>
 
   <p>
     Ruft ein Microservice einen anderen auf, sind also <strong>immer zwei Sidecars</strong> beteiligt: der ausgehende
     Sidecar des Aufrufers und der eingehende Sidecar des Ziels. Dazwischen läuft die Verbindung automatisch
     mTLS-verschlüsselt und gegenseitig authentifiziert, ganz ohne Code-Änderung an den Microservices.
+    Ohne weitere Policy gilt aber <code>PERMISSIVE</code>. Der Ziel-Sidecar nimmt dann auch Klartext von Clients ohne Sidecar an.
   </p>
 
   <div class="diagram" id="diag-6"></div>
@@ -309,13 +320,18 @@
       <p>Der Sidecar routet den Traffic stattdessen zu einem dedizierten <strong>Egress Gateway</strong> (Envoy am
       Mesh-Rand). Nur dieses Gateway benötigt Netzwerkzugriff nach außen. Das macht es zur zentralen Stelle für
       TLS-Origination, Logging und Policy-Durchsetzung (z.B. Compliance-Vorgabe: "nur über Egress Gateway nach draußen").
-      Durchsetzen lässt sich diese Vorgabe erst, wenn die Mesh-Config <code>outboundTrafficPolicy.mode: REGISTRY_ONLY</code>
-      setzt. Dann blockieren die Sidecars jedes Ziel ohne <code>ServiceEntry</code>.</p>
+      Durchsetzen lässt sich diese Vorgabe nur außerhalb von Istio, mit einer <code>NetworkPolicy</code> oder Firewall,
+      die Traffic nach außen nur vom Egress Gateway zulässt. Die Mesh-Config
+      <code>outboundTrafficPolicy.mode: REGISTRY_ONLY</code> blockiert im Sidecar zwar Ziele ohne
+      <code>ServiceEntry</code>, ein Pod kann seinen Sidecar aber umgehen.</p>
     </div>
   </div>
 
   <h3>Traffic-Fluss zu einem externen RabbitMQ über das Egress Gateway</h3>
   <div class="diagram" id="diag-7"></div>
+  <p class="diagram-caption">Im Beispiel baut die App die TLS-Verbindung selbst auf (<code>amqps</code>), das Gateway reicht sie
+  per <code>PASSTHROUGH</code> durch. Der Service <code>istio-egressgateway</code> bringt nur die Ports 80 und 443 mit.
+  Port 5671 müsst ihr dort ergänzen, sonst kommt keine Verbindung zustande.</p>
 
   <pre><code><span class="cm"># 1. Externen Host im Mesh bekannt machen</span>
 <span class="kw">apiVersion</span>: networking.istio.io/v1
@@ -332,7 +348,7 @@
   <span class="key">resolution</span>: <span class="str">DNS</span>
   <span class="key">location</span>: <span class="str">MESH_EXTERNAL</span>
 ---
-<span class="cm"># 2. Egress-Gateway-Deployment als Ziel für externen Traffic</span>
+<span class="cm"># 2. Egress Gateway lauscht auf 5671 (Port auch am Service istio-egressgateway ergänzen)</span>
 <span class="kw">apiVersion</span>: networking.istio.io/v1
 <span class="kw">kind</span>: Gateway
 <span class="kw">metadata</span>:

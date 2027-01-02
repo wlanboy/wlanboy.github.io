@@ -223,3 +223,5 @@ hr { border: none; border-top: 1px solid var(--border); margin: 3rem 0; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+p a, li a { color: #60a5fa; }

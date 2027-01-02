@@ -13,7 +13,7 @@
 
     grp(s, 30, 70, 400, 220, 'POD — SHARED NETWORK NAMESPACE', C.dim);
 
-    bx(s, 60, 150, 150, 70, 'App-Container', 'localhost:8080', C.data);
+    bx(s, 60, 150, 150, 70, 'App-Container', 'Port 8080', C.data);
     bx(s, 280, 150, 130, 70, 'Envoy Sidecar', 'iptables-redirect', C.security);
 
     arp(s, 'M 210 172 H 280', M.b, C.security);
@@ -27,7 +27,7 @@
     ar(s, 480, 205, 410, 205, M.b, C.security);
     s.appendChild(tx(488, 205, 'eingehender Traffic (inbound)', C.dim, 8.5, 'start'));
 
-    s.appendChild(tx(230, 130, 'iptables NAT: Port 15006 (in) / 15001 (out)', C.dim, 9, 'middle', false, true));
+    s.appendChild(tx(230, 130, 'iptables (TCP): Port 15006 (in) / 15001 (out)', C.dim, 9, 'middle', false, true));
 
     bx(s, 490, 20, 190, 56, 'istiod', 'Control Plane', C.routing);
     arp(s, 'M 490 60 C 420 60, 400 100, 345 150', M.p, C.routing, '4 3');
@@ -200,11 +200,11 @@
     arp(s, 'M 135 110 H 165', M.b, C.security);
 
     ar(s, 255, 110, 330, 110, M.b, C.security);
-    s.appendChild(tx(292, 96, 'mTLS', C.security, 9, 'middle', true));
+    s.appendChild(tx(292, 96, 'TLS', C.security, 9, 'middle', true));
 
     bx(s, 330, 78, 190, 64, 'Egress Gateway', 'Envoy @ Mesh-Rand', C.policy);
     s.appendChild(tx(425, 165, 'einziger Pfad nach außen', C.dim, 9, 'middle', false, true));
-    s.appendChild(tx(425, 178, '(TLS-Origination, Audit-Log)', C.dim, 9, 'middle', false, true));
+    s.appendChild(tx(425, 178, '(TLS-Passthrough, Logging)', C.dim, 9, 'middle', false, true));
 
     ar(s, 520, 110, 590, 110, M.y, C.policy);
     s.appendChild(tx(555, 96, 'TLS', C.policy, 9, 'middle', true));

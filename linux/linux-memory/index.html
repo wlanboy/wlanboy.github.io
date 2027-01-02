@@ -25,7 +25,7 @@
 </nav>
 
 <div class="hero">
-  <div class="tag">Linux Kernel · Memory Management · Stand: Dezember 2026</div>
+  <div class="tag">Linux Kernel · Memory Management · Stand: Januar 2027</div>
   <h1>Linux Memory: Swap, zram und zswap richtig einsetzen</h1>
   <p>Arbeitsspeicher ist unter Linux kein einheitlicher Block. Welche Pages der Kernel unter Druck freigeben kann,
      wie zram und zswap arbeiten, was sie kosten und welche Konfiguration zu welchem Gerät passt.</p>
@@ -86,7 +86,9 @@
     <div class="card server">
       <h3>systemd-oomd und earlyoom</h3>
       <p>Userspace OOM Handler, die früher eingreifen. <code>systemd-oomd</code> beobachtet die Pressure Stall
-         Information (PSI) in <code>/proc/pressure/memory</code> und beendet ganze cgroups, bevor das System hängt.
+         Information (PSI) in <code>memory.pressure</code> der cgroups und den Swap-Füllstand. Es beendet ganze cgroups,
+         bevor das System hängt, aber nur dort, wo <code>ManagedOOMMemoryPressure=kill</code> oder
+         <code>ManagedOOMSwap=kill</code> gesetzt ist.
          Viele Desktop-Distributionen bringen einen davon mit.</p>
     </div>
     <div class="card disk">
@@ -175,7 +177,11 @@
   <h3>Writeback auf ein Backing Device</h3>
   <p>Seit Kernel 4.14 kann zram Pages auf eine eigene, unformatierte Partition (<code>backing_dev</code>) schreiben. Ein
      Swap File geht dafür nicht. Der Writeback läuft nicht automatisch nach LRU, sondern auf Anstoß, etwa per Timer:</p>
-<pre><code><span class="cm"># Pages, die seit einer Stunde nicht angefasst wurden, als idle markieren und wegschreiben</span>
+<pre><code><span class="cm"># Backing Device vor der Größe setzen, an einem laufenden zram geht das nicht mehr</span>
+<span class="cm"># zram-generator: writeback-device = /dev/disk/by-partuuid/...</span>
+<span class="kw">echo</span> <span class="str">/dev/sda5</span> &gt; <span class="str">/sys/block/zram0/backing_dev</span>
+
+<span class="cm"># Pages, die seit einer Stunde nicht angefasst wurden, als idle markieren und wegschreiben</span>
 <span class="kw">echo</span> <span class="val">3600</span> &gt; <span class="str">/sys/block/zram0/idle</span>
 <span class="kw">echo</span> <span class="val">idle</span> &gt; <span class="str">/sys/block/zram0/writeback</span>
 <span class="cm"># schlecht komprimierbare Pages wegschreiben</span>
@@ -201,8 +207,9 @@
       <ul>
         <li>Kürzlich ausgelagerte Pages bleiben schnell erreichbar. Kalte Pages wandern auf die Platte und geben RAM frei.</li>
         <li>Der Kernel kennt über den Reclaim-Pfad heiße und kalte Pages. Die Reihenfolge stimmt also.</li>
-        <li>Schlecht komprimierbare Pages lehnt zswap ab, sie gehen direkt auf die Platte (Zähler
-            <code>reject_compress_poor</code>).</li>
+        <li>Nicht komprimierbare Pages legt zswap seit Kernel 6.18 unkomprimiert in den Pool, damit die
+            Reihenfolge beim Writeback stimmt (Zähler <code>stored_incompressible_pages</code>). Ältere Kernel lehnen sie ab
+            und schreiben sie direkt auf die Platte (<code>reject_compress_poor</code>).</li>
         <li>Der Pool wird normal über die cgroup abgerechnet.</li>
         <li>Unter Druck wird das System langsam schlechter, statt plötzlich zu hängen.</li>
       </ul>
@@ -225,7 +232,7 @@
       <tr><td><code>compressor</code></td><td>Kompressionsalgorithmus, z.B. <code>lz4</code> oder <code>zstd</code></td><td>Kernel-Config</td></tr>
       <tr><td><code>max_pool_percent</code></td><td>Obergrenze des Pools in Prozent des RAM</td><td>20</td></tr>
       <tr><td><code>accept_threshold_percent</code></td><td>Ab welchem Füllstand ein voller Pool wieder Pages annimmt</td><td>90</td></tr>
-      <tr><td><code>shrinker_enabled</code></td><td>Proaktiver Writeback kalter Pages auf die Platte (seit 6.8)</td><td>aus</td></tr>
+      <tr><td><code>shrinker_enabled</code></td><td>Proaktiver Writeback kalter Pages auf die Platte (seit 6.8)</td><td>Kernel-Config (<code>CONFIG_ZSWAP_SHRINKER_DEFAULT_ON</code>), bei Ubuntu mit Kernel 7.0 an</td></tr>
       <tr><td><code>memory.zswap.writeback</code></td><td>pro cgroup: <code>0</code> verbietet den Writeback auf die Platte (seit 6.8)</td><td>1</td></tr>
     </tbody>
   </table>
@@ -393,11 +400,14 @@
 <span class="kw">chmod</span> 600 <span class="str">/swapfile</span>
 <span class="kw">mkswap</span> <span class="str">/swapfile</span> &amp;&amp; <span class="kw">swapon</span> <span class="str">/swapfile</span>
 
+<span class="cm"># /etc/fstab, sonst fehlt der Swap nach dem Neustart</span>
+<span class="str">/swapfile</span> none swap defaults 0 0
+
 <span class="cm"># Kernel-Parameter, z.B. in GRUB_CMDLINE_LINUX</span>
 <span class="key">zswap.enabled</span>=<span class="val">1</span> <span class="key">zswap.compressor</span>=<span class="val">zstd</span>
-<span class="key">zswap.max_pool_percent</span>=<span class="val">20</span>
+<span class="key">zswap.max_pool_percent</span>=<span class="val">20</span> <span class="key">zswap.shrinker_enabled</span>=<span class="val">1</span>
 
-<span class="cm"># Shrinker zur Laufzeit einschalten</span>
+<span class="cm"># Shrinker sofort einschalten, gilt bis zum Neustart</span>
 <span class="kw">echo</span> <span class="val">Y</span> &gt; <span class="str">/sys/module/zswap/parameters/shrinker_enabled</span></code></pre>
     </div>
     <div>
@@ -423,11 +433,13 @@
   <h3>Quellen</h3>
   <ul>
     <li>Laurens Bosscher: <a href="https://blog.bosscher.ch/posts/linux_memory_hierarchy/" target="_blank" rel="noopener">Swap, zram and zswap on Linux</a> (Grundlage dieser Seite)</li>
-    <li>Chris Down: <a href="https://chrisdown.name/2026/03/24/zswap-vs-zram-when-to-use-what.html" target="_blank" rel="noopener">Debunking zswap and zram myths</a></li>
+    <li>Chris Down: <a href="https://chrisdown.name/2026/03/24/zswap-vs-zram-when-to-use-what.html" target="_blank" rel="noopener">Debunking zswap and zram myths</a> (beschreibt bei nicht komprimierbaren Pages das Verhalten vor Kernel 6.18)</li>
     <li>Chris Down: <a href="https://chrisdown.name/2018/01/02/in-defence-of-swap.html" target="_blank" rel="noopener">In defence of swap</a></li>
     <li>Kernel-Doku: <a href="https://docs.kernel.org/admin-guide/mm/zswap.html" target="_blank" rel="noopener">zswap</a>,
         <a href="https://docs.kernel.org/admin-guide/blockdev/zram.html" target="_blank" rel="noopener">zram</a>,
         <a href="https://docs.kernel.org/admin-guide/sysctl/vm.html" target="_blank" rel="noopener">sysctl vm</a></li>
+    <li>Kernel-Quellcode: <a href="https://github.com/torvalds/linux/blob/v6.18/mm/zswap.c" target="_blank" rel="noopener">mm/zswap.c, v6.18</a></li>
+    <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd-oomd.service.html" target="_blank" rel="noopener">systemd-oomd.service(8)</a></li>
     <li><a href="https://github.com/systemd/zram-generator" target="_blank" rel="noopener">systemd/zram-generator</a></li>
     <li>Arch Wiki: <a href="https://wiki.archlinux.org/title/Swap_on_video_RAM" target="_blank" rel="noopener">Swap on video RAM</a></li>
   </ul>

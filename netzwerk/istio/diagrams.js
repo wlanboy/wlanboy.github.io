@@ -140,18 +140,22 @@
       { x: 10,  w: 110, label: 'App A',           sub: 'http-Client',  clr: C.data },
       { x: 148, w: 130, label: 'iptables',         sub: 'Redirect',     clr: C.dim  },
       { x: 306, w: 140, label: 'Sidecar A',        sub: 'outbound',     clr: C.security },
-      { x: 474, w: 120, label: 'Service',          sub: 'DNS/VIP',      clr: C.data, dash: '4 3' },
       { x: 622, w: 140, label: 'Sidecar B',        sub: 'inbound',      clr: C.security },
       { x: 790, w: 140, label: 'App B',            sub: 'Handler',      clr: C.data },
     ];
     const bh = 58, by = 74;
 
-    items.forEach(({ x, w, label, sub, clr, dash }, i) => {
-      bx(s, x, by, w, bh, label, sub, clr, dash);
+    items.forEach(({ x, w, label, sub, clr }, i) => {
+      bx(s, x, by, w, bh, label, sub, clr);
       if (i < items.length - 1) {
         ar(s, x + w, by + bh / 2, items[i + 1].x, by + bh / 2, M.b, C.security);
       }
     });
+
+    // Der Service ist kein Hop: er liefert nur Namen und virtuelle IP
+    bx(s, 474, 12, 120, 44, 'Service', 'nur DNS/VIP', C.data, '4 3');
+    ln(s, 376, by, 474, 34, C.data, 1, '3 3');
+    s.appendChild(tx(534, by + bh / 2 - 8, 'an die Pod-IP', C.dim, 9, 'middle'));
 
     s.appendChild(tx(534, by + bh + 22, 'mTLS', C.security, 10, 'middle', true));
     ln(s, 306, by + bh + 10, 762, by + bh + 10, C.security, 1, '4 3');

@@ -74,7 +74,7 @@
   <div class="callout info">
     <span class="callout-icon">ℹ</span>
     <span>Das Repo <a href="https://github.com/wlanboy/lgtm">wlanboy/lgtm</a> enthält diesen Stack als
-    Docker Compose mit Alloy, Loki, Tempo, Prometheus (statt Mimir), Alertmanager und Grafana. Dazu kommen
+    Docker Compose mit Alloy, Loki, Tempo 2.10, Pyroscope, Prometheus (statt Mimir), Alertmanager und Grafana. Dazu kommen
     Kubernetes-Manifeste und ein Helm-Chart, die Alloy als DaemonSet in einen Cluster bringen.
     Die Konfigurationsbeispiele auf dieser Seite stammen teilweise von dort.</span>
   </div>
@@ -384,7 +384,11 @@ alloy otel validate --config=config.yaml
   <span class="key">client</span> { <span class="key">endpoint</span> = <span class="str">"http://loki:3100/otlp"</span> }
 }
 
-<span class="cm">// otelcol.exporter.otlp "tempo" und prometheus.remote_write "mimir" wie oben</span></code></pre>
+<span class="kw">prometheus.remote_write</span> <span class="str">"mimir"</span> {
+  <span class="key">endpoint</span> { <span class="key">url</span> = <span class="str">"http://mimir:9009/api/v1/push"</span> }
+}
+
+<span class="cm">// otelcol.exporter.otlp "tempo" wie oben</span></code></pre>
 
   <h3>Blackbox-Probes ohne eigenen Exporter</h3>
   <p>

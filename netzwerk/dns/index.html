@@ -237,6 +237,12 @@ example.com.                             <span class="str"># Treffer</span></cod
     reload
     loadbalance
 }</code></pre>
+  <p>kubeadm legt eine leicht andere Fassung an. Dort hat <code>cache 30</code> einen Block, der Antworten für die
+     Cluster-Domain vom Cache ausnimmt:</p>
+<pre><code>    <span class="kw">cache</span> <span class="val">30</span> {
+        disable success cluster.local
+        disable denial cluster.local
+    }</code></pre>
 
   <div class="grid-2">
     <div class="card job">
@@ -306,7 +312,9 @@ example.com.  <span class="val">17</span>  IN  A  104.20.23.154</code></pre>
       <h3>JVM einstellen</h3>
       <p>Beide Werte sind Security Properties. Ein <code>-D</code> auf der Kommandozeile setzt sie nicht. Sie gehören in die
          Datei <code>java.security</code> oder in einen Aufruf von <code>Security.setProperty()</code> vor der ersten
-         Auflösung.</p>
+         Auflösung. Für die Kommandozeile gibt es als Ersatz <code>-Dsun.net.inetaddr.ttl=…</code>. Er zählt nur, wenn
+         die Security Property nicht gesetzt ist. Bei <code>sun.net.inetaddr.negative.ttl</code> greift er meist nicht,
+         weil die mitgelieferte <code>java.security</code> den Wert 10 setzt.</p>
     </div>
   </div>
 </section>

@@ -159,7 +159,7 @@
     <dl class="ap-rows">
       <dt class="sym">Symptom</dt><dd>Zwei Pods buchen dieselbe Zahlung oder überschreiben gegenseitig einen Datensatz, obwohl beide „die Sperre hatten“.</dd>
       <dt class="why">Ursache</dt><dd>Eine Sperre mit Ablaufzeit kann auslaufen, während ihr Halter in einer GC-Pause hängt. Nach einem Neustart ohne Persistenz ist sie ganz weg. Martin Kleppmann hat 2016 beschrieben, warum auch Redlock über mehrere Instanzen dieses Problem nicht löst.</dd>
-      <dt class="fix">Besser</dt><dd>Für Effizienz (doppelte Arbeit vermeiden) reicht <code>SET … NX PX</code>. Wenn Korrektheit daran hängt: Fencing-Tokens, die das Zielsystem prüft, oder Sperren in der Datenbank selbst, etwa <code>SELECT … FOR UPDATE</code> oder Advisory Locks. Beim Freigeben nur die eigene Sperre löschen: einen eindeutigen Wert hineinschreiben und mit <code>DELEX key IFEQ wert</code> (seit 9.2) oder einem kurzen Lua-Skript vergleichen. Ein blindes <code>DEL</code> löscht nach Ablauf die Sperre eines anderen.</dd>
+      <dt class="fix">Besser</dt><dd>Für Effizienz (doppelte Arbeit vermeiden) reicht <code>SET … NX PX</code>. Wenn Korrektheit daran hängt: Fencing-Tokens, die das Zielsystem prüft, oder Sperren in der Datenbank selbst, etwa <code>SELECT … FOR UPDATE</code> oder Advisory Locks. Beim Freigeben nur die eigene Sperre löschen: einen eindeutigen Wert hineinschreiben und mit <code>DELIFEQ key wert</code> (seit 9.0), <code>DELEX key IFEQ wert</code> (seit 9.2) oder in älteren Versionen mit einem kurzen Lua-Skript vergleichen. Ein blindes <code>DEL</code> löscht nach Ablauf die Sperre eines anderen.</dd>
     </dl>
   </div>
 </section>

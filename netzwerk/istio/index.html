@@ -117,6 +117,25 @@
         <span class="key">credentialName</span>: <span class="str">shop-tls-cert</span>
       <span class="key">hosts</span>:
         - <span class="str">"shop.example.com"</span></code></pre>
+
+  <h3>Der VirtualService dazu</h3>
+  <p>Erst das Feld <code>gateways</code> bindet die Route an das Gateway. Ohne dieses Feld gilt ein VirtualService nur
+     für Aufrufe innerhalb des Mesh.</p>
+<pre><code><span class="kw">apiVersion</span>: networking.istio.io/v1
+<span class="kw">kind</span>: VirtualService
+<span class="kw">metadata</span>:
+  <span class="key">name</span>: <span class="str">shop-ingress</span>
+<span class="kw">spec</span>:
+  <span class="key">hosts</span>:
+    - <span class="str">"shop.example.com"</span>
+  <span class="key">gateways</span>:
+    - <span class="str">shop-ingress-gw</span>          <span class="cm"># anderer Namespace: namespace/name</span>
+  <span class="key">http</span>:
+    - <span class="key">route</span>:
+        - <span class="key">destination</span>:
+            <span class="key">host</span>: <span class="str">frontend</span>
+            <span class="key">port</span>:
+              <span class="key">number</span>: <span class="val">80</span></code></pre>
 </section>
 
 <!-- ═══════════════════ 3. VIRTUAL SERVICE ═══════════════════ -->
@@ -170,7 +189,9 @@
       das Istio-Gateway, und eine <code>HTTPRoute</code> übernimmt Matching, Gewichtung und Header-Regeln des
       VirtualService. Istio legt
       Deployment und Service des Gateways dabei automatisch an. Seit Istio 1.32 lassen sich AuthorizationPolicies
-      experimentell an einzelne HTTPRoutes binden. Die Istio-APIs aus diesem Rundgang bleiben weiter unterstützt.
+      experimentell an einzelne HTTPRoutes binden. Dafür muss <code>ENABLE_GATEWAY_API_HTTPROUTE_AUTH=true</code> am
+      istiod gesetzt sein, und es wirkt in 1.32 nur an Ingress Gateways. Waypoints und Sidecars ignorieren solche
+      Policies. Die Istio-APIs aus diesem Rundgang bleiben weiter unterstützt.
     </p>
   </div>
 </section>
@@ -295,6 +316,10 @@
       Auth-Logik implementieren muss. Ohne passende <code>ALLOW</code>-Regel wird der Request mit <code>403</code>
       abgelehnt, sobald für den Workload mindestens eine <code>ALLOW</code>-Policy greift. Gibt es nur
       <code>DENY</code>-Policies, geht alles durch, was sie nicht ausdrücklich verbieten.
+    </p>
+    <p>
+      Istio prüft in fester Reihenfolge: erst <code>CUSTOM</code> (externe Autorisierung), dann <code>DENY</code>, dann
+      <code>ALLOW</code>. Eine Ablehnung in einer früheren Stufe kann ein späteres <code>ALLOW</code> nicht aufheben.
     </p>
   </div>
 

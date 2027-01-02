@@ -149,6 +149,14 @@
     </p>
   </div>
 
+  <div class="card warn">
+    <p style="margin-bottom:0">
+      Zwei Änderungen in <strong>4.3</strong> betreffen Upgrades. <strong>Khepri</strong> ist der einzige Metadaten-Store,
+      Mnesia wurde entfernt. Ein Cluster ist damit nur verfügbar, solange die Mehrheit der Knoten läuft. Außerdem lehnt
+      RabbitMQ neue transiente, nicht exklusive Queues in der Voreinstellung ab. Nehmt dauerhafte Queues, exklusive
+      Queues oder eine Queue-TTL.
+  </div>
+
   <h3>Quorum Queue: Bestätigung durch die Mehrheit</h3>
   <div class="diagram" id="diag-3"></div>
 </section>
@@ -223,7 +231,9 @@ def on_message(channel, method, props, body):
       abgelehnte Nachricht zurück, bevor sie sie neu zustellt. Die RabbitMQ-Doku empfiehlt das statt des Kreislaufs
       über DLX und TTL, denn Dead Lettering kann in der Voreinstellung (<code>at-most-once</code>) Nachrichten verlieren.
       Der Consumer lehnt dafür mit <code>requeue=true</code> ab. Die Wartezeit wächst nur mit gezählten
-      Fehlversuchen, also mit <code>reject</code>, bei <code>nack</code> bleibt es beim Minimum.
+      Fehlversuchen, also mit <code>reject</code>, bei <code>nack</code> bleibt es beim Minimum. Seit 4.4 können Quorum
+      Queues außerdem <strong>Delayed Messages</strong>. Steht in <code>x-opt-delivery-time</code> ein Zeitpunkt (Millisekunden seit
+      1970), stellt die Queue die Nachricht erst dann zu.
     </p>
     <pre style="margin-bottom:0">rabbitmqctl set_policy orders <span class="str">"^orders$"</span> \
   <span class="str">'{"delayed-retry-type":"all","delayed-retry-min":30000,"delayed-retry-max":300000,"delivery-limit":5,"dead-letter-exchange":"orders.dlx"}'</span> \

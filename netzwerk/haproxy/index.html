@@ -339,7 +339,7 @@
     <div class="card proxy">
       <h3>HTTP/3 / QUIC</h3>
       <p>Volle Unterstützung braucht eine TLS-Bibliothek mit QUIC-API, also OpenSSL ab 3.5, AWS-LC oder quictls.
-         Mit älterem OpenSSL läuft QUIC nur eingeschränkt im Kompatibilitätsmodus. <code>haproxy -vv</code> zeigt es. Die Firewall muss UDP 443 durchlassen.</p>
+         Für ältere OpenSSL-Versionen gibt es einen Kompatibilitätsmodus ohne 0-RTT. Dafür muss HAProxy mit <code>USE_QUIC_OPENSSL_COMPAT=1</code> gebaut sein, und in <code>global</code> steht <code>limited-quic</code>. Das offizielle Docker-Image 3.4 ist ohne diesen Schalter gebaut. <code>haproxy -vv</code> zeigt es. Die Firewall muss UDP 443 durchlassen.</p>
     </div>
     <div class="card backend">
       <h3>ACME</h3>
@@ -409,7 +409,9 @@ echo <span class="str">"set server be_web/web1 state ready"</span> | socat stdio
       <h3>Lua</h3>
       <p>Mit <code>lua-load</code> geladene Skripte laufen im HAProxy-Prozess. Sie können eigene Fetches, Converter,
          Aktionen (<code>http-request lua.&lt;name&gt;</code>) oder kleine Dienste (<code>use-service lua.&lt;name&gt;</code>)
-         bereitstellen. Ein langsames Skript bremst den Thread, auf dem es läuft.</p>
+         bereitstellen. So geladen teilen sich alle Threads einen Lua-Zustand, und es läuft immer nur einer darin. Mit
+         <code>lua-load-per-thread</code> bekommt jeder Thread eine eigene Kopie. Das skaliert besser, globale Variablen
+         gelten dann aber nur im jeweiligen Thread. Ein langsames Skript bremst den Thread, auf dem es läuft.</p>
     </div>
     <div class="card proxy">
       <h3>SPOE</h3>
@@ -476,8 +478,15 @@ echo <span class="str">"set weight be_shop/blue 90; set weight be_shop/green 10"
 <span class="cm"># alles auf green, blue bleibt für den Rückweg stehen</span>
 echo <span class="str">"set weight be_shop/blue 0; set weight be_shop/green 100"</span> | socat stdio /run/haproxy/admin.sock</code></pre>
   <p class="callout">Die Gewichte gelten bis zum nächsten Neustart. Danach gelten wieder die Werte aus der Datei, es sei
-     denn, <code>server-state-file</code> ist eingerichtet und der Zustand wird vor dem Reload gesichert. Am Ende
-     gehört der neue Stand also auch in die Konfiguration.</p>
+     denn, der Zustand wird vor dem Reload gesichert und danach wieder geladen. Dafür braucht es beide Direktiven
+     unten. Am Ende gehört der neue Stand auch in die Konfiguration.</p>
+<pre><code><span class="kw">global</span>
+    <span class="key">server-state-file</span> /var/lib/haproxy/server-state
+
+<span class="kw">defaults</span>
+    <span class="key">load-server-state-from-file</span> global</code></pre>
+<pre><code><span class="cm"># vor jedem Reload</span>
+echo <span class="str">"show servers state"</span> | socat stdio /run/haproxy/admin.sock &gt; /var/lib/haproxy/server-state</code></pre>
 
   <h3>Kubernetes</h3>
   <div class="grid-3">

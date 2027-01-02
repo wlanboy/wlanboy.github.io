@@ -78,10 +78,10 @@
       <li>Namespace-Trigger liest aus dessen Topic und liefert an Service</li>
     </ol>
     <p style="margin-top:.7rem;margin-bottom:0">
-      Ein Event wird mindestens <strong>2× in Kafka gespeichert</strong>.
-      Bei 3 Namespaces und einem Event, das in 2 davon passt, sind es <strong>3× gespeichert</strong> (1× global-events + 1× ns-alpha + 1× ns-beta).<br>
+      Passt ein Event zu keinem Namespace, liegt es <strong>1× in Kafka</strong>, bei einem Treffer <strong>2×</strong>.
+      Bei 3 Namespaces und einem Event, das in 2 davon passt, sind es <strong>3×</strong> (1× global-events + 1× ns-alpha + 1× ns-beta), passt es in alle drei, <strong>4×</strong>.<br>
       Mit Replikationsfaktor 3 multipliziert sich das weiter. Jeder Kafka-Schreibvorgang erzeugt 3 physische Kopien,
-      also bis zu <strong>9 physische Kopien</strong> eines einzelnen Events im Cluster.
+      bei 3 Namespaces also bis zu <strong>12 physische Kopien</strong> eines einzelnen Events im Cluster.
     </p>
   </div>
 </section>
@@ -228,7 +228,7 @@
       <h3 style="margin-top:0">Vorteile dieses Ansatzes</h3>
       <ul>
         <li>Events werden <strong>genau 1× in Kafka gespeichert</strong>, ohne Topic-Duplikat und ohne Kopien durch Broker-Ketten</li>
-        <li>Rückstand oder Fehler bei einem Trigger beeinflussen andere nicht, dank <strong>eigener Consumer Group pro Trigger</strong></li>
+        <li>Ein Rückstand oder Fehler bei einem Trigger hält die anderen nicht auf, dank <strong>eigener Consumer Group pro Trigger</strong></li>
         <li>Ein neuer Broker mit externem Topic genügt für <strong>neue Namespaces ohne zentralen Eingriff</strong>, Producer und zentrales Topic bleiben unverändert</li>
         <li><strong>Fein-Routing im Namespace</strong> durch Trigger, Teams definieren Filterregeln und Ziele selbstständig</li>
         <li><strong>Nur 1 Kafka-Hop</strong> vom zentralen Topic bis zum Service, ohne zusätzliche HTTP-Weiterleitung zwischen Brokern</li>
@@ -239,6 +239,7 @@
       <h3 style="margin-top:0">Voraussetzungen &amp; Risiken</h3>
       <ul>
         <li>Jeder Trigger liest <strong>alle Events</strong> aus dem zentralen Topic. Der Leseaufwand wächst mit der Zahl <strong>aller</strong> Trigger auf dem Topic, nicht mit der Zahl der Namespaces (siehe <a href="bad-case.html" style="color:light-dark(#076eed, #60a5fa)">Kostenrechnung</a>)</li>
+        <li>Alle Broker der Klasse <code>Kafka</code> teilen sich eine <strong>Data Plane</strong> (<code>kafka-broker-receiver</code> und <code>kafka-broker-dispatcher</code> in <code>knative-eventing</code>). CPU und Speicher sind also nicht getrennt. Wer je Namespace eine eigene braucht, nimmt die Broker-Klasse <code>KafkaNamespaced</code> und bezahlt mit mehr Deployments</li>
         <li>Das externe Topic verwaltet Knative nicht: <strong>Anlage, Partitionen, Retention und Löschung</strong> liegen beim Betreiber</li>
         <li><strong>Antwort-Events landen im zentralen Topic:</strong> Gibt ein Service ein CloudEvent zurück, schreibt der Dispatcher es nach <code>global-events</code>. Alle Trigger aller Teams lesen es, und passt ein Filter auf die Antwort, entsteht eine Schleife auch über Namespaces hinweg. Antworten brauchen deshalb einen eigenen <code>type</code></li>
         <li>Ein Dead Letter Sink greift nur bei Zustellfehlern. Events, auf die kein Filter passt, werden still verworfen. Wer sie sehen will, braucht einen eigenen Auffang-Trigger</li>

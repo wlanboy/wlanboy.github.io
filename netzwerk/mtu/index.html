@@ -114,7 +114,7 @@
       <tr><td>Docker, eigene Netze und Compose</td><td>1500, unabhängig von <code>mtu</code>. Einstellung <code>default-network-opts</code> ab Docker 24.0</td><td><span class="badge b-risk">nein</span></td></tr>
       <tr><td>Docker Swarm, Overlay</td><td>1450, gerechnet als 1500 − 50. Die MTU des Hosts geht nicht ein</td><td><span class="badge b-risk">nein</span></td></tr>
       <tr><td>Docker rootless</td><td>1500 auf der Bridge, 65520 auf dem Interface zum Host (slirp4netns, pasta, gvisor-tap-vsock)</td><td>meist unnötig, siehe unten</td></tr>
-      <tr><td>Podman rootful, netavark ab 1.16</td><td>MTU des Interface mit der Default-Route</td><td><span class="badge b-server">ja</span></td></tr>
+      <tr><td>Podman rootful, netavark ab 1.16</td><td>MTU des Interface mit der Default-Route. 1.16.0 konnte dabei die falsche Routingtabelle lesen, behoben in 1.17.2</td><td><span class="badge b-server">ja</span></td></tr>
       <tr><td>Podman rootful, netavark vor 1.16</td><td>1500</td><td><span class="badge b-risk">nein</span></td></tr>
       <tr><td>Podman rootless mit pasta</td><td>65520</td><td>meist unnötig, siehe unten</td></tr>
       <tr><td>kind auf Docker</td><td>Das Netz <code>kind</code> kopiert beim Anlegen die MTU der Default-Bridge. Die Pods bekommen die MTU ihres Nodes</td><td><span class="badge b-disk">nur an docker0</span></td></tr>
@@ -305,13 +305,16 @@
       <h3>Swarm</h3>
       <p>Overlay-Netze brauchen auf Hosts mit kleinerer MTU einen eigenen Wert:
          <code>docker network create -d overlay -o com.docker.network.driver.mtu=1450</code>. Hier ist die Zahl die
-         äußere MTU, die Container bekommen 1400.</p>
+         äußere MTU, die Container bekommen 1400. Das gilt für ein unverschlüsseltes Overlay über IPv4. Mit
+         <code>--opt encrypted</code> oder IPv6 zwischen den Hosts geht mehr für die Header ab.</p>
     </div>
   </div>
 
   <h3>CI-Runner</h3>
   <p>GitLab weist in der Runner-Doku darauf hin, dass der Dienst <code>docker:dind</code> immer mit 1500 startet, und empfiehlt
-     dort <code>command: ["--mtu=…"]</code>. Der ältere Betriebsmodus des Actions Runner Controller hat dafür
+     dort <code>command: ["--mtu=…"]</code>. Für die Netze, die der Runner selbst pro Job anlegt, setzt ihr <code>network_mtu</code>
+     unter <code>[runners.docker]</code> in der <code>config.toml</code>, zusammen mit dem Feature Flag
+     <code>FF_NETWORK_PER_BUILD</code>. Der ältere Betriebsmodus des Actions Runner Controller hat dafür
      <code>dockerMTU</code> und <code>ARC_DOCKER_MTU_PROPAGATION</code>. Forgejo Runner legt ohne feste Netzangabe pro Job
      ein eigenes Netz an, deshalb braucht der Daemon dort beide Einstellungen.</p>
 </section>

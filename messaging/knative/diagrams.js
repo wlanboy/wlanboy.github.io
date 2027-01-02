@@ -234,14 +234,14 @@
     pill(s, 124, 158, '1', C.ingress, '#fff');
 
     bx(s, 148, 128, 130, 90, 'Ingress', 'Kourier', C.ingress);
-    ar(s, 278, 173, 320, 173, M.r, C.routing);
-    pill(s, 299, 158, '2', C.routing, '#fff');
+    ar(s, 278, 173, 308, 173, M.r, C.routing);
+    pill(s, 293, 158, '2', C.routing, '#fff');
 
-    grp(s, 320, 60, 220, 220, 'REVISION (AUTOSCALED)', C.data);
-    bx(s, 340, 100, 80, 56, 'Route', null, C.routing);
-    bx(s, 340, 190, 170, 60, 'Pod', 'queue-proxy+App', C.security);
-    arp(s, 'M 380 156 V 190', M.g, C.data);
-    arp(s, 'M 320 128 H 340', M.g, C.data, '3 3');
+    // Die Route ist eine eigene Ressource und verweist auf die Revision
+    bx(s, 308, 145, 70, 56, 'Route', null, C.routing);
+    grp(s, 394, 130, 146, 150, 'REVISION (AUTOSCALED)', C.data);
+    bx(s, 408, 190, 118, 60, 'Pod', 'queue-proxy+App', C.security);
+    arp(s, 'M 378 173 H 386 V 220 H 408', M.g, C.data);
 
     ar(s, 540, 220, 592, 220, M.y, C.policy);
     pill(s, 566, 205, '3', C.policy, '#fff');

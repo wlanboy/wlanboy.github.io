@@ -250,12 +250,15 @@
       <tr><td><code>VACUUM</code></td><td>Platz intern wiederverwenden, kürzt höchstens leere Seiten am Dateiende</td><td>keine Blockade für Lesen und Schreiben</td></tr>
       <tr><td><code>VACUUM FULL</code> / <code>CLUSTER</code></td><td>schreibt die Tabelle neu, gibt Platz ans Dateisystem zurück</td><td>exklusiv für die ganze Laufzeit</td></tr>
       <tr><td><code>REPACK</code> <span class="badge b-server">19</span></td><td>ersetzt beide Befehle, optional nach einem Index sortiert</td><td>exklusiv</td></tr>
-      <tr><td><code>REPACK (CONCURRENTLY)</code> <span class="badge b-server">19</span></td><td>wie <code>REPACK</code>, Lesen und Schreiben laufen weiter</td><td>nur kurz exklusiv für den Tausch am Ende</td></tr>
+      <tr><td><code>REPACK (CONCURRENTLY)</code> <span class="badge b-server">19</span></td><td>wie <code>REPACK</code>, Lesen und Schreiben laufen weiter, aber nicht MVCC-sicher</td><td>nur kurz exklusiv für den Tausch am Ende</td></tr>
     </tbody>
   </table>
   </div>
   <p class="callout"><code>REPACK (CONCURRENTLY)</code> braucht einen Primary Key oder einen Index als Replica Identity. Es geht nicht
-     bei partitionierten oder <code>UNLOGGED</code>-Tabellen und nicht in einem Transaktionsblock. Alle
+     bei partitionierten oder <code>UNLOGGED</code>-Tabellen und nicht in einem Transaktionsblock. Es belegt für die Laufzeit
+     einen Replication Slot aus <code>max_repack_replication_slots</code> (Default 5), ist keiner frei, bricht der Befehl
+     ab. Außerdem ist es nicht MVCC-sicher. Transaktionen, deren Snapshot vor dem Start entstanden ist, sehen die
+     Tabelle nach dem Commit leer. Alle
      <code>REPACK</code>-Varianten brauchen vorübergehend freien Platz für eine Kopie der Tabelle samt Indizes. Vor Version 19 war
      die Extension <code>pg_repack</code> der übliche Weg.</p>
 </section>
@@ -518,7 +521,7 @@
         <li><code>WAIT FOR LSN</code> für Read-your-writes auf Standbys</li>
         <li>Logische Replikation ohne Neustart (<code>effective_wal_level</code>), Sequenz-Abgleich, <code>FOR ALL TABLES EXCEPT</code></li>
         <li><code>INSERT … ON CONFLICT DO SELECT</code> für „hol oder leg an“</li>
-        <li>Autovacuum mit parallelen Index-Workern und Priorisierung</li>
+        <li>Autovacuum mit Priorisierung und parallelen Index-Workern, letztere per Default aus (<code>autovacuum_max_parallel_workers = 0</code>)</li>
         <li><code>COPY</code> nach JSON, <code>IGNORE NULLS</code> in Fensterfunktionen</li>
         <li>Fremdschlüsselprüfung schneller, Bulk-Inserts im Test fast doppelt so schnell</li>
         <li>JIT per Default aus, RADIUS-Anmeldung entfernt</li>

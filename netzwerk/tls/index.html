@@ -91,7 +91,8 @@
       <p>Leaf plus alle Intermediates, in dieser Reihenfolge. Cross-Zertifikate neuer Roots zählen dabei als
          Intermediates. Am einfachsten übernimmt man die Kette so, wie der ACME-Client sie liefert. Die Root gehört nicht dazu, denn der Client hat sie ohnehin,
          oder er vertraut ihr nicht. Für ein Kubernetes-<code>Secret</code> vom Typ <code>kubernetes.io/tls</code>
-         heißt das: <code>tls.crt</code> enthält Leaf und Intermediates hintereinander.</p>
+         heißt das: <code>tls.crt</code> enthält Leaf und Intermediates hintereinander. Das Secret liegt im Namespace
+         des Gateways, im Beispiel <code>istio-system</code>.</p>
 <pre><code><span class="kw">cat</span> <span class="str">leaf.crt sub-ca.crt</span> &gt; <span class="str">tls-chain.crt</span>
 <span class="kw">kubectl</span> create secret tls <span class="val">gateway-cert</span> \
   --cert=<span class="str">tls-chain.crt</span> --key=<span class="str">leaf.key</span> -n <span class="val">istio-system</span></code></pre>
@@ -304,8 +305,8 @@
   <div class="grid-3">
     <div class="card client">
       <h4><code>SIMPLE</code> / <code>MUTUAL</code></h4>
-      <p>TLS endet am Ingress Gateway. Das Zertifikat kommt per SDS aus einem Secret (<code>credentialName</code>) in
-         <code>istio-system</code>. Rotation heißt Secret aktualisieren, etwa durch cert-manager. Bei
+      <p>TLS endet am Ingress Gateway. Das Zertifikat kommt per SDS aus einem Secret (<code>credentialName</code>). Es muss im
+         Namespace der Gateway-Pods liegen, bei vielen Installationen <code>istio-system</code>. Rotation heißt Secret aktualisieren, etwa durch cert-manager. Bei
          <code>MUTUAL</code> prüft Envoy das Client-Zertifikat gegen eine eigene CA.</p>
     </div>
     <div class="card job">
@@ -348,7 +349,8 @@
 
   <p>Parallel sinkt die Frist, in der eine CA eine Domain-Validierung wiederverwenden darf, auf 200 Tage ab 2026,
      100 Tage ab 2027, <strong>10 Tage ab 2029</strong>. Ab dann muss praktisch jede Ausstellung die Domain neu prüfen,
-     manuelle DNS-Einträge passen nicht mehr in diesen Takt.</p>
+     manuelle DNS-Einträge passen nicht mehr in diesen Takt. Let's Encrypt ist schneller. Im Default-Profil gilt eine
+     Validierung ab 10.02.2027 nur noch 10 Tage statt 30, ab 16.02.2028 noch 7 Stunden.</p>
 
   <h3>Let's Encrypt</h3>
   <div class="table-wrap">
@@ -499,7 +501,9 @@
   <ul>
     <li><code>chain_complete</code>: Der Server schickt mehr als nur das Leaf. Damit findet man die fehlenden
         Intermediates, die im Browser nicht auffallen. Eine Prüfung gegen einen Trust Store ist das nicht.</li>
-    <li><code>seclevel</code>: höchste OpenSSL-SECLEVEL-Stufe (5 bis 0), mit der ein Handshake gelang.</li>
+    <li><code>seclevel</code>: höchste OpenSSL-SECLEVEL-Stufe (5 bis 0), mit der ein Handshake gelang. tlsscan bildet die Stufen
+      nur nach. Es ist in Go geschrieben und wählt je Stufe TLS-Mindestversion, Cipher-Suiten und Kurven. OpenSSLs
+      eigene Prüfung, etwa der Schlüssellänge im Zertifikat, ersetzt das nicht.</li>
     <li><code>kex_info</code>: Art des Schlüsselaustauschs (<code>ECDHE</code>, <code>DHE</code>, <code>RSA</code>).</li>
   </ul>
 <pre><code><span class="kw">discover_sockets</span> --ignore <span class="str">"22,2222,631"</span> \

@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Container ohne Docker</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../style-neu.css">
+  <style>
+    .doc-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .step {
+      margin: 2.5rem 0;
+      position: relative;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .step p, .step ul, .step ol {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .step ul, .step ol { padding-left: 1.4rem; }
+    .step li { margin: 0.25rem 0; }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0;
+    }
+
+    .code-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--text-muted);
+    }
+
+    .code-label.bash { color: #4ade80; }
+    .code-label.file { color: #22d3ee; text-transform: none; letter-spacing: 0.02em; }
+    .code-label.out  { color: #a3a3a3; }
+
+    pre.code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    pre.code.no-copy {
+      padding-right: 1.1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--glass);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.3);
+    }
+
+    .callout {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin: 1rem 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .callout-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    .callout.warn {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24;
+    }
+
+    .callout.info {
+      background: rgba(59,130,246,0.07);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+
+    .callout.tip {
+      background: rgba(34,197,94,0.07);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+
+    .callout.danger {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 3rem 0 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .toc ol { margin: 0; padding-left: 1.3rem; }
+    .toc li { margin: 0.25rem 0; }
+    .toc a {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #22d3ee;
+    }
+
+    /* diff-style highlight for changed output lines */
+    .out-before { color: #f87171; }
+    .out-after  { color: #4ade80; }
+    .out-dim    { color: #4b5563; }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .comp-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+
+    .comp-table td:first-child {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    /* ── Light theme: dunklere Akzentfarben für ausreichenden Kontrast ── */
+    .light .callout.warn   { color: #92400e; }
+    .light .callout.info   { color: #1e40af; }
+    .light .callout.tip    { color: #166534; }
+    .light .callout.danger { color: #991b1b; }
+    .light code            { color: #0e7490; }
+    .light .code-label.bash { color: #15803d; }
+    .light .code-label.conf { color: #b45309; }
+    .light .code-label.file { color: #0e7490; }
+    .light .out-after      { color: #15803d; }
+    .light .out-before     { color: #b91c1c; }
+
+    /* Lange Problemtexte in der ersten Spalte umbrechen */
+    .comp-table.wrap td:first-child { white-space: normal; min-width: 7rem; }
+
+    @media (max-width: 600px) {
+      .comp-table td:first-child { white-space: normal; }
+      .comp-table th, .comp-table td { padding-left: 0.4rem; padding-right: 0.4rem; overflow-wrap: anywhere; }
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+    }
+
+    .cmt { color: #6b7280; }
+    .light .cmt { color: #6b7280; }
+
+    .step a { color: #60a5fa; }
+    .light .step a { color: #1d4ed8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Container ohne Docker</div>
+  <div class="header-sub">Einen Container von Hand bauen, mit Namespaces, cgroups v2, OverlayFS und Capabilities</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="./index.html" id="terminalLink">← Linux &amp; Betrieb</a>
+</div>
+
+<div class="doc-body">
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">⬡</div>
+      <div class="step-title">Hintergrund: Was ein Container ist</div>
+    </div>
+
+    <p>Der Linux-Kernel kennt kein Objekt namens „Container“. Ein Container ist ein normaler Prozess, den der Kernel anders behandelt als die übrigen: Er sieht weniger, darf weniger und bekommt weniger Ressourcen. Anders als eine virtuelle Maschine hat er keinen eigenen Kernel. Vier Bausteine reichen für das Grundgerüst, und jeder davon lässt sich mit Bordmitteln auf der Kommandozeile bedienen.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Baustein</th><th>Frage</th><th>Was er tut</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Namespaces</td><td>Was sieht der Prozess?</td><td>Eigene Sicht auf Prozesse, Mounts, Netzwerk, Hostname und IPC</td></tr>
+        <tr><td>OverlayFS</td><td>Woher kommen die Dateien?</td><td>Legt eine beschreibbare Schicht über ein Image, das nur gelesen wird</td></tr>
+        <tr><td>cgroups v2</td><td>Wie viel darf er verbrauchen?</td><td>Begrenzt Speicher, CPU-Zeit und Anzahl der Prozesse</td></tr>
+        <tr><td>Capabilities</td><td>Was darf root?</td><td>Teilt die Macht von root in einzelne Rechte auf, die man wegnehmen kann</td></tr>
+      </tbody>
+    </table>
+
+    <p>Die Schritte 2 bis 8 probieren jeden Baustein einzeln aus. Schritt 9 setzt sie zu einem Skript mit gut 100 Zeilen zusammen, das einen Befehl ähnlich wie <code>docker run</code> startet.</p>
+
+    <div class="callout danger">
+      <span class="callout-icon">⚠</span>
+      <span>Alle Befehle laufen als root und ändern Mounts, cgroups und Firewall. Dafür eine eigene virtuelle Maschine nehmen, keinen produktiven Server. Das Ergebnis ist zum Lernen gedacht und keine sichere Umgebung für fremden Code.</span>
+    </div>
+  </div>
+
+  <div class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#vorbereitung">Vorbereitung</a></li>
+      <li><a href="#rootfs">Ein Root-Dateisystem besorgen</a></li>
+      <li><a href="#namespaces">Namespaces: die eigene Sicht</a></li>
+      <li><a href="#overlay">OverlayFS: Image und Schreibschicht</a></li>
+      <li><a href="#pivot">pivot_root: die Wurzel tauschen</a></li>
+      <li><a href="#cgroups">cgroups v2: Ressourcen begrenzen</a></li>
+      <li><a href="#netz">Netzwerk mit veth und NAT</a></li>
+      <li><a href="#caps">Capabilities: root entmachten</a></li>
+      <li><a href="#skript">Alles zusammen: das Skript minic</a></li>
+      <li><a href="#pruefen">Den Container prüfen</a></li>
+      <li><a href="#docker">Was Docker zusätzlich macht</a></li>
+      <li><a href="#rootless">User Namespaces: root, der keiner ist</a></li>
+      <li><a href="#aufraeumen">Aufräumen</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+      <li><a href="#quellen">Quellen</a></li>
+    </ol>
+  </div>
+
+  <div class="section-title">Grundlagen</div>
+
+  <div id="vorbereitung" class="step">
+    <div class="step-header"><div class="step-num">1</div><div class="step-title">Vorbereitung</div></div>
+
+    <p>Die Befehle sind mit Ubuntu 26.04 und Kernel 7.0 getestet. Zuerst eine Root-Shell öffnen, sie bleibt für alle Schritte offen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo -i</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">apt install -y curl ca-certificates iproute2 iputils-ping nftables \
+  libcap2-bin util-linux util-linux-extra procps
+stat -fc %T /sys/fs/cgroup</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Die letzte Zeile muss <code>cgroup2fs</code> ausgeben. Steht dort <code>tmpfs</code>, läuft noch cgroups v1, und Schritt 6 funktioniert nicht.</p>
+
+    <table class="comp-table">
+      <thead><tr><th>Werkzeug</th><th>Aufgabe</th></tr></thead>
+      <tbody>
+        <tr><td>unshare</td><td>Startet einen Befehl in neuen Namespaces</td></tr>
+        <tr><td>nsenter</td><td>Startet einen Befehl in einem vorhandenen Namespace</td></tr>
+        <tr><td>pivot_root</td><td>Tauscht das Root-Dateisystem. Unter Ubuntu 26.04 im Paket <code>util-linux-extra</code></td></tr>
+        <tr><td>ip</td><td>Legt Netzwerk-Namespaces, Bridges und virtuelle Kabel an</td></tr>
+        <tr><td>setpriv, capsh</td><td>Entziehen Capabilities und zeigen sie lesbar an</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="rootfs" class="step">
+    <div class="step-header"><div class="step-num">2</div><div class="step-title">Ein Root-Dateisystem besorgen</div></div>
+
+    <p>Ein Container-Image ist im Kern ein Verzeichnisbaum mit allem, was ein Programm zum Laufen braucht, dazu etwas Metadaten. Alpine bietet so einen Baum als kleines Archiv an. Die aktuelle Version steht auf der Download-Seite unter „Mini root filesystem“.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">mkdir -p /srv/minic/image
+cd /srv/minic
+VERSION=3.25.1
+URL=https://dl-cdn.alpinelinux.org/alpine/v${VERSION%.*}/releases/$(uname -m)
+DATEI=alpine-minirootfs-$VERSION-$(uname -m).tar.gz
+curl -fSLO "$URL/$DATEI"
+curl -fSLO "$URL/$DATEI.sha256"
+sha256sum -c "$DATEI.sha256" &amp;&amp; tar -xzf "$DATEI" -C image
+echo 'nameserver 9.9.9.9' > image/etc/resolv.conf</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Mit <code>chroot</code> lässt sich der Baum sofort benutzen. Der Befehl setzt für einen Prozess das Wurzelverzeichnis um. Der erste Aufruf installiert gleich noch <code>setpriv</code> ins Image, das Schritt 9 braucht. Das entspricht einer <code>RUN</code>-Zeile im Dockerfile.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">chroot image apk add --no-cache setpriv
+chroot image cat /etc/os-release
+mount -t proc proc image/proc
+chroot image ps
+chroot image ls /proc/1/root
+umount image/proc</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Das sieht nach Alpine aus, ist aber noch keine Isolation. <code>ps</code> zeigt alle Prozesse des Hosts, und <code>/proc/1/root</code> führt geradewegs zurück ins Root-Dateisystem des Hosts. <code>chroot</code> ändert nur, wo die Pfadsuche beginnt. Ein Prozess mit Root-Rechten kommt wieder heraus.</p>
+  </div>
+
+  <div class="section-title">Die Bausteine</div>
+
+  <div id="namespaces" class="step">
+    <div class="step-header"><div class="step-num">3</div><div class="step-title">Namespaces: die eigene Sicht</div></div>
+
+    <p>Ein Namespace umhüllt eine globale Ressource des Kernels. Prozesse darin sehen ihre eigene Ausgabe davon. Jeder Prozess gehört immer zu genau einem Namespace jeder Art, auch ohne Container. Welche das sind, steht als Link unter <code>/proc/&lt;pid&gt;/ns</code>.</p>
+
+    <table class="comp-table">
+      <thead><tr><th>Namespace</th><th>unshare</th><th>Trennt</th></tr></thead>
+      <tbody>
+        <tr><td>Mount</td><td><code>--mount</code></td><td>Liste der eingehängten Dateisysteme</td></tr>
+        <tr><td>PID</td><td><code>--pid</code></td><td>Prozessnummern, der erste Prozess bekommt die 1</td></tr>
+        <tr><td>Network</td><td><code>--net</code></td><td>Interfaces, Routen, Ports und Firewall-Regeln</td></tr>
+        <tr><td>UTS</td><td><code>--uts</code></td><td>Hostname und NIS-Domainname</td></tr>
+        <tr><td>IPC</td><td><code>--ipc</code></td><td>System-V-IPC und POSIX Message Queues</td></tr>
+        <tr><td>cgroup</td><td><code>--cgroup</code></td><td>Sicht auf den cgroup-Baum</td></tr>
+        <tr><td>User</td><td><code>--user</code></td><td>User- und Gruppen-IDs, dazu Schritt 12</td></tr>
+        <tr><td>Time</td><td><code>--time</code></td><td>Monotone Uhr und Boot-Zeit, nicht die Uhrzeit</td></tr>
+      </tbody>
+    </table>
+
+    <p>Am Hostnamen lässt sich das Prinzip gut erkennen. Die Nummer in den eckigen Klammern kennzeichnet den Namespace:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">readlink /proc/self/ns/uts
+unshare --uts sh -c 'hostname kiste; hostname; readlink /proc/self/ns/uts'
+hostname</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Innen heißt der Rechner <code>kiste</code>, draußen behält er seinen Namen. Dasselbe mit Prozessen und Netzwerk:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">unshare --pid --fork --mount-proc ps aux
+unshare --net ip addr</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (gekürzt)</div>
+      <pre class="code no-copy">USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           1  0.0  0.0   6760  4052 ?        R    21:31   0:00 ps aux
+
+1: lo: &lt;LOOPBACK&gt; mtu 65536 qdisc noop state DOWN group default qlen 1000</pre>
+    </div>
+
+    <p>Beim PID-Namespace gibt es zwei Besonderheiten:</p>
+    <ul>
+      <li><strong>--fork:</strong> Ein Prozess kann seine eigene PID nicht wechseln. Erst sein nächstes Kind landet im neuen Namespace und wird dort PID 1. Ohne <code>--fork</code> ist das der erste Befehl, den die Shell startet. Sobald der endet, meldet sie <code>Cannot fork</code>.</li>
+      <li><strong>--mount-proc:</strong> <code>ps</code> liest aus <code>/proc</code>, und ein procfs zeigt die Prozesse des PID-Namespace, in dem es eingehängt wurde. Deshalb braucht jeder Container ein eigenes <code>/proc</code>.</li>
+    </ul>
+
+    <p>PID 1 hat außerdem eine Sonderrolle. Endet sie, beendet der Kernel alle anderen Prozesse im Namespace mit SIGKILL. Darum stoppt ein Container, sobald sein Hauptprozess fertig ist. Signale aus dem eigenen Namespace erreichen PID 1 nur, wenn sie dafür einen Handler installiert hat. Von außen wirken SIGKILL und SIGSTOP immer. So erklärt sich, warum <code>docker stop</code> bei manchen Images zehn Sekunden wartet und dann hart abbricht: Die Anwendung behandelt SIGTERM nicht.</p>
+  </div>
+
+  <div id="overlay" class="step">
+    <div class="step-header"><div class="step-num">4</div><div class="step-title">OverlayFS: Image und Schreibschicht</div></div>
+
+    <p>Zehn Container aus demselben Image sollen nicht zehn Kopien der Dateien anlegen. OverlayFS legt dafür mehrere Verzeichnisse übereinander und zeigt sie als eines an.</p>
+
+    <table class="comp-table">
+      <thead><tr><th>Verzeichnis</th><th>Rolle</th></tr></thead>
+      <tbody>
+        <tr><td>lowerdir</td><td>Das Image, wird nur gelesen. Mehrere Schichten trennt ein Doppelpunkt, die linke liegt oben</td></tr>
+        <tr><td>upperdir</td><td>Die Schreibschicht des Containers, sie enthält nur die Unterschiede zum Image</td></tr>
+        <tr><td>workdir</td><td>Arbeitsbereich des Kernels, muss auf demselben Dateisystem liegen wie upperdir</td></tr>
+        <tr><td>merged</td><td>Der Mountpunkt mit der zusammengesetzten Ansicht</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">cd /srv/minic
+mkdir -p demo/{upper,work,merged}
+mount -t overlay overlay \
+  -o lowerdir=image,upperdir=demo/upper,workdir=demo/work demo/merged
+
+echo 'geändert' > demo/merged/etc/motd
+echo 'neu' > demo/merged/root/neu.txt
+rm demo/merged/etc/issue
+
+head -1 image/etc/motd
+ls -l demo/upper/etc demo/upper/root
+umount demo/merged</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (gekürzt)</div>
+      <pre class="code no-copy">Welcome to Alpine!
+demo/upper/etc:
+c--------- 2 root root 0, 0 Jan  1 21:31 issue
+-rw-r--r-- 1 root root   10 Jan  1 21:31 motd
+
+demo/upper/root:
+-rw-r--r-- 1 root root    4 Jan  1 21:31 neu.txt</pre>
+    </div>
+
+    <ul>
+      <li><strong>Ändern:</strong> Beim ersten Schreiben kopiert der Kernel die Datei aus dem Image nach oben (Copy-up). Bei großen Dateien kostet das spürbar Zeit, deshalb gehören Datenbanken in ein Volume.</li>
+      <li><strong>Löschen:</strong> Das Image bleibt unverändert. Die Schreibschicht bekommt stattdessen einen Whiteout, ein Zeichengerät mit der Nummer 0/0, das die Datei verdeckt. Aus demselben Grund macht ein <code>RUN rm</code> in einer späteren Dockerfile-Zeile das Image nicht kleiner.</li>
+    </ul>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Solange das Overlay eingehängt ist, darf niemand direkt in <code>image</code> oder <code>upper</code> schreiben. Der Kernel lässt offen, was dann passiert.</span>
+    </div>
+  </div>
+
+  <div id="pivot" class="step">
+    <div class="step-header"><div class="step-num">5</div><div class="step-title">pivot_root: die Wurzel tauschen</div></div>
+
+    <p><code>pivot_root</code> tauscht das Root-Dateisystem des ganzen Mount-Namespace aus. Das alte hängt danach unter einem Unterverzeichnis und lässt sich dort aushängen. Anders als bei <code>chroot</code> ist der Host dann aus dem Namespace verschwunden. Zuerst eine Shell in neuen Namespaces starten:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">mkdir -p /srv/minic/hand/{upper,work,merged}
+unshare --mount --uts --ipc --pid --fork bash</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>In dieser neuen Shell geht es weiter:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash (im neuen Namespace)</div>
+      <pre class="code">hostname hand
+cd /srv/minic
+mount -t overlay overlay \
+  -o lowerdir=image,upperdir=hand/upper,workdir=hand/work hand/merged
+cd hand/merged
+mount -t proc proc proc
+mkdir -p .old
+pivot_root . .old
+cd /
+umount -l /.old
+rmdir /.old
+exec /bin/sh</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Jetzt läuft die Shell aus dem Alpine-Image. Zum Vergleich mit Schritt 2:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">sh (im Container)</div>
+      <pre class="code">ps
+ls /proc/1/root/srv
+mount
+exit</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><code>ps</code> zeigt nur noch die eigene Shell und sich selbst. <code>/proc/1/root</code> führt ins Alpine-Dateisystem, <code>/srv</code> ist dort leer. Nach <code>exit</code> verschwinden alle Mounts von selbst, weil kein Prozess den Mount-Namespace mehr benutzt. Die Änderungen liegen weiter in <code>hand/upper</code>.</p>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span><code>pivot_root</code> verlangt, dass die neue Wurzel ein Mountpunkt ist und die beteiligten Mounts nicht auf <code>shared</code> stehen. Den ersten Punkt erfüllt das Overlay. Den zweiten erledigt <code>unshare --mount</code>, das die Weitergabe von Mounts an den Host abschaltet.</span>
+    </div>
+  </div>
+
+  <div id="cgroups" class="step">
+    <div class="step-header"><div class="step-num">6</div><div class="step-title">cgroups v2: Ressourcen begrenzen</div></div>
+
+    <p>Namespaces begrenzen nur die Sicht. Der Prozess könnte weiter den ganzen Speicher belegen. Dafür gibt es Control Groups: ein Verzeichnisbaum unter <code>/sys/fs/cgroup</code>, in dem jedes Verzeichnis eine Gruppe ist und jede Datei eine Einstellung oder ein Messwert.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">echo '+cpu +memory +pids' > /sys/fs/cgroup/cgroup.subtree_control
+
+CG=/sys/fs/cgroup/minic-hand
+mkdir $CG
+echo 50M > $CG/memory.max
+echo 0 > $CG/memory.swap.max
+echo '50000 100000' > $CG/cpu.max
+echo 20 > $CG/pids.max</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead><tr><th>Datei</th><th>Bedeutung</th><th>Beim Erreichen</th></tr></thead>
+      <tbody>
+        <tr><td>memory.max</td><td>Harte Obergrenze für den Speicher</td><td>Der Kernel gibt erst Cache frei, dann beendet der OOM-Killer einen Prozess der Gruppe</td></tr>
+        <tr><td>memory.swap.max</td><td>Obergrenze für Swap</td><td>Bei 0 wird kein Speicher der Gruppe ausgelagert</td></tr>
+        <tr><td>cpu.max</td><td>Mikrosekunden CPU-Zeit pro Zeitraum, hier 50 von 100 ms, also eine halbe CPU</td><td>Die Gruppe pausiert bis zum nächsten Zeitraum (Throttling)</td></tr>
+        <tr><td>pids.max</td><td>Höchstzahl an Prozessen und Threads</td><td><code>fork</code> schlägt fehl</td></tr>
+      </tbody>
+    </table>
+
+    <p>Ein Prozess kommt in die Gruppe, indem man seine PID in <code>cgroup.procs</code> schreibt. Seine Kinder erben die Zugehörigkeit. Die folgende Zeile trägt erst die Shell ein und ersetzt sie dann durch <code>dd</code>, das einen Puffer von 200 MB füllt:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">bash -c 'echo $$ > /sys/fs/cgroup/minic-hand/cgroup.procs
+         exec dd if=/dev/zero of=/dev/null bs=200M count=1'
+grep oom_kill $CG/memory.events
+rmdir $CG</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Der Prozess endet mit <code>Killed</code>, der Zähler <code>oom_kill</code> steht auf 1. Der Exit-Code 137 (128 + 9) ist derselbe, den Kubernetes bei <code>OOMKilled</code> meldet. Der übrige Rechner merkt davon nichts.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Oft liest man für diesen Test <code>tail /dev/zero</code>. Mit dem <code>tail</code> aus Ubuntu 26.04 (uutils) lieber nicht: Es sammelt die Nullen nicht im Speicher, sondern gibt sie endlos aus. Hängt dahinter eine Pipe, läuft das nächste Programm voll, und das steckt nicht in der cgroup.</span>
+    </div>
+
+    <p>Zwei Regeln des Kernels erklären viele Fehlermeldungen. Ein Controller steht in einer Gruppe nur bereit, wenn die übergeordnete ihn in <code>cgroup.subtree_control</code> freigibt. Und abgesehen von der Wurzel darf eine Gruppe, die Controller wie <code>memory</code> an Kinder weitergibt, selbst keine Prozesse enthalten.</p>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Auf einem System mit systemd gehört die Wurzel des Baums systemd. Eigene Gruppen direkt darunter sind für einen Versuch in Ordnung, auf Dauer aber nicht vorgesehen. Sauber ist eine Unit mit <code>Delegate=yes</code>. Für ein einzelnes Limit genügt <code>systemd-run --scope -p MemoryMax=50M -p MemorySwapMax=0 &lt;befehl&gt;</code>.</span>
+    </div>
+  </div>
+
+  <div id="netz" class="step">
+    <div class="step-header"><div class="step-num">7</div><div class="step-title">Netzwerk mit veth und NAT</div></div>
+
+    <p>Ein neuer Netzwerk-Namespace enthält nur ein abgeschaltetes Loopback-Interface. Die Verbindung zum Host stellt ein veth-Paar her, ein virtuelles Kabel mit zwei Enden. Eines bleibt auf dem Host und steckt in einer Bridge, das andere wird im Container zu <code>eth0</code>.</p>
+
+    <div class="code-block">
+      <div class="code-label out">Aufbau</div>
+      <pre class="code no-copy">Container (Namespace)      Host
+eth0 10.200.0.2  ═══ veth ═══  v-hand ── minic0 10.200.0.1 ── NAT ── Internet</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">ip link add minic0 type bridge
+ip addr add 10.200.0.1/24 dev minic0
+ip link set minic0 up
+
+ip netns add hand
+ip link add v-hand type veth peer name eth0 netns hand
+ip link set v-hand master minic0 up
+ip -n hand link set lo up
+ip -n hand addr add 10.200.0.2/24 dev eth0
+ip -n hand link set eth0 up
+ip -n hand route add default via 10.200.0.1
+
+ping -c1 10.200.0.2</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Für den Weg ins Internet muss der Host Pakete weiterleiten und die private Absenderadresse durch seine eigene ersetzen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sysctl -w net.ipv4.ip_forward=1
+nft add table ip minic
+nft 'add chain ip minic post { type nat hook postrouting priority srcnat; }'
+nft 'add rule ip minic post ip saddr 10.200.0.0/24 oifname != "minic0" masquerade'
+
+nsenter --net=/run/netns/hand curl -sI http://example.com | head -1
+ip netns del hand</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><code>ip netns add</code> legt unter <code>/run/netns</code> eine Datei an, die den Namespace auch ohne Prozess am Leben hält. So lässt sich das Netz fertig einrichten, bevor der Container startet. Kubernetes nutzt dieselbe Idee für Pods: Mehrere Container teilen sich einen Netzwerk-Namespace und erreichen sich deshalb über <code>localhost</code>.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Läuft auf dem Rechner auch Docker, verwirft dessen Firewall in der Regel fremde weitergeleitete Pakete. Dann fehlen zwei Ausnahmen: <code>iptables -I DOCKER-USER -i minic0 -j ACCEPT</code> und <code>iptables -I DOCKER-USER -o minic0 -j ACCEPT</code>.</span>
+    </div>
+  </div>
+
+  <div id="caps" class="step">
+    <div class="step-header"><div class="step-num">8</div><div class="step-title">Capabilities: root entmachten</div></div>
+
+    <p>Bis hierhin ist root im Container derselbe root wie auf dem Host. Er könnte die Uhr stellen, Kernel-Module laden oder Dateisysteme einhängen. Linux teilt diese Macht in rund 40 einzelne Rechte auf, die Capabilities. Jeder Thread hat fünf Sätze davon:</p>
+
+    <table class="comp-table">
+      <thead><tr><th>Satz</th><th>Bedeutung</th></tr></thead>
+      <tbody>
+        <tr><td>Effective</td><td>Diese Rechte prüft der Kernel bei jeder Aktion</td></tr>
+        <tr><td>Permitted</td><td>Obergrenze für Effective</td></tr>
+        <tr><td>Bounding</td><td>Obergrenze für alles, was ein Programmstart (<code>execve</code>) neu verleihen kann</td></tr>
+        <tr><td>Inheritable</td><td>Bleibt beim Programmstart erhalten, wirkt aber nur zusammen mit passenden Dateirechten</td></tr>
+        <tr><td>Ambient</td><td>Gibt Rechte an normale Programme weiter, ohne dass deren Datei sie braucht</td></tr>
+      </tbody>
+    </table>
+
+    <p>Für Container zählt vor allem der Bounding-Satz. Startet root ein Programm, erhält es alle Rechte aus diesem Satz. Was dort fehlt, kommt nicht wieder. Ein Versuch mit <code>CAP_CHOWN</code>:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">touch /tmp/probe
+setpriv --bounding-set=-chown --inh-caps=-all chown nobody /tmp/probe
+setpriv --bounding-set=-chown --inh-caps=-all id -u
+rm /tmp/probe</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><code>chown</code> scheitert mit <code>Operation not permitted</code>, obwohl die UID weiterhin 0 ist.</p>
+
+    <p>Docker lässt einem Container von Haus aus 14 Capabilities. Das Skript im nächsten Schritt übernimmt die Liste bis auf eine Ausnahme: <code>CAP_MKNOD</code>. Damit könnte root im Container eine Gerätedatei für die Festplatte des Hosts anlegen und sie auslesen. Docker verhindert das mit einem zusätzlichen Gerätefilter an der cgroup, den <code>minic</code> nicht hat.</p>
+
+    <p>Dazu kommt das Flag <code>no_new_privs</code>. Es sorgt dafür, dass kein Programmstart mehr zusätzliche Rechte verleiht, auch nicht über setuid-Programme wie <code>sudo</code>. Es gilt für alle Kindprozesse und lässt sich nicht zurücknehmen.</p>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span><code>CAP_SYS_ADMIN</code> ist die gefährlichste Ausnahme, die man einem Container geben kann. Darunter fallen so viele Aktionen, dass die Manpage sie „the new root“ nennt. Das Recht erlaubt unter anderem <code>mount</code>.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Der fertige Container</div>
+
+  <div id="skript" class="step">
+    <div class="step-header"><div class="step-num">9</div><div class="step-title">Alles zusammen: das Skript minic</div></div>
+
+    <p>Das Skript läuft in zwei Teilen. Der untere Teil startet auf dem Host und richtet cgroup und Netzwerk ein. Dann ruft er sich über <code>unshare</code> selbst wieder auf, diesmal mit <code>--init</code>. Dieser obere Teil läuft bereits in den neuen Namespaces, baut das Dateisystem auf, gibt die Rechte ab und ersetzt sich durch den gewünschten Befehl.</p>
+
+    <div class="code-block">
+      <div class="code-label file">/usr/local/bin/minic</div>
+      <pre class="code">#!/bin/bash
+# minic: startet einen Befehl in einem selbst gebauten Container
+# Aufruf: minic &lt;name&gt; &lt;befehl&gt; [argumente...]
+set -euo pipefail
+
+BASE=/srv/minic
+IMAGE=$BASE/image
+NET=10.200.0
+IP=${IP:-$NET.2}
+MEM=${MEM:-64M}
+CPU=${CPU:-"50000 100000"}
+PIDS=${PIDS:-50}
+CAPS=-all,+chown,+dac_override,+fowner,+fsetid,+kill,+setgid,+setuid
+CAPS+=,+setpcap,+net_bind_service,+net_raw,+sys_chroot
+CAPS+=,+audit_write,+setfcap
+
+# ── Teil 2: läuft schon in den neuen Namespaces, als PID 1 ──
+if [ "${1:-}" = --init ]; then
+  name=$2; shift 2
+  c=$BASE/$name
+  hostname "$name"
+
+  # Root-Dateisystem: Image nur lesbar, Änderungen in upper
+  mount -t overlay overlay \
+    -o "lowerdir=$IMAGE,upperdir=$c/upper,workdir=$c/work" "$c/merged"
+  cd "$c/merged"
+
+  mount -t proc -o nosuid,nodev,noexec proc proc
+  mount -t sysfs -o ro,nosuid,nodev,noexec sysfs sys
+  mount -t cgroup2 -o ro,nosuid,nodev,noexec cgroup sys/fs/cgroup
+  mount -t tmpfs -o nosuid,mode=755,size=64k tmpfs dev
+  for d in null zero full random urandom tty; do
+    touch "dev/$d"
+    mount --bind "/dev/$d" "dev/$d"
+  done
+  mkdir dev/pts dev/shm
+  mount -t devpts -o newinstance,nosuid,noexec,ptmxmode=0666,mode=620,gid=5 devpts dev/pts
+  mount -t tmpfs -o nosuid,nodev,noexec,mode=1777,size=16M shm dev/shm
+  ln -s pts/ptmx dev/ptmx
+  ln -s /proc/self/fd dev/fd
+
+  # Kernel-Schalter unter /proc/sys nur lesbar machen
+  mount --bind proc/sys proc/sys
+  mount -o remount,bind,ro,nosuid,nodev,noexec proc/sys
+  mount --bind dev/null proc/sysrq-trigger
+
+  # Wurzel tauschen und die alte aushängen
+  mkdir -p .old
+  pivot_root . .old
+  cd /
+  umount -l /.old
+  rmdir /.old
+
+  # Rechte abgeben, dann wird der Befehl selbst zu PID 1
+  exec env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root TERM="${TERM:-xterm}" \
+    setpriv --bounding-set="$CAPS" --inh-caps=-all --no-new-privs "$@"
+fi
+
+# ── Teil 1: läuft auf dem Host ──
+[ "$(id -u)" = 0 ] || { echo "minic braucht root" &gt;&amp;2; exit 1; }
+[ $# -ge 2 ] || { echo "Aufruf: minic &lt;name&gt; &lt;befehl&gt; [argumente...]" &gt;&amp;2; exit 1; }
+name=$1; shift
+[[ $name =~ ^[a-z][a-z0-9]{0,9}$ &amp;&amp; $name != image ]] || { echo "Name: a-z, 0-9, höchstens 10 Zeichen" &gt;&amp;2; exit 1; }
+cg=/sys/fs/cgroup/minic-$name
+[ ! -d "$cg" ] || { echo "$name läuft schon (oder wurde nicht aufgeräumt)" &gt;&amp;2; exit 1; }
+
+cleanup() {
+  [ ! -e "$cg/cgroup.kill" ] || echo 1 &gt; "$cg/cgroup.kill"
+  ip link del "v-$name" 2&gt;/dev/null || true
+  ip netns del "minic-$name" 2&gt;/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    rmdir "$cg" 2&gt;/dev/null &amp;&amp; break
+    sleep 0.1
+  done
+}
+trap cleanup EXIT
+
+mkdir -p "$BASE/$name"/{upper,work,merged}
+
+# cgroup mit Limits
+mkdir "$cg"
+echo "$MEM"  &gt; "$cg/memory.max"
+[ ! -e "$cg/memory.swap.max" ] || echo 0 &gt; "$cg/memory.swap.max"
+echo "$CPU"  &gt; "$cg/cpu.max"
+echo "$PIDS" &gt; "$cg/pids.max"
+
+# Netzwerk: Bridge auf dem Host, veth-Paar in den Container
+ip link add minic0 type bridge 2&gt;/dev/null || true   # gibt es evtl. schon
+ip addr replace "$NET.1/24" dev minic0
+ip link set minic0 up
+ip netns add "minic-$name"
+ip link add "v-$name" type veth peer name eth0 netns "minic-$name"
+ip link set "v-$name" master minic0 up
+ip -n "minic-$name" link set lo up
+ip -n "minic-$name" addr add "$IP/24" dev eth0
+ip -n "minic-$name" link set eth0 up
+ip -n "minic-$name" route add default via "$NET.1"
+
+# Erst in die cgroup, dann in die Namespaces
+self=$(readlink -f "$0")
+rc=0
+bash -c 'echo $$ &gt; "$1/cgroup.procs"; shift; exec "$@"' _ "$cg" \
+  nsenter --net="/run/netns/minic-$name" \
+  unshare --mount --uts --ipc --pid --cgroup --fork --kill-child \
+  "$self" --init "$name" "$@" || rc=$?
+exit "$rc"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Ausführbar machen und starten. Bridge und NAT-Regel aus Schritt 7 müssen noch vorhanden sein:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">chmod +x /usr/local/bin/minic
+minic web sh</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Die Reihenfolge im Skript hat Gründe:</p>
+    <ul>
+      <li><strong>cgroup zuerst:</strong> Der cgroup-Namespace nimmt die aktuelle Gruppe als seine Wurzel. Der Prozess muss also schon drin sein, bevor <code>unshare --cgroup</code> läuft.</li>
+      <li><strong>Overlay im neuen Mount-Namespace:</strong> Der Host bekommt den Mount nicht zu sehen, und der Kernel räumt ihn am Ende weg.</li>
+      <li><strong>Capabilities zuletzt:</strong> <code>mount</code> und <code>pivot_root</code> brauchen <code>CAP_SYS_ADMIN</code>. Erst wenn alles steht, fällt das Recht weg.</li>
+      <li><strong>exec:</strong> Die Shell ersetzt sich durch den Befehl. Dadurch ist er PID 1 und bekommt Signale direkt.</li>
+    </ul>
+
+    <p>Die Limits lassen sich über Variablen ändern. Ein zweiter Container braucht einen anderen Namen und eine andere IP:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">IP=10.200.0.3 MEM=256M CPU='100000 100000' PIDS=100 minic api sh</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <div id="pruefen" class="step">
+    <div class="step-header"><div class="step-num">10</div><div class="step-title">Den Container prüfen</div></div>
+
+    <p>Diese Befehle laufen in der Shell von <code>minic web sh</code>. Zuerst die Sicht von innen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">sh (im Container)</div>
+      <pre class="code">hostname
+ps
+ip addr show eth0
+cat /proc/self/cgroup
+cat /sys/fs/cgroup/memory.max
+grep -E 'CapEff|NoNewPrivs' /proc/self/status
+wget -qO- http://example.com | head -c 100
+apk add --no-cache curl</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Die cgroup erscheint als <code>/</code>, der Container sieht den Baum darüber nicht. <code>CapEff</code> steht auf <code>00000000a00425fb</code>. Bei Docker ist es <code>00000000a80425fb</code>, der Unterschied ist <code>CAP_MKNOD</code>. Auf dem Host übersetzt <code>capsh --decode=00000000a00425fb</code> den Wert in Namen.</p>
+
+    <p>Jetzt die Grenzen testen. Jede Zeile muss scheitern oder folgenlos bleiben:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">sh (im Container)</div>
+      <pre class="code">mount -t tmpfs x /mnt                            <span class="cmt"># permission denied</span>
+hostname boese                                   <span class="cmt"># Operation not permitted</span>
+mknod /tmp/null c 1 3                            <span class="cmt"># Operation not permitted</span>
+echo 1 > /proc/sys/kernel/sysrq                  <span class="cmt"># Read-only file system</span>
+kill -9 1                                        <span class="cmt"># ohne Wirkung, PID 1 ist geschützt</span>
+dd if=/dev/zero of=/dev/null bs=200M count=1     <span class="cmt"># Killed, Limit 64 MB</span>
+for i in $(seq 60); do sleep 5 &amp; done            <span class="cmt"># can't fork, Limit 50 Prozesse</span></pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>In einer zweiten Root-Shell auf dem Host sieht man denselben Container von außen. Er ist ein gewöhnlicher Prozess mit einer gewöhnlichen PID:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash (Host)</div>
+      <pre class="code">ps -o pid,user,cmd -p "$(paste -sd, /sys/fs/cgroup/minic-web/cgroup.procs)"
+cat /sys/fs/cgroup/minic-web/memory.current
+grep throttled /sys/fs/cgroup/minic-web/cpu.stat
+find /srv/minic/web/upper | head</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Das Gegenstück zu <code>docker exec</code> ist <code>nsenter</code>. Es betritt die Namespaces eines laufenden Prozesses. Die kleinste PID in der cgroup gehört <code>unshare</code> selbst, die nächste ist PID 1 des Containers:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash (Host)</div>
+      <pre class="code">PID=$(sort -n /sys/fs/cgroup/minic-web/cgroup.procs | sed -n 2p)
+nsenter --target "$PID" --mount --uts --ipc --net --pid --cgroup /bin/sh</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Diese Shell hat alle Capabilities und steckt nicht in der cgroup des Containers. <code>docker exec</code> setzt beides zusätzlich.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Einordnung</div>
+
+  <div id="docker" class="step">
+    <div class="step-header"><div class="step-num">11</div><div class="step-title">Was Docker zusätzlich macht</div></div>
+
+    <p>Docker benutzt dieselben Kernel-Funktionen. Die Arbeit verteilt sich auf mehrere Programme: <code>dockerd</code> nimmt Befehle an, <code>containerd</code> verwaltet Images und Container, und <code>runc</code> richtet Namespaces, cgroup und Rechte ein. <code>minic</code> übernimmt ungefähr die Rolle von <code>runc</code>.</p>
+
+    <table class="comp-table wrap">
+      <thead><tr><th>docker run</th><th>In minic</th></tr></thead>
+      <tbody>
+        <tr><td>--memory 64m</td><td><code>memory.max</code></td></tr>
+        <tr><td>--cpus 0.5</td><td><code>cpu.max</code> mit <code>50000 100000</code></td></tr>
+        <tr><td>--pids-limit 50</td><td><code>pids.max</code></td></tr>
+        <tr><td>--hostname web</td><td><code>unshare --uts</code> und <code>hostname</code></td></tr>
+        <tr><td>--network bridge</td><td>Bridge, veth-Paar und NAT</td></tr>
+        <tr><td>--cap-drop, --cap-add</td><td><code>setpriv --bounding-set</code></td></tr>
+        <tr><td>--security-opt no-new-privileges</td><td><code>setpriv --no-new-privs</code>, bei Docker standardmäßig aus</td></tr>
+        <tr><td>-v /daten:/daten</td><td>Fehlt. Es wäre ein <code>mount --bind</code> vor <code>pivot_root</code></td></tr>
+        <tr><td>-p 8080:80</td><td>Fehlt. Es wäre eine DNAT-Regel in nftables</td></tr>
+      </tbody>
+    </table>
+
+    <p>Diese Schutzschichten fehlen <code>minic</code> ganz:</p>
+    <ul>
+      <li><strong>seccomp:</strong> Dockers Standardprofil ist eine Erlaubnisliste für Systemaufrufe und sperrt rund 44 von über 300. Das verkleinert die Angriffsfläche des Kernels, den sich alle Container teilen.</li>
+      <li><strong>AppArmor oder SELinux:</strong> Eine weitere Regelebene, die auch dann noch greift, wenn eine andere versagt.</li>
+      <li><strong>Gerätefilter:</strong> Ein eBPF-Programm an der cgroup erlaubt nur ausgewählte Gerätedateien.</li>
+      <li><strong>Verdeckte Pfade:</strong> Docker versteckt zum Beispiel <code>/proc/kcore</code>, <code>/proc/keys</code> und <code>/sys/firmware</code> und macht weitere Pfade unter <code>/proc</code> schreibgeschützt. <code>minic</code> schützt nur <code>/proc/sys</code> und <code>/proc/sysrq-trigger</code>.</li>
+    </ul>
+    <p>Dazu kommt alles rund um den Betrieb: Images aus einer Registry, Logs, Neustarts und DNS zwischen Containern.</p>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span>Auch bei Docker sind Speicher und CPU ohne Angabe unbegrenzt. Limits muss man dort ebenso selbst setzen.</span>
+    </div>
+  </div>
+
+  <div id="rootless" class="step">
+    <div class="step-header"><div class="step-num">12</div><div class="step-title">User Namespaces: root, der keiner ist</div></div>
+
+    <p>In <code>minic</code> ist UID 0 im Container auch UID 0 auf dem Host. Bricht ein Prozess aus, ist er root, wenn auch mit weniger Capabilities. Ein User Namespace löst das, indem er IDs übersetzt. Hier wird die 0 innen zur 100000 außen:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">unshare --user --map-users=0:100000:65536 --map-groups=0:100000:65536 \
+  --setuid 0 --setgid 0 sh -c 'id -u; exec sleep 2' &amp;
+sleep 1
+ps -eo uid,pid,cmd | grep '[s]leep 2'
+wait</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Innen meldet <code>id -u</code> eine 0, auf dem Host gehört der Prozess der UID 100000, die dort keine Rechte hat. Docker nutzt das nur auf Wunsch, mit <code>userns-remap</code> oder im Rootless-Modus. Podman arbeitet für normale User immer so.</p>
+
+    <p>User Namespaces sind die einzige Art, die ein normaler User ohne Root-Rechte anlegen darf. Auf ihnen bauen Rootless-Container auf. Ubuntu schränkt das seit 24.04 ab Werk ein:</p>
+
+    <div class="code-block">
+      <div class="code-label out">Als normaler User unter Ubuntu</div>
+      <pre class="code no-copy">$ unshare --user --map-root-user id
+unshare: write failed /proc/self/uid_map: Operation not permitted
+$ sysctl kernel.apparmor_restrict_unprivileged_userns
+kernel.apparmor_restrict_unprivileged_userns = 1</pre>
+    </div>
+
+    <p>Der Namespace entsteht zwar, AppArmor verweigert darin aber die Capabilities. Der Grund: Über User Namespaces erreicht ein normaler User Kernel-Code, der sonst root vorbehalten ist, und dort steckten wiederholt Sicherheitslücken. Programme, die das brauchen, bekommen ein eigenes AppArmor-Profil mit der Regel <code>userns,</code>. Den Schalter global auf 0 zu setzen, schwächt das ganze System.</p>
+  </div>
+
+  <div id="aufraeumen" class="step">
+    <div class="step-header"><div class="step-num">13</div><div class="step-title">Aufräumen</div></div>
+
+    <p>Zuerst alle Container mit <code>exit</code> beenden. cgroup, veth und Netzwerk-Namespace entfernt das Skript selbst. Dann prüfen, ob unter <code>/srv/minic</code> noch etwas eingehängt ist:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">findmnt -o TARGET | grep /srv/minic
+ls -d /sys/fs/cgroup/minic-*
+ip netns list</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Zeigt <code>findmnt</code> noch Einträge, diese erst mit <code>umount</code> lösen. Sonst löscht <code>rm -rf</code> durch den Mount hindurch. Danach:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">ip link del minic0
+nft delete table ip minic
+rm -rf /srv/minic /usr/local/bin/minic</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><code>net.ipv4.ip_forward</code> gilt nur bis zum nächsten Neustart. Wer es vorher braucht, schaltet es mit <code>sysctl -w net.ipv4.ip_forward=0</code> ab, sofern weder Docker noch ein VPN die Weiterleitung benutzt.</p>
+  </div>
+
+  <div class="section-title">Probleme</div>
+
+  <div id="troubleshoot" class="step">
+    <div class="step-header"><div class="step-num">14</div><div class="step-title">Troubleshooting</div></div>
+
+    <table class="comp-table wrap">
+      <thead><tr><th>Problem</th><th>Lösung</th></tr></thead>
+      <tbody>
+        <tr><td>pivot_root: command not found</td><td>Unter Ubuntu 26.04 das Paket <code>util-linux-extra</code> installieren</td></tr>
+        <tr><td>pivot_root: Invalid argument</td><td>Die neue Wurzel ist kein Mountpunkt, oder ein beteiligter Mount steht auf <code>shared</code>. Im neuen Namespace <code>mount --make-rprivate /</code> ausführen</td></tr>
+        <tr><td>sh: Cannot fork</td><td>Bei <code>unshare --pid</code> fehlt <code>--fork</code>, oder PID 1 des Namespace ist schon beendet</td></tr>
+        <tr><td>Schreiben in subtree_control: Device or resource busy</td><td>Die Gruppe enthält selbst Prozesse. Sie müssen erst in eine Untergruppe</td></tr>
+        <tr><td>memory.max fehlt in der neuen Gruppe</td><td>Der Controller ist in <code>cgroup.subtree_control</code> der übergeordneten Gruppe nicht freigegeben</td></tr>
+        <tr><td>rmdir der cgroup: Device or resource busy</td><td>Es laufen noch Prozesse darin. <code>echo 1 > cgroup.kill</code> in der Gruppe beendet alle auf einmal</td></tr>
+        <tr><td>minic: „läuft schon“, obwohl nichts läuft</td><td>Das Skript wurde hart abgebrochen. <code>echo 1 > /sys/fs/cgroup/minic-web/cgroup.kill</code>, dann <code>rmdir</code> auf die Gruppe, <code>ip link del v-web</code> und <code>ip netns del minic-web</code></td></tr>
+        <tr><td>overlay: wrong fs type, bad option</td><td><code>dmesg | tail</code> nennt den Grund. Häufig liegen <code>upper</code> und <code>work</code> auf verschiedenen Dateisystemen oder selbst auf einem Overlay, etwa in einem Docker-Container</td></tr>
+        <tr><td>ping zum Host geht, Internet nicht</td><td><code>ip_forward</code> und die NAT-Regel prüfen. Mit Docker auf demselben Rechner die Ausnahmen aus Schritt 7 setzen</td></tr>
+        <tr><td>IP geht, Namen nicht</td><td><code>image/etc/resolv.conf</code> prüfen. <code>127.0.0.53</code> vom Host funktioniert im Container nicht, weil er ein eigenes Loopback hat</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="quellen" class="step">
+    <div class="step-header"><div class="step-num">15</div><div class="step-title">Quellen</div></div>
+    <ul>
+      <li>Manpages: <a href="https://man7.org/linux/man-pages/man7/namespaces.7.html" target="_blank" rel="noopener">namespaces(7)</a>, <a href="https://man7.org/linux/man-pages/man7/pid_namespaces.7.html" target="_blank" rel="noopener">pid_namespaces(7)</a>, <a href="https://man7.org/linux/man-pages/man7/capabilities.7.html" target="_blank" rel="noopener">capabilities(7)</a>, <a href="https://man7.org/linux/man-pages/man2/pivot_root.2.html" target="_blank" rel="noopener">pivot_root(2)</a></li>
+      <li>Kernel-Dokumentation: <a href="https://docs.kernel.org/admin-guide/cgroup-v2.html" target="_blank" rel="noopener">Control Group v2</a>, <a href="https://docs.kernel.org/filesystems/overlayfs.html" target="_blank" rel="noopener">Overlay Filesystem</a>, <a href="https://docs.kernel.org/userspace-api/no_new_privs.html" target="_blank" rel="noopener">No New Privileges</a></li>
+      <li>systemd: <a href="https://systemd.io/CGROUP_DELEGATION/" target="_blank" rel="noopener">Control Group APIs and Delegation</a></li>
+      <li>Docker: <a href="https://docs.docker.com/engine/containers/run/" target="_blank" rel="noopener">Running containers</a>, <a href="https://docs.docker.com/engine/security/seccomp/" target="_blank" rel="noopener">Seccomp</a>, <a href="https://docs.docker.com/engine/network/firewall-iptables/" target="_blank" rel="noopener">Docker with iptables</a>, <a href="https://github.com/moby/moby/blob/master/daemon/pkg/oci/defaults.go" target="_blank" rel="noopener">Standardwerte im Quellcode</a></li>
+      <li>OCI: <a href="https://github.com/opencontainers/runtime-spec/blob/main/config-linux.md" target="_blank" rel="noopener">Runtime Specification, Linux</a></li>
+      <li>Ubuntu: <a href="https://documentation.ubuntu.com/release-notes/24.04/" target="_blank" rel="noopener">Release Notes 24.04</a></li>
+      <li>Zum Weiterlesen: <a href="https://www.man7.org/conf/osseu2026/containers-in-100-lines-of-shell--OSS.eu-2026--Kerrisk-man7.org.pdf" target="_blank" rel="noopener">Michael Kerrisk, Containers in 100 lines of shell (PDF)</a></li>
+    </ul>
+  </div>
+
+</div><!-- /doc-body -->
+
+<script>
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

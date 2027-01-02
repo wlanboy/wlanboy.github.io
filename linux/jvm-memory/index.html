@@ -25,7 +25,7 @@
 </nav>
 
 <div class="hero">
-  <div class="tag">Java 25 · cgroup v2 · Kubernetes · Stand: Dezember 2026</div>
+  <div class="tag">Java 25 · cgroup v2 · Kubernetes · Stand: Januar 2027</div>
   <h1>JVM im Container: Heap, Metaspace, Direct Memory und OOMKilled</h1>
   <p>Eine JVM belegt deutlich mehr als ihren Heap. Was die JVM vom Container sieht, welche Speicherbereiche neben dem
      Heap wachsen, wie man das Memory-Limit berechnet und woran man erkennt, wer den Prozess beendet hat.</p>
@@ -97,7 +97,7 @@
       <tr><td><span class="badge b-job">Compressed Class Space</span></td><td>Klassenstrukturen für komprimierte Klassenzeiger, Teil des Metaspace</td><td>1 GB reserviert</td><td><code>CompressedClassSpaceSize</code></td><td><code>Compressed class space</code></td></tr>
       <tr><td><span class="badge b-disk">Code Cache</span></td><td>vom JIT übersetzter Maschinencode</td><td>240 MB reserviert, 48 MB ohne Tiered Compilation</td><td><code>ReservedCodeCacheSize</code></td><td>Warnung, JIT schaltet ab</td></tr>
       <tr><td><span class="badge b-server">Thread-Stacks</span></td><td>ein Stack pro Plattform-Thread</td><td>1 MB pro Thread (AArch64: 2 MB)</td><td><code>-Xss</code></td><td><code>unable to create native thread</code></td></tr>
-      <tr><td><span class="badge b-server">Direct Memory</span></td><td>NIO-<code>ByteBuffer.allocateDirect</code>, Netty, Tomcat</td><td>so groß wie der maximale Heap</td><td><code>MaxDirectMemorySize</code></td><td><code>Direct buffer memory</code></td></tr>
+      <tr><td><span class="badge b-server">Direct Memory</span></td><td>NIO-<code>ByteBuffer.allocateDirect</code>, Netty, Tomcat</td><td>so groß wie der maximale Heap</td><td><code>MaxDirectMemorySize</code></td><td><code>Cannot reserve … bytes of direct buffer memory</code></td></tr>
       <tr><td><span class="badge b-backup">AOT-Cache / CDS</span></td><td>gemappte Klassen und Profile aus <code>app.aot</code></td><td>Dateigröße</td><td><code>AOTCache</code></td><td>kein eigener Fehler</td></tr>
       <tr><td><span class="badge b-risk">GC, Symbole, malloc</span></td><td>GC-Datenstrukturen, Symbol- und String-Tabellen, native Libraries, glibc-Arenen</td><td>keine</td><td>nur indirekt</td><td>OOMKilled</td></tr>
     </tbody>
@@ -142,7 +142,7 @@
     <tbody>
       <tr><td><code>MaxRAMPercentage</code></td><td>25</td><td>maximaler Heap in Prozent des Limits</td></tr>
       <tr><td><code>MinRAMPercentage</code></td><td>50</td><td>trotz des Namens ebenfalls ein <em>Maximum</em>, aber nur für sehr kleinen Speicher (bis rund 250 MB)</td></tr>
-      <tr><td><code>InitialRAMPercentage</code></td><td>1,5625 (1/64)</td><td>Start-Heap in Prozent des Limits</td></tr>
+      <tr><td><code>InitialRAMPercentage</code></td><td>1,5625 (1/64), bis JDK 25</td><td>Start-Heap in Prozent des Limits</td></tr>
     </tbody>
   </table>
 
@@ -167,7 +167,8 @@
       <h3>Ab JDK 27: immer G1</h3>
       <p>JEP 523 macht G1 in jeder Umgebung zum Default, auch bei 1 CPU und kleinem Speicher. Begründet wird das mit
          gesenktem nativem Overhead von G1. Wer mit Serial gemessen und dimensioniert hat, setzt den GC deshalb
-         explizit. Mit AOT-Cache ist das ohnehin Pflicht, weil Training und Laufzeit denselben GC brauchen.</p>
+         explizit. Der AOT-Cache erzwingt das nicht. Serial, Parallel und G1 können in Java 25 denselben Cache nutzen, nur
+         ZGC erst ab JDK 26 (JEP 516).</p>
     </div>
   </div>
 
@@ -191,9 +192,11 @@
             <code>MaxDirectMemorySize</code>) und wirft eine Exception.</li>
         <li>Stacktrace und Grund stehen im Log.</li>
         <li>Ohne weitere Flags läuft die JVM danach weiter, oft in einem Zustand, in dem einzelne Threads tot sind.</li>
-        <li><code>-XX:+ExitOnOutOfMemoryError</code> beendet den Prozess sofort, Kubernetes startet den Container neu.</li>
-        <li><code>-XX:+HeapDumpOnOutOfMemoryError</code> schreibt nur bei vollem Heap einen Dump, nicht bei
-            <code>unable to create native thread</code>.</li>
+        <li><code>-XX:+ExitOnOutOfMemoryError</code> beendet den Prozess bei vollem Heap oder Metaspace sofort, Kubernetes
+            startet den Container neu. Bei Direct Memory und <code>unable to create native thread</code> greift das Flag
+            nicht, die JVM läuft weiter. Diese Fälle muss eine Liveness Probe oder die Anwendung selbst erkennen.</li>
+        <li><code>-XX:+HeapDumpOnOutOfMemoryError</code> schreibt bei vollem Heap und Metaspace einen Dump, nicht
+            bei Direct Memory und <code>unable to create native thread</code>.</li>
       </ul>
     </div>
     <div class="card risk">
@@ -215,7 +218,7 @@
       <tr><td><code>Java heap space</code></td><td>Heap</td><td>Leak, zu großer Batch, Heap zu klein für die Live-Daten</td></tr>
       <tr><td><code>GC overhead limit exceeded</code></td><td>Heap</td><td>GC läuft fast nur noch und gewinnt kaum Speicher zurück (Parallel GC)</td></tr>
       <tr><td><code>Metaspace</code></td><td>Metaspace</td><td>Classloader-Leak, viele generierte Klassen</td></tr>
-      <tr><td><code>Direct buffer memory</code></td><td>Direct Memory</td><td>Netty/NIO-Buffer werden nicht freigegeben oder die Grenze ist zu knapp</td></tr>
+      <tr><td><code>Cannot reserve … bytes of direct buffer memory</code></td><td>Direct Memory</td><td>Netty/NIO-Buffer werden nicht freigegeben oder die Grenze ist zu knapp</td></tr>
       <tr><td><code>unable to create native thread</code></td><td>Thread-Stacks</td><td>Thread-Leak, <code>pids.max</code> erreicht, kein nativer Speicher mehr</td></tr>
       <tr><td>Exit Code 137, <code>OOMKilled</code></td><td>ganzer Prozess</td><td>Summe aller Bereiche größer als <code>limits.memory</code></td></tr>
     </tbody>
@@ -302,22 +305,22 @@
   </table>
 
   <p>Die Summe aller Obergrenzen liegt über dem Limit von 320 MiB. Realistisch wird nur der Heap ganz ausgereizt.
-     Mit vollem Heap und den gemessenen übrigen Bereichen kommt der Prozess auf etwa 260 MB:</p>
+     Mit vollem Heap und den gemessenen übrigen Bereichen kommt der Prozess auf etwa 210 MB:</p>
 
   <div class="membar">
     <div class="m-heap" style="width:40%">Heap 128</div>
     <div class="m-aot" style="width:16.25%">AOT 52</div>
     <div class="m-code" style="width:4.4%" title="Code Cache 14 MB"></div>
     <div class="m-meta" style="width:1.9%" title="Metaspace 6 MB"></div>
-    <div class="m-rest" style="width:18.75%">Rest ~60</div>
-    <div class="m-free" style="width:18.7%">Puffer ~60</div>
+    <div class="m-rest" style="width:3.1%" title="Threads, GC, Sonstiges ~10 MB"></div>
+    <div class="m-free" style="width:34.35%">Puffer ~110</div>
   </div>
   <div class="legend">
     <span><i style="background:var(--c-client)"></i>Heap</span>
     <span><i style="background:var(--c-backup)"></i>AOT-Cache</span>
     <span><i style="background:var(--c-disk)"></i>Code Cache 14 MB</span>
     <span><i style="background:var(--c-job)"></i>Metaspace 6 MB</span>
-    <span><i style="background:var(--c-server)"></i>Threads, GC, Direct, malloc</span>
+    <span><i style="background:var(--c-server)"></i>Threads, GC, Sonstiges ~10 MB</span>
     <span>Limit 320 MiB</span>
   </div>
 
@@ -366,7 +369,7 @@
   </div>
 
   <h3>Flag-Satz für einen kleinen, I/O-gebundenen Service</h3>
-<pre><code><span class="cm"># ENTRYPOINT: nur was zum Image und zum AOT-Cache gehört (GC und Header wie im Trainingslauf)</span>
+<pre><code><span class="cm"># ENTRYPOINT: nur was zum Image und zum AOT-Cache gehört (Header wie im Trainingslauf, GC fest gewählt)</span>
 <span class="kw">java</span> <span class="val">-XX:AOTCache=/app/app.aot</span> <span class="val">-XX:+UseSerialGC</span> <span class="val">-XX:+UseCompactObjectHeaders</span> \
      <span class="val">-XX:+ExitOnOutOfMemoryError</span> -jar /app/app.jar
 
@@ -389,9 +392,14 @@
 <section id="messen">
   <h2><span class="num">8</span> Messen</h2>
 
-  <p>Native Memory Tracking (NMT) zeigt, wie viel jeder Bereich reserviert und committed hat. Es kostet 1 bis 2 % und wird
+  <p>Native Memory Tracking (NMT) zeigt, wie viel jeder Bereich reserviert und committed hat. Es kostet laut Oracle 5 bis 10 % Leistung und wird
      nur für die Messung mit <code>-XX:NativeMemoryTracking=summary</code> eingeschaltet. Runtime-Images ohne
-     <code>jcmd</code> bekommen einen JDK-Container als Ephemeral Container, mit derselben UID und GID wie die JVM.</p>
+     <code>jcmd</code> bekommen einen JDK-Container als Ephemeral Container, mit derselben UID und GID wie die JVM.
+     <code>--profile=restricted</code> setzt nur die UID, den Rest liefert die Datei für <code>--custom</code>:</p>
+
+<pre><code><span class="cm"># nmt-debug.json</span>
+{"securityContext": {"runAsUser": <span class="val">185</span>, "runAsGroup": <span class="val">0</span>, "runAsNonRoot": <span class="val">true</span>,
+  "allowPrivilegeEscalation": <span class="val">false</span>, "capabilities": {"drop": [<span class="str">"ALL"</span>]}}}</code></pre>
 
 <pre><code><span class="cm"># Debug-Container mit jcmd an den Pod hängen (UID 185, GID 0 wie im Image)</span>
 <span class="kw">kubectl debug</span> $POD <span class="val">--image=eclipse-temurin:25-jdk</span> <span class="val">--target=</span>app \
@@ -430,7 +438,8 @@
     <li><strong>Wer hat beendet?</strong> <code>kubectl describe pod</code>: <code>Last State: Terminated, Reason:
         OOMKilled, Exit Code: 137</code>. Steht dort <code>Error</code> mit Exit Code 3, kam ein
         <code>OutOfMemoryError</code> mit <code>ExitOnOutOfMemoryError</code>, das Log des vorherigen Containers
-        (<code>kubectl logs --previous</code>) nennt den Bereich.</li>
+        (<code>kubectl logs --previous</code>) nennt den Bereich. Läuft der Container trotz
+        <code>OutOfMemoryError</code> weiter, war es Direct Memory oder die Thread-Erzeugung (Abschnitt 4).</li>
     <li><strong>Container oder Node?</strong> OOMKilled betrifft das Container-Limit. Wurde der Pod evicted
         (<code>Reason: Evicted</code>), war der Node knapp und der Pod lag über seinem Request.</li>
     <li><strong>Was hat die JVM erkannt?</strong> <code>-XX:+PrintFlagsFinal</code> oder
@@ -458,11 +467,14 @@
   <h3>Quellen</h3>
   <ul>
     <li>Repo <a href="https://github.com/wlanboy/Java-within-kubernetes" target="_blank" rel="noopener">wlanboy/Java-within-kubernetes</a>: Flags, Messwerte, Limit-Rechnung</li>
-    <li>Oracle: <a href="https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html" target="_blank" rel="noopener">java-Manpage, JDK 25</a> (Defaults von <code>MaxRAMPercentage</code>, <code>ReservedCodeCacheSize</code>, <code>-Xss</code>)</li>
+    <li>Oracle: <a href="https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html" target="_blank" rel="noopener">java-Manpage, JDK 25</a> (Defaults von <code>MaxRAMPercentage</code>, <code>ReservedCodeCacheSize</code>, <code>-Xss</code>),
+        <a href="https://docs.oracle.com/en/java/javase/25/vm/native-memory-tracking.html" target="_blank" rel="noopener">Native Memory Tracking</a></li>
     <li>OpenJDK: <a href="https://openjdk.org/jeps/523" target="_blank" rel="noopener">JEP 523</a> (G1 überall Default),
         <a href="https://openjdk.org/jeps/519" target="_blank" rel="noopener">JEP 519</a> und
         <a href="https://openjdk.org/jeps/534" target="_blank" rel="noopener">JEP 534</a> (Compact Object Headers),
         <a href="https://openjdk.org/jeps/546" target="_blank" rel="noopener">JEP 546</a> (Adaptive Heap Sizing für ZGC),
+        <a href="https://openjdk.org/jeps/483" target="_blank" rel="noopener">JEP 483</a> und
+        <a href="https://openjdk.org/jeps/516" target="_blank" rel="noopener">JEP 516</a> (AOT-Cache und GC),
         <a href="https://openjdk.org/jeps/444" target="_blank" rel="noopener">JEP 444</a> (virtuelle Threads)</li>
     <li>OpenJDK Bugs: <a href="https://bugs.openjdk.org/browse/JDK-8230305" target="_blank" rel="noopener">JDK-8230305</a> (cgroup v2),
         <a href="https://bugs.openjdk.org/browse/JDK-8281181" target="_blank" rel="noopener">JDK-8281181</a> (CPU-Shares ignoriert)</li>

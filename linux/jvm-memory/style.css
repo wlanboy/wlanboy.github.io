@@ -225,7 +225,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 3rem 0; }
 ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
 
 .callout { font-size: .9rem; color: var(--muted); }
-.callout a, .card a, td a, li a { color: #60a5fa; }
+.callout a, .card a, td a, li a, p a { color: #60a5fa; }
 
 /* ── Latenz-Leiter (logarithmische Balken) ── */
 .lat { display: grid; grid-template-columns: 11rem 1fr 8.5rem; gap: .55rem 1rem; align-items: center; margin-bottom: 1.2rem; font-size: .86rem; }

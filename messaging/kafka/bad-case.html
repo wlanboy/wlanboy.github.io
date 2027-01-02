@@ -17,7 +17,7 @@
         Wenn viele Microservices über <em>einen</em> gemeinsamen Knative-Broker laufen, wächst die
         Kafka-Last nicht mit dem Nutzen, sondern mit der Zahl <em>aller</em> Trigger.
       </p>
-      <p class="lead">Stand: November 2026</p>
+      <p class="lead">Stand: Januar 2027</p>
     </header>
 
     <!-- ============ 4 STUFEN: WO/WANN FILTERN ============ -->
@@ -69,8 +69,8 @@
             <div class="stat" data-stat="discarded"><span class="stat-num">0</span><span class="stat-label">Verworfen</span></div>
             <div class="stat" data-stat="delivered"><span class="stat-num">0</span><span class="stat-label">Zugestellt</span></div>
           </div>
-          <p><br><br></p>
           <div class="step-indicator"><span class="step-dots"></span><span class="step-count" data-stepcount>Start</span></div>
+          <p class="caption" data-caption></p>
           <div class="controls">
             <button class="btn btn-ghost" data-act="prev">‹ Zurück</button>
             <button class="btn btn-primary" data-act="next">Nächster Schritt ›</button>
@@ -104,6 +104,7 @@
             <div class="stat" data-stat="delivered"><span class="stat-num">0</span><span class="stat-label">Zugestellt</span></div>
           </div>
           <div class="step-indicator"><span class="step-dots"></span><span class="step-count" data-stepcount>Start</span></div>
+          <p class="caption" data-caption></p>
           <div class="trigger-control">
             <div class="trigger-control-hd">
               <span class="trigger-control-label">Trigger-Anzahl</span>

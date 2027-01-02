@@ -24,7 +24,7 @@
   <div class="tag">Knative Eventing &middot; Kafka Betrieb</div>
   <h1>Hierarchische Knative Broker</h1>
   <p>Ein Topic, viele Broker: Ein Kafka Broker mit externem Topic vermeidet Kopien. Die Lesekosten bleiben
-     und wachsen mit der Zahl aller Trigger.<br>Stand: November 2026</p>
+     und wachsen mit der Zahl aller Trigger.<br>Stand: Januar 2027</p>
 </div>
 
 <main>
@@ -92,8 +92,8 @@
   <div class="grid-2">
     <div class="card warn">
       <h3 style="margin-top:0">Speicher-Explosion</h3>
-      <p>Kafka speichert Events für die konfigurierte Retention (z.B. 7 Tage). Bei 10 Namespaces und 1 GB/Tag Eventvolumen:
-      <br/><strong>10 GB/Tag × 7 Tage = 70 GB extra</strong> nur für Kopien.</p>
+      <p>Kafka speichert Events für die konfigurierte Retention (z.B. 7 Tage). Bei 10 Namespaces und 1 GB/Tag Eventvolumen, das in alle Namespaces geht:
+      <br/><strong>10 GB/Tag × 7 Tage = 70 GB extra</strong> nur für Kopien, mit Replikationsfaktor 3 sind es 210 GB.</p>
     </div>
     <div class="card warn">
       <h3 style="margin-top:0">Latenz-Verdopplung</h3>
@@ -102,8 +102,8 @@
     </div>
     <div class="card warn">
       <h3 style="margin-top:0">Kafka Cluster Druck</h3>
-      <p>Doppelter Durchsatz auf dem Kafka-Cluster: alle Events zweimal geschrieben, zweimal gelesen.<br>
-      Mit Replikationsfaktor 3 bedeutet das <strong>6 physische Schreibvorgänge</strong> pro Event.<br>
+      <p>Jedes weitergeleitete Event wird mindestens zweimal geschrieben. Gelesen wird es von <strong>jedem</strong> Trigger am globalen Broker und danach von jedem Trigger am Namespace-Broker.<br>
+      Mit Replikationsfaktor 3 bedeutet das mindestens <strong>6 physische Schreibvorgänge</strong> pro Event.<br>
       Bei hohem Volumen kann dies zu <strong>Broker-Überlastung</strong> und Rebalancing-Problemen führen.</p>
     </div>
     <div class="card warn">
@@ -144,8 +144,9 @@
   <h3>Ansatz II – Kafka-natives Partitions-Routing</h3>
   <div class="card note">
     <p>
-      Der Producer setzt beim Schreiben einen <strong>Partition Key = Namespace/Team-Name</strong>.
-      Kafka verteilt Events damit deterministisch auf feste Partitionen.
+      Der Producer schreibt jedes Event in eine <strong>feste Partition pro Namespace/Team</strong>, über die
+      Partitionsnummer oder einen eigenen Partitioner. Ein Partition Key mit dem Team-Namen reicht nicht: Der
+      Standard-Partitioner hasht ihn, und mehrere Teams können auf derselben Partition landen.
       Pro Namespace liest ein eigener Kafka-Consumer <strong>nur die ihm zugewiesenen Partitionen</strong>
       über eine feste Zuweisung (<code>assign()</code> statt Consumer-Group-Rebalancing).
     </p>
@@ -154,8 +155,8 @@
       Kein Filtering, kein Broker-Hop, keine CPU für CESQL-Auswertung.
     </p>
     <p>
-      Mit Knative-Bordmitteln geht das nicht: <code>KafkaSource</code> kennt nur <code>topics</code>,
-      <code>consumerGroup</code>, <code>initialOffset</code> und <code>consumers</code>. Die Partitionen verteilt Kafka
+      Mit Knative-Bordmitteln geht das nicht: <code>KafkaSource</code> hat Felder wie <code>topics</code>,
+      <code>consumerGroup</code>, <code>initialOffset</code> und <code>consumers</code>, aber keines für Partitionen. Die verteilt Kafka
       über die Consumer Group selbst. Ansatz II braucht deshalb eigene Consumer.
     </p>
     <div class="grid-2">
@@ -172,7 +173,7 @@
         <p><strong>Einschränkungen:</strong></p>
         <ul>
           <li>Partition-Count limitiert Namespace-Anzahl</li>
-          <li>Re-Partitionierung erfordert Topic-Neuanlage</li>
+          <li>Partitionen lassen sich nur hinzufügen, nicht entfernen. Vorhandene Events verteilt Kafka dabei nicht neu</li>
           <li>Kein Attribut-basiertes Routing möglich</li>
           <li>Routing-Logik liegt beim Producer, nicht bei Knative</li>
           <li>Eigener Consumer-Code statt <code>KafkaSource</code></li>
@@ -193,13 +194,13 @@
     <br>Aus <strong>Ansatz I</strong> kommt das Trigger-basierte Feinrouting. Gefiltert wird consumer-seitig im
     Trigger, ohne globalen Knative Broker als Zwischenschicht.
     <br>Aus <strong>Ansatz II</strong> kommt die Kafka-native Isolation: Jeder Trigger ist eine eigene Consumer Group
-    mit eigenem Offset, ohne Partition-Zuweisung oder Producer-Änderungen.
+    mit eigenem Offset, ohne Partition-Zuweisung im Producer.
   </p>
 
   <div class="card note">
     <h3 style="margin-top:0">Wie der Ansatz funktioniert – Schritt für Schritt</h3>
     <ol style="margin-top:.7rem">
-      <li>Alle Produzenten schreiben Events in <strong>ein zentrales Kafka-Topic</strong> (<code>global-events</code>), ohne Änderung am Producer.</li>
+      <li>Alle Produzenten schreiben Events in <strong>ein zentrales Kafka-Topic</strong> (<code>global-events</code>), und zwar als <strong>CloudEvents</strong>. Andere Records verwirft der Dispatcher des Kafka Brokers mit einem Log-Eintrag. Producer ohne CloudEvents brauchen eine <code>KafkaSource</code> davor, die ihre Records umwandelt.</li>
       <li>Pro Namespace legt das Team einen Kafka Broker mit <code>external.topic: global-events</code> an. Der Broker legt kein eigenes Topic an. Events, die per HTTP an ihn gehen, landen ebenfalls im zentralen Topic.</li>
       <li>Jeder Trigger an diesem Broker bekommt eine <strong>eigene Consumer Group</strong> und liest alle Events aus dem zentralen Topic.</li>
       <li>Der Dispatcher wertet den <strong>Trigger-Filter</strong> aus. Passende Events gehen per HTTP an den Service, nicht passende werden verworfen.</li>
@@ -230,8 +231,9 @@
     <div class="card warn">
       <h3 style="margin-top:0">Voraussetzungen &amp; Risiken</h3>
       <ul>
-        <li>Jeder Trigger liest <strong>alle Events</strong> aus dem zentralen Topic. Der Leseaufwand wächst mit der Zahl <strong>aller</strong> Trigger auf dem Topic, nicht mit der Zahl der Namespaces (siehe <a href="kosten.html" style="color:#60a5fa">Kostenrechnung</a>)</li>
+        <li>Jeder Trigger liest <strong>alle Events</strong> aus dem zentralen Topic. Der Leseaufwand wächst mit der Zahl <strong>aller</strong> Trigger auf dem Topic, nicht mit der Zahl der Namespaces (siehe <a href="bad-case.html" style="color:#60a5fa">Kostenrechnung</a>)</li>
         <li>Das externe Topic verwaltet Knative nicht: <strong>Anlage, Partitionen, Retention und Löschung</strong> liegen beim Betreiber</li>
+        <li><strong>Antwort-Events landen im zentralen Topic:</strong> Gibt ein Service ein CloudEvent zurück, schreibt der Dispatcher es nach <code>global-events</code>. Alle Trigger aller Teams lesen es, und passt ein Filter auf die Antwort, entsteht eine Schleife auch über Namespaces hinweg. Antworten brauchen deshalb einen eigenen <code>type</code></li>
         <li>Ein Dead Letter Sink greift nur bei Zustellfehlern. Events, auf die kein Filter passt, werden still verworfen. Wer sie sehen will, braucht einen eigenen Auffang-Trigger</li>
         <li><strong>Fehlende Mandantentrennung auf Topic-Ebene:</strong> Jeder Broker auf dem Topic sieht alle Events, auch die fremder Teams. Ohne <strong>Kafka-ACLs</strong> und RBAC-Kontrolle darüber, wer Broker und Trigger anlegen darf, ist das ein Isolations-Risiko gegenüber Ansatz II</li>
         <li>Wer Consumer mit KEDA skaliert: Das Plugin <code>eventing-autoscaler-keda</code> ist seit Knative 1.24 abgekündigt und wird archiviert</li>
@@ -250,7 +252,7 @@
   <p>
     Knative Trigger unterstützen mehrere Filter-Dialekte: von einfachem Exact-Match über Prefix/Suffix bis zum mächtigen
     <strong>CESQL (CloudEvents SQL Query Language)</strong>. Filter lassen sich zu kombinierten Ausdrücken zusammenfassen, das passt für Multi-Tenant-Umgebungen mit mehreren Teams pro Broker.
-    Das Feld <code>filters</code> ist seit Knative 1.12 Beta und standardmäßig aktiv. Ist es gesetzt, überschreibt es das ältere <code>filter</code>.
+    Das Feld <code>filters</code> ist seit Knative 1.15 stabil (GA) und immer aktiv. Ist es gesetzt, überschreibt es das ältere <code>filter</code>.
   </p>
 
   <div class="grid-4">

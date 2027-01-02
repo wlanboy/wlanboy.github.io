@@ -50,13 +50,12 @@
     s.appendChild(tx(382, 152, 'erzeugt', C.policy, 8.5, 'middle'));
 
     const revs = [
-      { y: 30,  name: 'Revision v1', sub: 'archiviert' },
-      { y: 100, name: 'Revision v2', sub: 'tag: current' },
-      { y: 170, name: 'Revision v3', sub: 'tag: candidate' },
+      { y: 30,  ry: 57,  name: 'Revision v1', sub: 'tag: current' },
+      { y: 126, ry: 138, name: 'Revision v2', sub: 'tag: candidate' },
     ];
-    revs.forEach(({ y, name, sub }) => {
+    revs.forEach(({ y, ry, name, sub }) => {
       bx(s, 410, y, 170, 54, name, sub, C.data);
-      arp(s, `M 355 104 H 380 V ${y + 27} H 410`, M.r, C.routing, '3 3');
+      arp(s, `M 355 104 H 380 V ${ry} H 410`, M.r, C.routing, '3 3');
     });
 
     s.appendChild(tx(495, 240, 'Route splittet Traffic zwischen aktuellen Revisions', C.dim, 9.5, 'middle', false, true));

@@ -27,7 +27,7 @@
   <p>Ein Rundgang durch Serving und Eventing: vom externen HTTP-Request über Scale-to-Zero
      bis zum CloudEvent, das an ein externes System zugestellt wird.</p>
   <p>Knative ist seit Oktober 2025 ein CNCF-Graduated-Projekt. Ab Knative 1.24 ist Kubernetes 1.35 Voraussetzung.<br>
-     Stand: November 2026</p>
+     Stand: Januar 2027</p>
 </div>
 
 <main>
@@ -112,8 +112,10 @@
     <h3>Was macht die Networking Layer?</h3>
     <p>
       Analog zum Istio Ingress Gateway: ein eigenständiges Envoy-Deployment am <strong>Cluster-Rand</strong>
-      (Standardimplementierung <strong>Kourier</strong>, austauschbar gegen Istio, Contour oder eine
+      (von Knative empfohlen: <strong>Kourier</strong>, alternativ Istio, Contour oder eine
       Gateway-API-Implementierung über <code>net-gateway-api</code>, die laut Knative noch Beta ist).
+      Ohne Eintrag für <code>ingress-class</code> in <code>config-network</code> nimmt Serving Istio. Für Kourier gehört dort
+      <code>kourier.ingress.networking.knative.dev</code> hinein.
       Es terminiert externen Traffic (TLS), liest den <strong>Host-Header</strong>
       (z.B. <code>shop-frontend.default.example.com</code>) und leitet an die passende <code>Route</code> weiter.
     </p>
@@ -133,7 +135,7 @@
       Bildet einen <strong>stabilen öffentlichen Hostnamen</strong> auf eine oder mehrere Revisions ab,
       inklusive prozentualer Aufteilung. Funktional das Knative-Gegenstück zu VirtualService + DestinationRule
       bei Istio, nur bereits im <code>Service</code>-Manifest über das <code>traffic</code>-Feld konfiguriert.
-      Jede Revision erhält zusätzlich eine eigene, feste URL über <code>tag</code>, ideal, um eine Candidate-Version
+      Ein Traffic-Ziel mit <code>tag</code> erhält zusätzlich eine eigene, feste URL, ideal, um eine Candidate-Version
       gezielt anzutesten, bevor sie Prozent-Traffic bekommt.
     </p>
   </div>
@@ -169,7 +171,7 @@
     <li><strong>Cold Path (0 Pods):</strong> Ingress → Route leitet an den <strong>Activator</strong>, da keine gesunden Endpoints existieren.</li>
     <li>Activator puffert den Request und signalisiert dem Autoscaler Bedarf &gt; 0.</li>
     <li>Autoscaler skaliert das Deployment der Revision von 0 auf 1+ Pods hoch.</li>
-    <li>Sobald ein Pod (queue-proxy + user-container) bereit ist, leitet der Activator den gepufferten Request dorthin weiter. Ob er danach aus dem Datenpfad zurücktritt, steuert <code>target-burst-capacity</code> (Standard 200): Bei wenigen Pods bleibt er drin und fängt Lastspitzen ab.</li>
+    <li>Sobald ein Pod (queue-proxy + user-container) bereit ist, leitet der Activator den gepufferten Request dorthin weiter. Ob er danach aus dem Datenpfad zurücktritt, steuert <code>target-burst-capacity</code> (Standard 211): Bei wenigen Pods bleibt er drin und fängt Lastspitzen ab.</li>
   </ol>
 </section>
 

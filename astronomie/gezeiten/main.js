@@ -507,7 +507,7 @@ for (const [name, b] of [["Nordpol", 90], ["Nordkap", 71], ["Berlin", 52.5], ["K
 // ─── Diagramme: Gezeiten ───
 const PEGEL_TEXTE = {
   "Cuxhaven": "An der Elbmündung folgt die Springflut knapp drei Tage nach Neu- oder Vollmond.",
-  "Hamburg-St. Pauli": "Die Flutwelle braucht von Cuxhaven die Elbe hinauf gut dreieinhalb Stunden.",
+  "Hamburg-St. Pauli": "Die Flutwelle braucht von Cuxhaven die Elbe hinauf knapp dreieinhalb Stunden.",
   "Warnemünde": "In die Ostsee dringt kaum Gezeitenwelle ein. Die wenigen Zentimeter gehen im Wind unter.",
   "Saint-Malo": "Im Ärmelkanal staut sich die Flutwelle vor der Halbinsel Cotentin zu über zehn Metern Springtidenhub.",
   "Avonmouth": "Die trichterförmige Mündung des Severn erzeugt einen der größten Tidenhübe der Welt.",

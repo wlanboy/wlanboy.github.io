@@ -208,7 +208,7 @@
 
     // Consumer → Parking
     arp(s, `M 615 ${top + h} V ${bot + h / 2} H 715`, M.r, C.red);
-    s.appendChild(tx(623, 140, 'x-death ≥ n', C.red, 9, 'start', false, true));
+    s.appendChild(tx(623, 140, 'x-death ≥ n: publish, ack', C.red, 9, 'start', false, true));
     bx(s, 715, bot, 130, h, 'Parking-Queue', 'manuelle Prüfung', C.dim);
 
     cont.innerHTML = '';

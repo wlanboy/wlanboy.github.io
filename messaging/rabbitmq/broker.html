@@ -188,11 +188,31 @@
 
   <pre><span class="cm"># Arbeits-Queue: Ablehnungen gehen an den DLX</span>
 rabbitmqctl set_policy orders <span class="str">"^orders$"</span> \
-  <span class="str">'{"dead-letter-exchange":"orders.dlx","delivery-limit":5}'</span> --apply-to queues
+  <span class="str">'{"dead-letter-exchange":"orders.dlx"}'</span> --apply-to queues
 
 <span class="cm"># Retry-Queue: nach 30 s zurück an den Arbeits-Exchange</span>
 rabbitmqctl set_policy orders-retry <span class="str">"^orders\.retry$"</span> \
   <span class="str">'{"message-ttl":30000,"dead-letter-exchange":"orders"}'</span> --apply-to queues</pre>
+
+  <p>Diese Schleife endet nicht von selbst. <code>delivery-limit</code> greift hier nicht, weil jede Runde eine neue
+     Zustellung aus der Retry-Queue ist. Der Consumer zählt deshalb über <code>x-death</code> mit, legt die Nachricht
+     nach fünf Wiederholungen in die Parking-Queue <code>orders.parking</code> und bestätigt das Original. Der
+     Ausschnitt nutzt Python mit <code>pika</code>, die Queue muss vorher angelegt sein:</p>
+
+  <pre>channel.confirm_delivery()  <span class="cm"># ack erst, wenn die Kopie sicher liegt</span>
+
+def on_message(channel, method, props, body):
+    deaths = (props.headers or {}).get(<span class="str">"x-death"</span>, [])
+    retries = sum(d[<span class="str">"count"</span>] for d in deaths
+                  if d[<span class="str">"queue"</span>] == <span class="str">"orders"</span> and d[<span class="str">"reason"</span>] == <span class="str">"rejected"</span>)
+    try:
+        process(body)
+    except Exception:
+        if retries &lt; 5:
+            channel.basic_nack(method.delivery_tag, requeue=False)  <span class="cm"># → DLX</span>
+            return
+        channel.basic_publish(<span class="str">""</span>, <span class="str">"orders.parking"</span>, body, props, mandatory=True)
+    channel.basic_ack(method.delivery_tag)</pre>
 
   <div class="card note">
     <p>

@@ -71,7 +71,7 @@
 
     s.appendChild(rr(220, 200, 180, 46, K.policy + '1c', K.policy, 8, 1.5));
     s.appendChild(tx(230, 214, 'stick-table type ip', K.policy, 9, 'start', true, true));
-    s.appendChild(tx(230, 232, '10.1.2.3 → 1,2   10.9.9.9 → 48', C.dim, 9, 'start', false, true));
+    s.appendChild(tx(230, 232, '10.1.2.3 → 12   10.9.9.9 → 480', C.dim, 9, 'start', false, true));
 
     arp(s, 'M 380 110 H 470 V 70 H 520', M.b, K.backend);
     bx(s, 520, 40, 170, 56, 'Backend', 'normal bedient', K.backend);

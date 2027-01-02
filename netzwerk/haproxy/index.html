@@ -25,7 +25,7 @@
 </nav>
 
 <div class="hero">
-  <div class="tag">Load Balancer · Reverse Proxy · Stand: Dezember 2026</div>
+  <div class="tag">Load Balancer · Reverse Proxy · Stand: Januar 2027</div>
   <h1>HAProxy: Load Balancer und Reverse Proxy für TCP und HTTP</h1>
   <p>Was HAProxy ist, wie eine Konfiguration aufgebaut ist und was ACLs, Health Checks, Stick Tables und die
      Runtime API leisten. Dazu Beispiele für Reverse Proxy, Datenbank-Balancing, Blue/Green und Kubernetes.</p>
@@ -187,11 +187,11 @@
   <table>
     <thead><tr><th>Algorithmus</th><th>Verhalten</th><th>Passt für</th></tr></thead>
     <tbody>
-      <tr><td><code>roundrobin</code></td><td>der Reihe nach, mit Gewichten. Default</td><td>kurze HTTP-Anfragen, gleich starke Server</td></tr>
+      <tr><td><code>roundrobin</code></td><td>der Reihe nach, mit Gewichten. Default bis 3.2</td><td>kurze HTTP-Anfragen, gleich starke Server</td></tr>
       <tr><td><code>leastconn</code></td><td>Server mit den wenigsten offenen Verbindungen</td><td>lange Verbindungen: Datenbanken, WebSockets, langsame APIs</td></tr>
       <tr><td><code>source</code></td><td>Hash über die Client-IP</td><td>einfache Session-Bindung ohne Cookie, auch im TCP-Modus</td></tr>
       <tr><td><code>uri</code>, <code>url_param</code>, <code>hdr(name)</code></td><td>Hash über Pfad, Parameter oder Header</td><td>vorgeschaltete Caches, weil dieselbe URL immer beim selben Server landet</td></tr>
-      <tr><td><code>random</code></td><td>Zufall, standardmäßig „power of two“: zwei Server ziehen, den weniger belasteten nehmen</td><td>große Farmen, mehrere HAProxy-Instanzen vor denselben Servern</td></tr>
+      <tr><td><code>random</code></td><td>Zufall, standardmäßig „power of two“: zwei Server ziehen, den weniger belasteten nehmen. Default seit 3.3</td><td>große Farmen, mehrere HAProxy-Instanzen vor denselben Servern</td></tr>
       <tr><td><code>first</code></td><td>füllt den ersten Server bis <code>maxconn</code>, dann den nächsten</td><td>Server sparen, wenn Last selten ist</td></tr>
     </tbody>
   </table>
@@ -237,7 +237,7 @@
   </table>
 
   <p class="callout">Aktive Checks laufen auch ohne Traffic. Ein ausgefallener Server fällt also auf, bevor ein
-     Nutzer ihn trifft. Viele Mesh- und Cloud-Load-Balancer kennen nur passive Erkennung über Fehler echter Anfragen.</p>
+     Nutzer ihn trifft. Die Outlier Detection in Istio erkennt Ausfälle dagegen nur passiv, über Fehler echter Anfragen.</p>
 </section>
 
 <!-- ═══════════════════ 6. STICK TABLES ═══════════════════ -->
@@ -316,7 +316,7 @@
     </div>
     <div class="card backend">
       <h3>ACME</h3>
-      <p>Seit 3.2 holt HAProxy Zertifikate selbst per ACME, etwa von Let's Encrypt. Auch in 3.4 gilt das noch als
+      <p>Seit 3.2 holt HAProxy Zertifikate selbst per ACME, etwa von Let's Encrypt. Auch in 3.5 gilt das noch als
          experimentell und braucht <code>expose-experimental-directives</code>. Die Zertifikate liegen nur im Speicher
          und müssen über die Runtime API gesichert werden. Für den Betrieb bleiben certbot oder acme.sh der sichere Weg.</p>
     </div>
@@ -331,7 +331,8 @@
   <p>Über den Socket aus <code>global</code> lässt sich der laufende Prozess abfragen und ändern, ohne Reload. Änderungen
      über den Socket landen nicht in der Konfigurationsdatei und sind nach einem Neustart weg.</p>
 
-<pre><code><span class="cm"># Server für Wartung leeren: keine neuen Verbindungen, laufende dürfen fertig werden</span>
+<pre><code><span class="cm"># Server für Wartung leeren: aus dem Balancing nehmen, laufende Verbindungen dürfen fertig werden
+# Clients mit Sticky-Cookie kommen weiter hierher, erst "state maint" stoppt auch sie</span>
 echo <span class="str">"set server be_web/web1 state drain"</span> | socat stdio /run/haproxy/admin.sock
 <span class="cm"># Zustand aller Server</span>
 echo <span class="str">"show servers state be_web"</span> | socat stdio /run/haproxy/admin.sock
@@ -426,11 +427,13 @@ echo <span class="str">"set server be_web/web1 state ready"</span> | socat stdio
     <span class="key">option</span> httpchk
     <span class="key">http-check send</span> meth GET uri /replica
     <span class="key">http-check expect</span> status 200
+    <span class="key">timeout client</span> <span class="val">30m</span>
+    <span class="key">timeout server</span> <span class="val">30m</span>
     <span class="key">server</span> pg1 10.0.0.31:5432 check port 8008
     <span class="key">server</span> pg2 10.0.0.32:5432 check port 8008
     <span class="key">server</span> pg3 10.0.0.33:5432 check port 8008</code></pre>
   <p class="callout"><code>on-marked-down shutdown-sessions</code> trennt offene Verbindungen zum alten Primary. Ohne
-     diese Option schreiben Anwendungen weiter auf einen Server, der gerade zur Replica wird. Die langen Timeouts
+     diese Option schreiben Anwendungen weiter auf einen Server, der gerade zur Replica wird. Die langen Timeouts in beiden Blöcken
      verhindern, dass ruhige Connection-Pool-Verbindungen nach 30 Sekunden abreißen.</p>
 
   <h3>Blue/Green und Canary</h3>

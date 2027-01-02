@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zeitserver mit GPS und chrony</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../style-neu.css">
+  <style>
+    .doc-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .step {
+      margin: 2.5rem 0;
+      position: relative;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .step p, .step ul, .step ol {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .step ul, .step ol { padding-left: 1.4rem; }
+    .step li { margin: 0.25rem 0; }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0;
+    }
+
+    .code-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--text-muted);
+    }
+
+    .code-label.bash { color: #4ade80; }
+    .code-label.file { color: #22d3ee; text-transform: none; letter-spacing: 0.02em; }
+    .code-label.out  { color: #a3a3a3; }
+
+    pre.code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    pre.code.no-copy {
+      padding-right: 1.1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--glass);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.3);
+    }
+
+    .callout {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin: 1rem 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .callout-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    .callout.warn {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24;
+    }
+
+    .callout.info {
+      background: rgba(59,130,246,0.07);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+
+    .callout.tip {
+      background: rgba(34,197,94,0.07);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+
+    .callout.danger {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 3rem 0 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .toc ol { margin: 0; padding-left: 1.3rem; }
+    .toc li { margin: 0.25rem 0; }
+    .toc a {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #22d3ee;
+    }
+
+    /* diff-style highlight for changed output lines */
+    .out-before { color: #f87171; }
+    .out-after  { color: #4ade80; }
+    .out-dim    { color: #4b5563; }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .comp-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+
+    .comp-table td:first-child {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    /* ── Light theme: dunklere Akzentfarben für ausreichenden Kontrast ── */
+    .light .callout.warn   { color: #92400e; }
+    .light .callout.info   { color: #1e40af; }
+    .light .callout.tip    { color: #166534; }
+    .light .callout.danger { color: #991b1b; }
+    .light code            { color: #0e7490; }
+    .light .code-label.bash { color: #15803d; }
+    .light .code-label.conf { color: #b45309; }
+    .light .code-label.file { color: #0e7490; }
+    .light .out-after      { color: #15803d; }
+    .light .out-before     { color: #b91c1c; }
+
+    @media (max-width: 600px) {
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+      .comp-table td:first-child { white-space: normal; }
+      .comp-table th, .comp-table td { padding-left: 0.4rem; padding-right: 0.4rem; overflow-wrap: anywhere; }
+    }
+
+    .cmt { color: #6b7280; }
+    .light .cmt { color: #6b7280; }
+
+    .step a { color: #60a5fa; }
+    .light .step a { color: #1d4ed8; }
+
+    /* Lange Problemtexte in der ersten Spalte umbrechen */
+    .comp-table.wrap td:first-child { white-space: normal; min-width: 7rem; }
+
+    .signal { width: 100%; height: auto; margin: 0.75rem 0 1.25rem; font-size: 14px; }
+    .signal text { fill: var(--text-muted); }
+    .signal .axis text, .signal .msgtext text { text-anchor: middle; }
+    .signal .msgtext text { fill: var(--text); }
+    .signal .small { font-size: 12px; }
+    .signal path { fill: none; stroke-width: 2; }
+    .signal .grid path { stroke: var(--border-hover); stroke-width: 1; stroke-dasharray: 4 4; }
+    .signal .pps { stroke: #22c55e; }
+    .signal .base { stroke: var(--border-hover); }
+    .signal .msg rect { fill: rgba(59,130,246,0.15); stroke: #3b82f6; }
+    .signal .gap { stroke: #f59e0b; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Zeitserver mit GPS und chrony</div>
+  <div class="header-sub">Stratum-1-Server auf einem Raspberry Pi: GPS-Empfänger mit Sekundenpuls anschließen, gpsd und chrony einrichten und die Uhrzeit im eigenen Netz verteilen</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="./index.html" id="terminalLink">← Netzwerk &amp; Traffic</a>
+</div>
+
+<div class="doc-body">
+
+  <!-- Intro -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">⬡</div>
+      <div class="step-title">Hintergrund: Zwei Signale ergeben eine Uhrzeit</div>
+    </div>
+
+    <p>GPS-Satelliten senden die Zeit ihrer Atomuhren. Ein Empfänger gibt sie auf zwei Wegen weiter. Über die serielle Leitung kommen Textzeilen im NMEA-Format mit Datum und Uhrzeit, aber erst deutlich nach dem Sekundenwechsel und mit schwankender Verzögerung. Auf einer eigenen Leitung liegt der Sekundenpuls PPS (pulse per second). Seine Flanke markiert den Beginn der Sekunde sehr genau, sagt aber nicht, welche Sekunde es ist. chrony kombiniert beide Signale.</p>
+
+    <svg class="signal" viewBox="0 0 800 210" role="img" aria-label="Zeitverlauf: Der PPS-Puls kommt genau zum Sekundenwechsel, die NMEA-Nachricht mit der Uhrzeit folgt verspätet">
+      <g class="grid"><path d="M130 20V170M350 20V170M570 20V170M790 20V170"/></g>
+      <text x="10" y="62">PPS</text>
+      <path class="pps" d="M90 70H130V35H152V70H350V35H372V70H570V35H592V70H790"/>
+      <text x="10" y="132">NMEA</text>
+      <path class="base" d="M90 145H790"/>
+      <g class="msg"><rect x="200" y="112" width="100" height="33" rx="4"/><rect x="428" y="112" width="100" height="33" rx="4"/><rect x="643" y="112" width="100" height="33" rx="4"/></g>
+      <g class="msgtext"><text x="250" y="133">12:00:00</text><text x="478" y="133">12:00:01</text><text x="693" y="133">12:00:02</text></g>
+      <path class="gap" d="M130 92H200M130 87V97M200 87V97"/>
+      <text class="small" x="208" y="96">Verzögerung = offset</text>
+      <g class="axis"><text x="130" y="192">12:00:00</text><text x="350" y="192">12:00:01</text><text x="570" y="192">12:00:02</text></g>
+    </svg>
+
+    <p>NTP zählt die Entfernung zur Referenzuhr in Stufen. Der GPS-Empfänger ist Stratum 0, der daran angeschlossene Rechner Stratum 1, seine Clients sind Stratum 2.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Quelle</th><th>Genauigkeit der Systemuhr</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>NTP über Internet</td><td>Millisekunden. Im Beispiel der chrony-Doku meist 2 bis 3 ms, einzelne Ausreißer bis etwa 8 ms</td></tr>
+        <tr><td>GPS nur mit NMEA</td><td>Millisekunden, und nur nach Kalibrierung der Verzögerung</td></tr>
+        <tr><td>GPS mit PPS über USB</td><td>Etwa 1 ms bei USB 1.1, weil der Host den Adapter nur in festen Abständen abfragt</td></tr>
+        <tr><td>GPS mit PPS am GPIO</td><td>Etwa eine Mikrosekunde oder besser</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Die Anleitung gilt für Raspberry Pi OS und Debian 13 (Trixie) mit chrony 4.6 und gpsd 3.25. Aktuell ist chrony 4.9 vom 27. August 2026, die gezeigten Optionen gelten dort unverändert. Debian 12 liefert gpsd 3.22. Dafür steht in Schritt 6 eine eigene Variante.</span>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#hardware">Empfänger und Antenne auswählen</a></li>
+      <li><a href="#wiring">Empfänger am Raspberry Pi anschließen</a></li>
+      <li><a href="#boot">UART und PPS aktivieren</a></li>
+      <li><a href="#signals">Beide Signale prüfen</a></li>
+      <li><a href="#gpsd">gpsd einrichten</a></li>
+      <li><a href="#chrony">GPS als Zeitquelle in chrony eintragen</a></li>
+      <li><a href="#offset">NMEA-Verzögerung kalibrieren</a></li>
+      <li><a href="#check">Synchronisation prüfen</a></li>
+      <li><a href="#serve">Zeit im Netz freigeben</a></li>
+      <li><a href="#clients">Clients umstellen</a></li>
+      <li><a href="#tuning">Genauigkeit und Ausfälle</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+    </ol>
+  </div>
+
+  <div class="section-title">Hardware</div>
+
+  <!-- Step 1 -->
+  <div id="hardware" class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Empfänger und Antenne auswählen</div>
+    </div>
+
+    <p>Der Empfänger braucht einen herausgeführten PPS-Ausgang, oft auch <code>TIMEPULSE</code> oder <code>1PPS</code> genannt. Einfache USB-GPS-Mäuse haben ihn in der Regel nicht und eignen sich deshalb nicht.</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Modul</th><th>PPS laut Datenblatt</th><th>Eignung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>u-blox MAX-M10S</td><td>30 ns (RMS), 60 ns (99 %)</td><td>Navigationsmodul, reicht für NTP vollständig aus</td></tr>
+        <tr><td>u-blox NEO-M8T, LEA-M8T</td><td>≤ 20 ns bei freiem Himmel, ≤ 500 ns in Innenräumen</td><td>Timing-Modul. Misst die eigene Position einmal ein und liefert danach auch mit einem einzigen Satelliten Zeit</td></tr>
+      </tbody>
+    </table>
+
+    <p>Die Nanosekunden des Moduls kommen bei den Clients nicht an, weil Netzwerk und Betriebssystem viel größere Schwankungen verursachen. Ein Timing-Modul lohnt sich vor allem bei schlechter Sicht zum Himmel.</p>
+
+    <p>Eine aktive Antenne mit Kabel gehört ans Fenster oder besser nach draußen, mit möglichst viel freiem Himmel. Beim Rechner ist ein Pi 5 die beste Wahl. Sein Netzwerkanschluss beherrscht Zeitstempel in Hardware, der des Pi 4B nicht. Beim Pi 3 hängt das Netzwerk intern am USB, was die Genauigkeit für die Clients begrenzt.</p>
+  </div>
+
+  <!-- Step 2 -->
+  <div id="wiring" class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Empfänger am Raspberry Pi anschließen</div>
+    </div>
+
+    <p>Fünf Leitungen genügen. TX und RX werden gekreuzt:</p>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>GPS-Modul</th><th>Raspberry Pi</th><th>Pin</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>VCC</td><td>3,3 V oder 5 V, je nach Modulplatine</td><td>1 oder 2</td></tr>
+        <tr><td>GND</td><td>GND</td><td>6</td></tr>
+        <tr><td>TX</td><td>GPIO 15 (RXD)</td><td>10</td></tr>
+        <tr><td>RX</td><td>GPIO 14 (TXD)</td><td>8</td></tr>
+        <tr><td>PPS</td><td>GPIO 18</td><td>12</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout danger">
+      <span class="callout-icon">⚠</span>
+      <span>Die GPIO-Pins vertragen nur 3,3 V. Auch bei einer Platine mit 5-V-Versorgung müssen TX und PPS mit 3,3 V arbeiten. Vor dem Anschließen ins Datenblatt schauen und den Pi ausschalten.</span>
+    </div>
+
+    <p>Aufsteckplatinen mit GPS belegen die Pins fest. Liegt PPS dort auf einem anderen GPIO, wird in Schritt 3 die Nummer angepasst.</p>
+  </div>
+
+  <!-- Step 3 -->
+  <div id="boot" class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">UART und PPS aktivieren</div>
+    </div>
+
+    <p>Ab Werk läuft auf der seriellen Schnittstelle eine Linux-Konsole. Sie muss weg, die Schnittstelle selbst bleibt an:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo raspi-config
+<span class="cmt"># Interface Options → Serial Port</span>
+<span class="cmt"># Login-Shell über seriell: Nein</span>
+<span class="cmt"># Serielle Hardware aktivieren: Ja</span></pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label file">/boot/firmware/config.txt</div>
+      <pre class="code">[all]
+enable_uart=1
+dtoverlay=pps-gpio,gpiopin=18
+
+<span class="cmt"># Nur Pi 3 und 4: Bluetooth gibt die bessere Schnittstelle ttyAMA0 frei</span>
+[pi3]
+dtoverlay=disable-bt
+[pi4]
+dtoverlay=disable-bt
+[all]</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Auf dem Pi 3 und 4 ist <code>ttyAMA0</code> sonst mit Bluetooth belegt, und am GPIO liegt nur die einfachere Mini-UART. Der Pi 5 braucht das Overlay nicht. Dort zeigt <code>/dev/serial0</code> je nach Einstellung auf den Debug-Anschluss <code>ttyAMA10</code>. Die Anleitung verwendet deshalb überall direkt <code>/dev/ttyAMA0</code>.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo apt install -y chrony gpsd gpsd-clients pps-tools ethtool
+sudo reboot</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>chrony ersetzt dabei <code>systemd-timesyncd</code>. Zwei Programme dürfen die Uhr nicht gleichzeitig stellen.</p>
+  </div>
+
+  <!-- Step 4 -->
+  <div id="signals" class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">Beide Signale prüfen</div>
+    </div>
+
+    <p>Der erste Satellitenfix kann bis zu 30 Minuten dauern. Viele Module geben vorher keinen Puls aus. Danach meldet <code>ppstest</code> jede Sekunde ein Ereignis:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">ls -l /dev/ttyAMA0 /dev/pps0
+sudo ppstest /dev/pps0</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (Beispiel)</div>
+      <pre class="code no-copy">trying PPS source "/dev/pps0"
+found PPS source "/dev/pps0"
+ok, found 1 source(s), now start fetching data...
+source 0 - assert 1798794001.000012345, sequence: 101 - clear  0.000000000, sequence: 0
+source 0 - assert 1798794002.000012101, sequence: 102 - clear  0.000000000, sequence: 0</pre>
+    </div>
+
+    <p>Die Nummer hinter <code>sequence</code> muss jede Sekunde um eins steigen. Den seriellen Datenstrom zeigt <code>cat</code>, solange gpsd die Schnittstelle nicht belegt:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo systemctl stop gpsd.socket gpsd.service
+<span class="cmt"># Baudrate laut Datenblatt, üblich sind 9600, 38400 und 115200</span>
+sudo stty -F /dev/ttyAMA0 9600 raw -echo
+sudo timeout 5 cat /dev/ttyAMA0</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Lesbare Zeilen, die mit <code>$GN</code> oder <code>$GP</code> beginnen, sind richtig. Zeichensalat bedeutet eine falsche Baudrate. Kommt gar nichts, sind meist TX und RX vertauscht.</p>
+  </div>
+
+  <div class="section-title">Software</div>
+
+  <!-- Step 5 -->
+  <div id="gpsd" class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">gpsd einrichten</div>
+    </div>
+
+    <p>gpsd liest die NMEA-Daten und reicht die Uhrzeit an chrony weiter. Den Puls liest chrony später selbst, deshalb steht hier nur die serielle Schnittstelle:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/default/gpsd</div>
+      <pre class="code">DEVICES="/dev/ttyAMA0"
+GPSD_OPTIONS="-n"
+USBAUTO="false"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Mit <code>-n</code> fragt gpsd den Empfänger sofort ab. Ohne die Option wartet es, bis sich ein Programm wie <code>cgps</code> verbindet, und chrony bekommt so lange keine Zeit. Aus demselben Grund muss der Dienst beim Booten starten. Debian aktiviert ab Werk nur <code>gpsd.socket</code>.</p>
+
+    <p>Die Übergabe läuft über einen Unix-Socket, den chrony beim Start anlegt. gpsd verbindet sich nur beim eigenen Start damit und muss deshalb nach chrony starten. Die mitgelieferte Unit berücksichtigt das beim Booten. Ein Drop-in sorgt dafür, dass gpsd auch bei jedem Neustart von chrony mit neu startet:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/systemd/system/gpsd.service.d/chrony.conf</div>
+      <pre class="code">[Unit]
+After=chrony.service
+PartOf=chrony.service</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Das AppArmor-Profil von gpsd erlaubt in Debian nur Sockets mit Namen wie <code>chrony.ttyAMA0.sock</code>. Der Socket für die NMEA-Zeit heißt aber <code>chrony.clk.ttyAMA0.sock</code>. Ist AppArmor aktiv, fehlt diese Regel:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/apparmor.d/local/usr.sbin.gpsd</div>
+      <pre class="code">/{,var/}run/chrony.clk.tty{,S,USB,AMA}[0-9]*.sock rw,</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># Nur wenn AppArmor aktiv ist (die Abfrage gibt dann Y aus)</span>
+cat /sys/module/apparmor/parameters/enabled
+sudo apparmor_parser -r /etc/apparmor.d/usr.sbin.gpsd
+
+sudo systemctl daemon-reload
+sudo systemctl enable gpsd.service</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Step 6 -->
+  <div id="chrony" class="step">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">GPS als Zeitquelle in chrony eintragen</div>
+    </div>
+
+    <p>Debian liest zusätzliche Dateien aus <code>/etc/chrony/conf.d/</code>. Die <code>chrony.conf</code> des Pakets bleibt unverändert:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/chrony/conf.d/gps.conf</div>
+      <pre class="code"><span class="cmt"># Uhrzeit aus den NMEA-Daten, nur zum Nummerieren der Pulse</span>
+refclock SOCK /run/chrony.clk.ttyAMA0.sock refid NMEA offset 0.2 delay 0.2 noselect
+
+<span class="cmt"># Sekundenpuls vom GPIO</span>
+refclock PPS /dev/pps0 lock NMEA refid PPS poll 4 prefer
+
+<span class="cmt"># Zeitserver der PTB zum Gegenprüfen, mit NTS authentifiziert</span>
+server ptbtime1.ptb.de iburst nts
+server ptbtime2.ptb.de iburst nts
+server ptbtime4.ptb.de iburst nts</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Option</th><th>Bedeutung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>SOCK</td><td>Übergabe per Unix-Socket. Viele ältere Anleitungen nutzen <code>SHM 0</code>. Die chrony-Doku stuft SHM als veraltet ein, weil ein fremdes Programm das Speichersegment zuerst anlegen und falsche Zeiten liefern könnte</td></tr>
+        <tr><td>lock NMEA</td><td>Ordnet jedem Puls die Sekunde aus der Quelle mit <code>refid NMEA</code> zu. Beide Namen müssen übereinstimmen</td></tr>
+        <tr><td>offset 0.2</td><td>Gleicht die Verzögerung der NMEA-Daten aus. Der Wert ist ein Startwert, Schritt 7 bestimmt den richtigen</td></tr>
+        <tr><td>noselect</td><td>Die ungenaue NMEA-Zeit stellt nie selbst die Uhr</td></tr>
+        <tr><td>poll 4</td><td>Wertet alle 2⁴ = 16 Sekunden die gesammelten Pulse aus. Das ist auch der Standardwert</td></tr>
+        <tr><td>prefer</td><td>Bevorzugt den Puls, solange er zu den übrigen Quellen passt</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Viele Anleitungen setzen beim Puls zusätzlich <code>trust</code>. Damit gilt GPS immer als richtig, auch wenn alle NTP-Server widersprechen. Ohne <code>trust</code> kann chrony einen falsch zugeordneten Puls oder einen gestörten Empfänger verwerfen. Dafür braucht es mehrere NTP-Server im Vergleich.</span>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># Syntax prüfen und wirksame Konfiguration anzeigen</span>
+sudo chronyd -p | grep -E 'refclock|server|pool'
+
+sudo systemctl restart chrony
+sudo systemctl restart gpsd
+cgps -s</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><code>cgps</code> sollte „3D FIX“ anzeigen. Unter Debian 12 gibt es den NMEA-Socket noch nicht, weil ihn gpsd erst seit Version 3.25 unterstützt. Dort ersetzt diese Zeile den <code>SOCK</code>-Eintrag:</p>
+
+    <div class="code-block">
+      <div class="code-label file">Alternative für gpsd vor 3.25</div>
+      <pre class="code">refclock SHM 0 refid NMEA offset 0.2 delay 0.2 noselect</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Step 7 -->
+  <div id="offset" class="step">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">NMEA-Verzögerung kalibrieren</div>
+    </div>
+
+    <p>chrony ordnet einen Puls nur zu, wenn er weniger als 0,4 Sekunden von der NMEA-Zeit abweicht, Streuung eingerechnet. Stimmt der Offset nicht, ignoriert chrony die Pulse oder zählt sie zur falschen Sekunde. Die Verzögerung hängt von Modul, Baudrate und Zahl der NMEA-Zeilen ab, deshalb hilft ein fremder Wert nicht weiter.</p>
+
+    <p>Nach etwa einer halben Stunde mit erreichbaren NTP-Servern liest man die mittlere Abweichung ab:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">chronyc sourcestats</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Der neue Wert ist der alte Offset plus die Spalte „Offset“ der Zeile NMEA, mit Vorzeichen. Ein Beispiel von einem Pi 4 mit u-blox M8: Eingestellt waren 0,2 Sekunden, angezeigt wurden −147 ms. Das ergibt 0,2 − 0,147 = 0,053.</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/chrony/conf.d/gps.conf (Auszug)</div>
+      <pre class="code no-copy">refclock SOCK /run/chrony.clk.ttyAMA0.sock refid NMEA <span class="out-after">offset 0.053</span> delay 0.2 noselect</pre>
+    </div>
+
+    <p>Nach <code>sudo systemctl restart chrony</code> sollte der Offset von NMEA nahe null liegen. Einige Millisekunden Rest stören nicht. Ändert man später Baudrate oder Modul, muss man neu messen.</p>
+  </div>
+
+  <!-- Step 8 -->
+  <div id="check" class="step">
+    <div class="step-header">
+      <div class="step-num">8</div>
+      <div class="step-title">Synchronisation prüfen</div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">chronyc sources -v
+chronyc tracking</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>In <code>sources</code> muss vor PPS die Kombination <code>#*</code> stehen: <code>#</code> heißt lokale Referenzuhr, <code>*</code> heißt ausgewählt. NMEA bleibt wegen <code>noselect</code> bei <code>#?</code>. <code>Reach</code> steigt auf 377, wenn die letzten acht Abfragen alle geklappt haben. So sieht <code>tracking</code> auf einem GPS-Server aus, hier gekürzt aus der chrony-Doku:</p>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (chrony-Doku, die Quelle heißt dort GPS)</div>
+      <pre class="code no-copy">Reference ID    : 47505300 (GPS)
+<span class="out-after">Stratum         : 1</span>
+System time     : 0.000000043 seconds fast of NTP time
+Last offset     : +0.000000046 seconds
+RMS offset      : 0.000000489 seconds
+Root dispersion : 0.000007050 seconds
+Leap status     : Normal</pre>
+    </div>
+
+    <table class="comp-table">
+      <thead>
+        <tr><th>Feld</th><th>Worauf achten</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Reference ID</td><td>Mit der Konfiguration aus Schritt 6 steht hier <code>PPS</code></td></tr>
+        <tr><td>Stratum</td><td>1. Bei 2 folgt der Server gerade einem NTP-Server statt dem GPS</td></tr>
+        <tr><td>RMS offset</td><td>Langfristiger Mittelwert der Abweichung, mit PPS am GPIO meist unter einer Mikrosekunde</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-title">Netzwerk</div>
+
+  <!-- Step 9 -->
+  <div id="serve" class="step">
+    <div class="step-header">
+      <div class="step-num">9</div>
+      <div class="step-title">Zeit im Netz freigeben</div>
+    </div>
+
+    <p>Ohne <code>allow</code> ist chrony nur Client. Die Direktive öffnet den Server für ein Subnetz:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/chrony/conf.d/serve.conf</div>
+      <pre class="code"><span class="cmt"># Eigenes Subnetz eintragen</span>
+allow 192.168.1.0/24
+
+<span class="cmt"># Zeitstempel in der Netzwerkkarte, nur wenn die Hardware es kann (Pi 5)</span>
+hwtimestamp eth0</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># Nötig: hardware-transmit, hardware-receive und der Filter all oder ntp</span>
+ethtool -T eth0
+
+sudo systemctl restart chrony
+
+<span class="cmt"># Nur falls ufw aktiv ist</span>
+sudo ufw allow from 192.168.1.0/24 to any port 123 proto udp</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Unterstützt die Karte keine Hardware-Zeitstempel, die Zeile <code>hwtimestamp</code> weglassen. chrony nutzt dann automatisch Zeitstempel des Kernels.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Port 123 nicht im Router zum Internet freigeben. Der Server ist für das eigene Netz gedacht, und <code>allow</code> ohne Subnetz lässt jede Adresse zu.</span>
+    </div>
+  </div>
+
+  <!-- Step 10 -->
+  <div id="clients" class="step">
+    <div class="step-header">
+      <div class="step-num">10</div>
+      <div class="step-title">Clients umstellen</div>
+    </div>
+
+    <p>Im Beispiel heißt der Server <code>zeit.lan</code>. Ein Linux-Rechner mit chrony bekommt ihn als zusätzliche Quelle. Die vorhandenen Server bleiben als Reserve:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/chrony/sources.d/zeit.sources</div>
+      <pre class="code">server zeit.lan iburst minpoll 4 maxpoll 6 xleave prefer</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Kürzere Abfrageabstände sind im eigenen Netz unproblematisch. <code>xleave</code> schaltet den Interleaved-Modus ein, mit dem der Server genauere Sendezeitstempel nachliefert. Geladen wird die Datei mit <code>sudo chronyc reload sources</code>.</p>
+
+    <div class="code-block">
+      <div class="code-label file">systemd-timesyncd: /etc/systemd/timesyncd.conf.d/zeit.conf</div>
+      <pre class="code">[Time]
+NTP=zeit.lan
+FallbackNTP=ptbtime1.ptb.de ptbtime2.ptb.de</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Danach <code>sudo systemctl restart systemd-timesyncd</code> ausführen. Unter Windows geht es in einer Eingabeaufforderung mit Administratorrechten:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">Windows</div>
+      <pre class="code">w32tm /config /manualpeerlist:"zeit.lan,0x8" /syncfromflags:manual /update
+w32tm /resync
+w32tm /query /status</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Viele andere Geräte übernehmen den Zeitserver per DHCP, sofern der Router die Option 42 verteilen kann. Ob Anfragen ankommen, sieht man auf dem Server mit <code>sudo chronyc clients</code>.</p>
+  </div>
+
+  <div class="section-title">Betrieb</div>
+
+  <!-- Step 11 -->
+  <div id="tuning" class="step">
+    <div class="step-header">
+      <div class="step-num">11</div>
+      <div class="step-title">Genauigkeit und Ausfälle</div>
+    </div>
+
+    <p>Ist der Puls sauber eingebunden, begrenzt vor allem der Quarz des Pi die Genauigkeit. Seine Frequenz ändert sich mit der Temperatur. Ein geschlossenes Gehäuse ohne Luftzug und eine gleichmäßige CPU-Last helfen deshalb mehr als ein teurerer Empfänger.</p>
+
+    <p>Verliert der Empfänger den Fix, schickt gpsd keine gültige Zeit mehr, und chrony verwirft die Pulse. Die Uhr läuft dann mit der zuletzt gemessenen Frequenz weiter, bis chrony auf die NTP-Server aus Schritt 6 wechselt. Der Server meldet sich dann als Stratum 2. In einem Netz ohne Internet fehlt diese Reserve. Dort helfen ein zweiter GPS-Server oder die Direktive <code>local stratum 10</code>, mit der chrony auch ohne Quelle weiter antwortet.</p>
+
+    <p>GPS-Signale sind schwach und lassen sich stören oder fälschen. Der Vergleich mit den PTB-Servern fängt grobe Fehler ab, solange <code>trust</code> nicht gesetzt ist.</p>
+
+    <p>Für eine Auswertung über längere Zeit schreibt chrony mit dieser Zeile Messwerte nach <code>/var/log/chrony/</code>:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/chrony/conf.d/log.conf</div>
+      <pre class="code">log tracking refclocks</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- Step 12 -->
+  <div id="troubleshoot" class="step">
+    <div class="step-header">
+      <div class="step-num">12</div>
+      <div class="step-title">Troubleshooting</div>
+    </div>
+
+    <table class="comp-table wrap">
+      <thead>
+        <tr><th>Problem</th><th>Lösung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>/dev/pps0 fehlt</td><td>Overlay <code>pps-gpio</code> in <code>config.txt</code> prüfen und neu starten. <code>dmesg | grep pps</code> zeigt, ob der Treiber geladen wurde</td></tr>
+        <tr><td>ppstest meldet Timeout</td><td>Noch kein Fix, falscher GPIO oder PPS nicht verbunden. Viele Platinen haben eine LED, die erst mit Fix im Sekundentakt blinkt</td></tr>
+        <tr><td>NMEA bleibt bei Reach 0</td><td>gpsd lief vor chrony, <code>-n</code> fehlt oder AppArmor blockiert den Socket. <code>sudo systemctl restart gpsd</code> und <code>journalctl -k | grep DENIED</code></td></tr>
+        <tr><td>NMEA empfängt, PPS bleibt bei Reach 0</td><td>Offset zu weit daneben (Schritt 7), oder <code>lock</code> und <code>refid</code> stimmen nicht überein</td></tr>
+        <tr><td>#x vor PPS</td><td>Der Puls widerspricht den NTP-Servern, meist um eine ganze Sekunde. Offset neu bestimmen</td></tr>
+        <tr><td>cgps zeigt NO FIX</td><td>Antenne ans Fenster oder nach draußen, Stecker prüfen und bis zu 30 Minuten warten</td></tr>
+        <tr><td>Client bekommt keine Antwort</td><td><code>allow</code> passt nicht zum Subnetz, oder die Firewall blockiert UDP-Port 123</td></tr>
+        <tr><td>PTB-Server nicht erreichbar</td><td>NTS braucht zusätzlich TCP-Port 4460 nach außen und eine ungefähr richtige Uhrzeit. <code>chronyc -N authdata</code> zeigt den Status. Zum Test <code>nts</code> weglassen</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-title">Quellen</div>
+
+  <div class="step">
+    <ul>
+      <li><a href="https://chrony-project.org/doc/4.9/chrony.conf.html">chrony.conf(5), Version 4.9</a>, <a href="https://chrony-project.org/faq.html">FAQ</a>, <a href="https://chrony-project.org/examples.html">Beispiele mit Messwerten</a> und <a href="https://chrony-project.org/news.html">Versionshistorie</a></li>
+      <li><a href="https://gpsd.gitlab.io/gpsd/gpsd-time-service-howto.html">GPSD Time Service HOWTO</a> und <a href="https://gpsd.gitlab.io/gpsd/gpsd.html">gpsd(8)</a></li>
+      <li><a href="https://sources.debian.org/src/gpsd/3.25-5+deb13u2/debian/usr.sbin.gpsd/">AppArmor-Profil von gpsd in Debian 13</a></li>
+      <li><a href="https://github.com/raspberrypi/documentation/blob/master/documentation/asciidoc/computers/configuration/interfaces.adoc">Raspberry Pi: UART-Konfiguration</a></li>
+      <li><a href="https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf">Datenblatt u-blox MAX-M10S</a> und <a href="https://content.u-blox.com/sites/default/files/documents/NEO-LEA-M8T-FW3_DataSheet_UBX-15025193.pdf">NEO/LEA-M8T</a></li>
+      <li><a href="https://time.ptb.de/files/Zeitserver_der_PTB_v1.0.pdf">Die Zeitserver der PTB</a> (Stand 12. Februar 2026)</li>
+      <li><a href="https://satpulse.net/hardware/clients.html">SatPulse: Hardware-Zeitstempel auf Raspberry Pi 4 und 5</a></li>
+      <li>Erfahrungsberichte: <a href="https://chrisramsay.co.uk/posts/2026/11/a-gps-stratum-1-ntp-server-on-a-raspberry-pi/">Chris Ramsay, Pi 4 mit u-blox M8</a> (Beispiel in Schritt 7) und <a href="https://austinsnerdythings.com/2025/02/14/revisiting-microsecond-accurate-ntp-for-raspberry-pi-with-gps-pps-in-2025/">Austin's Nerdy Things, Pi 5</a></li>
+    </ul>
+  </div>
+
+</div><!-- /doc-body -->
+
+<script>
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

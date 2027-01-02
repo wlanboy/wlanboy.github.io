@@ -37,18 +37,19 @@ export const SYSTEME = [
   {
     id: "kepler-62", host: "Kepler-62", name: "Kepler-62", sternbild: "Leier",
     text: "Ein K-Zwerg, etwas kleiner und kühler als die Sonne. Von seinen fünf Planeten liegen die beiden "
-      + "Supererden e und f in der habitablen Zone.",
+      + "Supererden e und f in der habitablen Zone, e allerdings nur in der erweiterten Abgrenzung.",
   },
   {
     id: "toi-700", host: "TOI-700", name: "TOI-700", sternbild: "Schwertfisch",
     text: "Ein Roter Zwerg, gut 100 Lichtjahre entfernt. TOI-700 d war 2020 der erste erdgroße Planet in der "
-      + "habitablen Zone, den das Weltraumteleskop TESS fand. 2023 kam mit TOI-700 e ein zweiter hinzu.",
+      + "habitablen Zone, den das Weltraumteleskop TESS fand. 2023 kam mit TOI-700 e ein zweiter hinzu, er liegt "
+      + "am inneren Rand der Zone.",
   },
   {
     id: "kepler-452", host: "Kepler-452", name: "Kepler-452", sternbild: "Schwan",
     text: "Ein Stern, der der Sonne in Temperatur und Größe ähnelt, aber älter ist. Sein einziger bekannter "
-      + "Planet braucht 385 Tage für einen Umlauf und liegt in der habitablen Zone. Ob er ein Gesteinsplanet ist, "
-      + "ist offen. Eine Nachprüfung kam 2018 zu dem Schluss, dass er statistisch nicht sicher bestätigt ist.",
+      + "Planet braucht 385 Tage für einen Umlauf und liegt am inneren Rand der habitablen Zone. Ob er ein "
+      + "Gesteinsplanet ist, ist offen. Eine Nachprüfung kam 2018 zu dem Schluss, dass er statistisch nicht sicher bestätigt ist.",
   },
   {
     id: "hd-10180", host: "HD 10180", name: "HD 10180", sternbild: "Kleine Wasserschlange",

@@ -1,5 +1,8 @@
-// Erzeugt von exoplaneten/systeme_holen.py aus dem NASA Exoplanet Archive (Tabelle pscomppars), abgefragt am 29.12.2026.
+// Erzeugt von exoplaneten/systeme_holen.py aus dem NASA Exoplanet Archive (Tabelle pscomppars), abgefragt am 02.01.2027.
 // https://exoplanetarchive.ipac.caltech.edu/ · Nicht von Hand bearbeiten.
+// masseGrenze 1: Die Masse ist nur eine Obergrenze (Archivspalte pl_bmasselim).
+// Abweichend vom Archiv: Massen von HD 10180 (Lovis et al. 2011) und Einstrahlung von TOI-178 (null, rechnet
+// physik.js aus). Gründe stehen im Skript unter KORREKTUREN.
 // Einheiten: periode Tage, a AE, omega und neigung Grad, transit/periastron JD, radius/masse Erde bzw. Sonne,
 // teq Kelvin, einstrahlung Erde = 1, logL log10(L/L☉), alter Mrd. Jahre, entfernung Parsec.
 export const SYSTEM_DATEN = {
@@ -58,11 +61,11 @@ export const SYSTEM_DATEN = {
   "Kepler-62": {
     stern: {"spektraltyp":"K2 V","teff":4925.0,"radius":0.64,"masse":0.69,"logL":-0.678,"alter":7.0,"entfernung":300.874},
     planeten: [
-      {"name":"Kepler-62 b","buchstabe":"b","periode":5.714932,"a":0.0553,"e":0.0,"omega":null,"neigung":89.2,"transit":2455003.9189,"periastron":null,"radius":1.31,"masse":9.0,"masseArt":"Mass","teq":750.0,"einstrahlung":80.326,"transitiert":1,"entdeckt":2013,"methode":"Transit"},
-      {"name":"Kepler-62 c","buchstabe":"c","periode":12.4417,"a":0.0929,"e":0.0,"omega":null,"neigung":89.7,"transit":2454967.651,"periastron":null,"radius":0.54,"masse":4.0,"masseArt":"Mass","teq":578.0,"einstrahlung":28.489,"transitiert":1,"entdeckt":2013,"methode":"Transit"},
-      {"name":"Kepler-62 d","buchstabe":"d","periode":18.16406,"a":0.12,"e":0.0,"omega":null,"neigung":89.7,"transit":2455013.8117,"periastron":null,"radius":1.95,"masse":14.0,"masseArt":"Mass","teq":510.0,"einstrahlung":17.21,"transitiert":1,"entdeckt":2013,"methode":"Transit"},
-      {"name":"Kepler-62 e","buchstabe":"e","periode":122.3874,"a":0.427,"e":0.0,"omega":null,"neigung":89.98,"transit":2454983.404,"periastron":null,"radius":1.61,"masse":36.0,"masseArt":"Mass","teq":270.0,"einstrahlung":1.352,"transitiert":1,"entdeckt":2013,"methode":"Transit"},
-      {"name":"Kepler-62 f","buchstabe":"f","periode":267.291,"a":0.718,"e":0.0,"omega":null,"neigung":89.9,"transit":2455422.71,"periastron":null,"radius":1.41,"masse":35.0,"masseArt":"Mass","teq":208.0,"einstrahlung":0.5,"transitiert":1,"entdeckt":2013,"methode":"Transit"},
+      {"name":"Kepler-62 b","buchstabe":"b","periode":5.714932,"a":0.0553,"e":0.0,"omega":null,"neigung":89.2,"transit":2455003.9189,"periastron":null,"radius":1.31,"masse":9.0,"masseArt":"Mass","masseGrenze":1,"teq":750.0,"einstrahlung":80.326,"transitiert":1,"entdeckt":2013,"methode":"Transit"},
+      {"name":"Kepler-62 c","buchstabe":"c","periode":12.4417,"a":0.0929,"e":0.0,"omega":null,"neigung":89.7,"transit":2454967.651,"periastron":null,"radius":0.54,"masse":4.0,"masseArt":"Mass","masseGrenze":1,"teq":578.0,"einstrahlung":28.489,"transitiert":1,"entdeckt":2013,"methode":"Transit"},
+      {"name":"Kepler-62 d","buchstabe":"d","periode":18.16406,"a":0.12,"e":0.0,"omega":null,"neigung":89.7,"transit":2455013.8117,"periastron":null,"radius":1.95,"masse":14.0,"masseArt":"Mass","masseGrenze":1,"teq":510.0,"einstrahlung":17.21,"transitiert":1,"entdeckt":2013,"methode":"Transit"},
+      {"name":"Kepler-62 e","buchstabe":"e","periode":122.3874,"a":0.427,"e":0.0,"omega":null,"neigung":89.98,"transit":2454983.404,"periastron":null,"radius":1.61,"masse":36.0,"masseArt":"Mass","masseGrenze":1,"teq":270.0,"einstrahlung":1.352,"transitiert":1,"entdeckt":2013,"methode":"Transit"},
+      {"name":"Kepler-62 f","buchstabe":"f","periode":267.291,"a":0.718,"e":0.0,"omega":null,"neigung":89.9,"transit":2455422.71,"periastron":null,"radius":1.41,"masse":35.0,"masseArt":"Mass","masseGrenze":1,"teq":208.0,"einstrahlung":0.5,"transitiert":1,"entdeckt":2013,"methode":"Transit"},
     ],
   },
   "TOI-700": {
@@ -83,12 +86,12 @@ export const SYSTEM_DATEN = {
   "HD 10180": {
     stern: {"spektraltyp":"G1 V","teff":5911.0,"radius":1.109,"masse":1.06,"logL":0.17319,"alter":4.3,"entfernung":38.9607},
     planeten: [
-      {"name":"HD 10180 c","buchstabe":"c","periode":5.75969,"a":0.06412,"e":0.073,"omega":328.0,"neigung":90.0,"transit":null,"periastron":2454001.445,"radius":null,"masse":2741.58783878,"masseArt":"Mass","teq":1185.4,"einstrahlung":362.4092,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
-      {"name":"HD 10180 d","buchstabe":"d","periode":16.357,"a":0.12859,"e":0.131,"omega":325.0,"neigung":90.0,"transit":null,"periastron":2454022.119,"radius":null,"masse":3295.88058059,"masseArt":"Mass","teq":837.06,"einstrahlung":90.1098,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
-      {"name":"HD 10180 e","buchstabe":"e","periode":49.748,"a":0.2699,"e":0.051,"omega":147.0,"neigung":90.0,"transit":null,"periastron":2454006.26,"radius":5.39,"masse":25.1,"masseArt":"Msin(i)/sin(i)","teq":577.77,"einstrahlung":20.4541,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
-      {"name":"HD 10180 f","buchstabe":"f","periode":122.744,"a":0.4929,"e":0.119,"omega":327.0,"neigung":90.0,"transit":null,"periastron":2454024.67,"radius":5.24,"masse":23.9,"masseArt":"Msin(i)/sin(i)","teq":427.54,"einstrahlung":6.1329,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
-      {"name":"HD 10180 g","buchstabe":"g","periode":604.67,"a":1.427,"e":0.263,"omega":327.0,"neigung":90.0,"transit":null,"periastron":2454002.8,"radius":null,"masse":3375.33768234,"masseArt":"Mass","teq":251.27,"einstrahlung":0.7317,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
-      {"name":"HD 10180 h","buchstabe":"h","periode":2205.0,"a":3.381,"e":0.095,"omega":142.0,"neigung":90.0,"transit":null,"periastron":2453433.4,"radius":9.4,"masse":64.4,"masseArt":"Msin(i)/sin(i)","teq":163.24,"einstrahlung":0.1303,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
+      {"name":"HD 10180 c","buchstabe":"c","periode":5.75969,"a":0.06412,"e":0.073,"omega":328.0,"neigung":90.0,"transit":null,"periastron":2454001.445,"radius":null,"masse":13.1,"masseArt":"Msini","teq":1185.4,"einstrahlung":362.4092,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
+      {"name":"HD 10180 d","buchstabe":"d","periode":16.357,"a":0.12859,"e":0.131,"omega":325.0,"neigung":90.0,"transit":null,"periastron":2454022.119,"radius":null,"masse":11.75,"masseArt":"Msini","teq":837.06,"einstrahlung":90.1098,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
+      {"name":"HD 10180 e","buchstabe":"e","periode":49.748,"a":0.2699,"e":0.051,"omega":147.0,"neigung":90.0,"transit":null,"periastron":2454006.26,"radius":5.39,"masse":25.1,"masseArt":"Msini","teq":577.77,"einstrahlung":20.4541,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
+      {"name":"HD 10180 f","buchstabe":"f","periode":122.744,"a":0.4929,"e":0.119,"omega":327.0,"neigung":90.0,"transit":null,"periastron":2454024.67,"radius":5.24,"masse":23.9,"masseArt":"Msini","teq":427.54,"einstrahlung":6.1329,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
+      {"name":"HD 10180 g","buchstabe":"g","periode":604.67,"a":1.427,"e":0.263,"omega":327.0,"neigung":90.0,"transit":null,"periastron":2454002.8,"radius":null,"masse":21.4,"masseArt":"Msini","teq":251.27,"einstrahlung":0.7317,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
+      {"name":"HD 10180 h","buchstabe":"h","periode":2205.0,"a":3.381,"e":0.095,"omega":142.0,"neigung":90.0,"transit":null,"periastron":2453433.4,"radius":9.4,"masse":64.4,"masseArt":"Msini","teq":163.24,"einstrahlung":0.1303,"transitiert":0,"entdeckt":2010,"methode":"Radial Velocity"},
     ],
   },
   "Kepler-11": {
@@ -99,18 +102,18 @@ export const SYSTEM_DATEN = {
       {"name":"Kepler-11 d","buchstabe":"d","periode":22.6845,"a":0.155,"e":0.004,"omega":102.52,"neigung":89.67,"transit":2455594.0069,"periastron":null,"radius":3.12,"masse":7.3,"masseArt":"Mass","teq":653.0,"einstrahlung":51.115,"transitiert":1,"entdeckt":2010,"methode":"Transit"},
       {"name":"Kepler-11 e","buchstabe":"e","periode":31.9996,"a":0.195,"e":0.012,"omega":204.69,"neigung":88.89,"transit":2455595.0755,"periastron":null,"radius":4.19,"masse":8.0,"masseArt":"Mass","teq":582.0,"einstrahlung":32.34,"transitiert":1,"entdeckt":2010,"methode":"Transit"},
       {"name":"Kepler-11 f","buchstabe":"f","periode":46.6888,"a":0.25,"e":0.013,"omega":8.58,"neigung":89.47,"transit":2455618.271,"periastron":null,"radius":2.49,"masse":2.0,"masseArt":"Mass","teq":513.0,"einstrahlung":19.53,"transitiert":1,"entdeckt":2010,"methode":"Transit"},
-      {"name":"Kepler-11 g","buchstabe":"g","periode":118.3807,"a":0.466,"e":0.15,"omega":97.0,"neigung":89.87,"transit":2455593.8021,"periastron":null,"radius":3.33,"masse":25.0,"masseArt":"Mass","teq":376.0,"einstrahlung":5.65,"transitiert":1,"entdeckt":2010,"methode":"Transit"},
+      {"name":"Kepler-11 g","buchstabe":"g","periode":118.3807,"a":0.466,"e":0.15,"omega":97.0,"neigung":89.87,"transit":2455593.8021,"periastron":null,"radius":3.33,"masse":25.0,"masseArt":"Mass","masseGrenze":1,"teq":376.0,"einstrahlung":5.65,"transitiert":1,"entdeckt":2010,"methode":"Transit"},
     ],
   },
   "TOI-178": {
     stern: {"spektraltyp":"K","teff":4316.0,"radius":0.662,"masse":0.647,"logL":-0.86646,"alter":6.0,"entfernung":62.699},
     planeten: [
-      {"name":"TOI-178 b","buchstabe":"b","periode":1.9145601,"a":0.02607,"e":null,"omega":null,"neigung":88.8,"transit":2458931.1793,"periastron":null,"radius":1.2,"masse":0.96,"masseArt":"Mass","teq":1040.0,"einstrahlung":459.4427,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
-      {"name":"TOI-178 c","buchstabe":"c","periode":3.238486,"a":0.037,"e":0.00032,"omega":26.0,"neigung":88.4,"transit":2458356.107512,"periastron":null,"radius":1.754,"masse":4.64,"masseArt":"Mass","teq":873.0,"einstrahlung":97.6159,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
-      {"name":"TOI-178 d","buchstabe":"d","periode":6.557569,"a":0.0592,"e":0.0068,"omega":-146.3,"neigung":88.58,"transit":2458747.14623,"periastron":null,"radius":2.695,"masse":5.2,"masseArt":"Mass","teq":690.0,"einstrahlung":24.9125,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
-      {"name":"TOI-178 e","buchstabe":"e","periode":9.96318,"a":0.0783,"e":0.00038,"omega":2.0,"neigung":88.71,"transit":2458751.4658,"periastron":null,"radius":2.301,"masse":3.48,"masseArt":"Mass","teq":600.0,"einstrahlung":21.8202,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
-      {"name":"TOI-178 f","buchstabe":"f","periode":15.23335,"a":0.1039,"e":0.00045,"omega":87.3,"neigung":88.723,"transit":2458745.7178,"periastron":null,"radius":2.417,"masse":5.63,"masseArt":"Mass","teq":521.0,"einstrahlung":0.6071,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
-      {"name":"TOI-178 g","buchstabe":"g","periode":20.71663,"a":0.1275,"e":0.00043,"omega":-44.0,"neigung":88.823,"transit":2458748.0302,"periastron":null,"radius":2.939,"masse":4.4,"masseArt":"Mass","teq":470.0,"einstrahlung":19.4978,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
+      {"name":"TOI-178 b","buchstabe":"b","periode":1.9145601,"a":0.02607,"e":null,"omega":null,"neigung":88.8,"transit":2458931.1793,"periastron":null,"radius":1.2,"masse":0.96,"masseArt":"Mass","teq":1040.0,"einstrahlung":null,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
+      {"name":"TOI-178 c","buchstabe":"c","periode":3.238486,"a":0.037,"e":0.00032,"omega":26.0,"neigung":88.4,"transit":2458356.107512,"periastron":null,"radius":1.754,"masse":4.64,"masseArt":"Mass","teq":873.0,"einstrahlung":null,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
+      {"name":"TOI-178 d","buchstabe":"d","periode":6.557569,"a":0.0592,"e":0.0068,"omega":-146.3,"neigung":88.58,"transit":2458747.14623,"periastron":null,"radius":2.695,"masse":5.2,"masseArt":"Mass","teq":690.0,"einstrahlung":null,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
+      {"name":"TOI-178 e","buchstabe":"e","periode":9.96318,"a":0.0783,"e":0.00038,"omega":2.0,"neigung":88.71,"transit":2458751.4658,"periastron":null,"radius":2.301,"masse":3.48,"masseArt":"Mass","teq":600.0,"einstrahlung":null,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
+      {"name":"TOI-178 f","buchstabe":"f","periode":15.23335,"a":0.1039,"e":0.00045,"omega":87.3,"neigung":88.723,"transit":2458745.7178,"periastron":null,"radius":2.417,"masse":5.63,"masseArt":"Mass","teq":521.0,"einstrahlung":null,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
+      {"name":"TOI-178 g","buchstabe":"g","periode":20.71663,"a":0.1275,"e":0.00043,"omega":-44.0,"neigung":88.823,"transit":2458748.0302,"periastron":null,"radius":2.939,"masse":4.4,"masseArt":"Mass","teq":470.0,"einstrahlung":null,"transitiert":1,"entdeckt":2021,"methode":"Transit"},
     ],
   },
   "Teegarden's Star": {

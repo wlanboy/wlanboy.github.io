@@ -463,7 +463,7 @@ function aktualisiereInfoWerte() {
     zeilen.push(["Exzentrizität", p.eAngenommen ? "unbekannt (0 angenommen)" : zahl(p.e, 3)]);
     const geschaetzt = p.radiusBerechnet || !p.transitiert;
     zeilen.push(["Radius", `${signifikant(p.radius)} × Erde · ${zahl(p.radius * ERDRADIUS_KM)} km${geschaetzt ? " (geschätzt)" : ""}`]);
-    if (p.masse != null) zeilen.push([p.masseArt === "Msini" ? "Mindestmasse" : "Masse", `${signifikant(p.masse)} × Erde`]);
+    if (p.masse != null) zeilen.push([p.masseArt === "Msini" ? "Mindestmasse" : "Masse", `${p.masseGrenze ? "unter " : ""}${signifikant(p.masse)} × Erde`]);
     if (p.teq != null) zeilen.push(["Gleichgewichtstemperatur", `${zahl(p.teq)} K · ${zahl(p.teq - 273.15)} °C`]);
     zeilen.push(["Einstrahlung", `${signifikant(p.einstrahlung)} × Erde${p.einstrahlungBerechnet ? " (berechnet)" : ""}`]);
     zeilen.push(["Entdeckt", `${p.entdeckt} · ${METHODE[p.methode] ?? p.methode}`]);

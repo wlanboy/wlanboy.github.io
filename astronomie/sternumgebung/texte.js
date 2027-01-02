@@ -18,7 +18,7 @@ export const TEXTE = {
   "Kapteyns Stern": "Ein alter Halostern, der gegen die Drehrichtung der Milchstraße läuft und deshalb sehr schnell an der Sonne vorbeizieht.",
   "Epsilon Indi": "Ein Oranger Zwerg mit einem Riesenplaneten und einem Paar Brauner Zwerge in weitem Abstand.",
   "Wega": "Der hellste Stern der Leier und eine Ecke des Sommerdreiecks, 25 Lichtjahre entfernt. Wegen der Präzession der Erdachse wird Wega in rund 12.000 Jahren nahe dem Himmelsnordpol stehen.",
-  "Altair": "Der hellste Stern im Adler, 17 Lichtjahre entfernt. Er dreht sich in knapp neun Stunden einmal um sich selbst und ist dadurch deutlich abgeplattet.",
+  "Altair": "Der hellste Stern im Adler, 17 Lichtjahre entfernt. Er dreht sich in knapp acht Stunden einmal um sich selbst und ist dadurch deutlich abgeplattet.",
   "Arktur": "Ein Oranger Riese im Bärenhüter, 37 Lichtjahre entfernt, der hellste Stern des nördlichen Himmels.",
   "Fomalhaut": "Der hellste Stern im Südlichen Fisch, 25 Lichtjahre entfernt, umgeben von einem auffälligen Staubring.",
   "Kapella": "Der hellste Stern im Fuhrmann, eigentlich zwei gelbe Riesen, die sich in 104 Tagen umkreisen.",
@@ -27,6 +27,6 @@ export const TEXTE = {
   "Beteigeuze": "Ein Roter Überriese an der Schulter des Orion. Seine Entfernung ist unsicher, etwa 500 bis 700 Lichtjahre. Um die Jahreswende 2019/2020 wurde er auffällig dunkler. Er wird als Supernova enden.",
   "Rigel": "Ein Blauer Überriese am Fuß des Orion, rund 860 Lichtjahre entfernt und zehntausende Male leuchtkräftiger als die Sonne.",
   "Polarstern": "Steht weniger als ein Grad vom Himmelsnordpol entfernt und zeigt deshalb nach Norden. Ein gelber Überriese, rund 430 Lichtjahre entfernt.",
-  "Deneb": "Der Schwanz des Schwans und eine Ecke des Sommerdreiecks. Einer der leuchtkräftigsten Sterne, die man mit bloßem Auge sieht. Seine Entfernung ist sehr unsicher, die Angaben reichen von 1.500 bis über 2.500 Lichtjahre.",
+  "Deneb": "Der Schwanz des Schwans und eine Ecke des Sommerdreiecks. Einer der leuchtkräftigsten Sterne, die man mit bloßem Auge sieht. Seine Entfernung ist sehr unsicher, die Angaben reichen von 1.400 bis über 2.500 Lichtjahre.",
   "Antares": "Ein Roter Überriese, das Herz des Skorpions, rund 550 Lichtjahre entfernt.",
 };

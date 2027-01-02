@@ -362,13 +362,22 @@ function waehle(s) {
   aktualisiereInfoWerte();
 }
 
+// Leuchtkraftklasse aus dem Spektrum, zum Beispiel B2III → Riese. null, wenn keine angegeben ist.
+function leuchtkraftArt(spektrum) {
+  if (/IV\s*[-/]\s*V/.test(spektrum)) return "V"; // Übergang zur Hauptreihe
+  const k = /I[ab]|III|II|IV|I|V/.exec(spektrum)?.[0];
+  return { III: "Riese", II: "Heller Riese", IV: "Unterriese", V: "V" }[k] ?? (k ? "Überriese" : null);
+}
+
 function artText(s) {
   const sp = s.spektrum ? `Spektrum ${s.spektrum}` : "Spektrum unbekannt";
   let art;
+  const lk = leuchtkraftArt(s.spektrum);
   if (s.klasse === "D") art = "Weißer Zwerg";
-  else if (s.absmag < -3) art = "Überriese";
-  else if ((s.klasse === "K" || s.klasse === "M") && s.absmag < 2.5) art = "Riese";
-  else if (s.klasse === "G" && s.absmag < 2) art = "Riese";
+  else if (lk && lk !== "V") art = lk;
+  else if (!lk && s.absmag < -3) art = "Überriese";
+  else if (!lk && (s.klasse === "K" || s.klasse === "M") && s.absmag < 2.5) art = "Riese";
+  else if (!lk && s.klasse === "G" && s.absmag < 2) art = "Riese";
   else art = {
     O: "Blauer Hauptreihenstern", B: "Blauer Hauptreihenstern", A: "Weißer Hauptreihenstern",
     F: "Gelblich-weißer Hauptreihenstern", G: "Gelber Zwerg", K: "Oranger Zwerg", M: "Roter Zwerg",
@@ -402,7 +411,7 @@ function aktualisiereInfoWerte() {
     zeilen.push(["Von der Kamera aus", magText(scheinbar(s, vonKamera))]);
   }
   zeilen.push(["Absolute Helligkeit", magText(s.absmag)]);
-  if (s.leuchtkraft) zeilen.push(["Leuchtkraft", s === SONNE ? "1 (Bezug)" : `${zahl(s.leuchtkraft, s.leuchtkraft < 0.01 ? 5 : s.leuchtkraft < 10 ? 3 : 0)} × Sonne`]);
+  if (s.leuchtkraft) zeilen.push(["Leuchtkraft im sichtbaren Licht", s === SONNE ? "1 (Bezug)" : `${zahl(s.leuchtkraft, s.leuchtkraft < 0.01 ? 5 : s.leuchtkraft < 10 ? 3 : 0)} × Sonne`]);
   if (s !== SONNE) zeilen.push(["Die Sonne von dort", `${magText(scheinbar(SONNE, s.dist))}, ${sichtbarkeit(scheinbar(SONNE, s.dist))}`]);
   if (s.bezeichnung && s.bezeichnung !== s.name) zeilen.push(["Bezeichnung", s.bezeichnung]);
   if (s.kataloge) zeilen.push(["Kataloge", s.kataloge]);

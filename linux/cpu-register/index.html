@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CPU-Register und wie HotSpot sie nutzt</title>
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<script src="../../shared/theme.js"></script>
+
+<nav>
+  <span class="brand">CPU-Register</span>
+  <a href="#arten">Registerarten</a>
+  <a href="#umbenennung">Hardware</a>
+  <a href="#konventionen">Konventionen</a>
+  <a href="#allokation">Allokation</a>
+  <a href="#reserviert">Reserviert</a>
+  <a href="#billig">Thread-Register</a>
+  <a href="#vektor">Vektoren</a>
+  <a href="#atomics">Atomics</a>
+  <a href="#nativ">Nativer Code</a>
+  <a href="#virtual">Virtual Threads</a>
+  <a href="../jvm-memory/index.html">JVM im Container</a>
+  <a href="../index.html" class="nav-back">← Linux &amp; Betrieb</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">Java 25 und 27 · x86-64 und AArch64 · Stand: Januar 2027</div>
+  <h1>CPU-Register und wie HotSpot sie nutzt</h1>
+  <p>Register sind der schnellste und knappste Speicher einer CPU. Welche es gibt, wer sie füllen darf und wofür die JVM
+     einzelne davon fest belegt, mit Maschinencode, den der JIT tatsächlich erzeugt hat.</p>
+</div>
+
+<main>
+
+<p class="callout" style="margin-top:2.5rem">Die Assembler-Ausschnitte stammen von Temurin 25+36 auf einem AMD Ryzen 5
+   5600H (AVX2, kein AVX-512) unter Linux, übersetzt von C2 mit <code>-XX:-TieredCompilation -XX:+UseSerialGC</code>.
+   Sie sind gekürzt und von Hand kommentiert. Die Offsets hinter <code>r15</code> gelten nur für diesen Build.</p>
+
+<!-- ═══════════════════ 1. ARTEN ═══════════════════ -->
+<section id="arten">
+  <h2><span class="num">1</span> Welche Register es gibt</h2>
+
+  <p>Ein Maschinenbefehl rechnet mit Registern und spricht sie über feste Namen an. Wie viele Namen es gibt, legt die
+     Befehlssatzarchitektur fest.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Art</th><th>x86-64</th><th>AArch64</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-client">Allgemeine Register</span></td><td>16: <code>rax</code> bis <code>rsp</code>, <code>r8</code> bis <code>r15</code> (32 mit APX)</td><td>31: <code>x0</code> bis <code>x30</code></td></tr>
+      <tr><td><span class="badge b-disk">Stack und Befehlszeiger</span></td><td><code>rsp</code> (eines der 16), <code>rip</code></td><td><code>sp</code> (zusätzlich zu den 31), <code>pc</code></td></tr>
+      <tr><td><span class="badge b-disk">Flags</span></td><td><code>rflags</code></td><td><code>NZCV</code></td></tr>
+      <tr><td><span class="badge b-job">Vektor und Gleitkomma</span></td><td><code>xmm</code> 128 Bit, <code>ymm</code> 256 Bit, <code>zmm</code> 512 Bit; 16 Stück, 32 mit AVX-512</td><td><code>v0</code> bis <code>v31</code> mit 128 Bit (NEON), mit SVE <code>z0</code> bis <code>z31</code> mit 128 bis 2048 Bit</td></tr>
+      <tr><td><span class="badge b-job">Masken</span></td><td><code>k0</code> bis <code>k7</code> (AVX-512)</td><td>Prädikate <code>p0</code> bis <code>p15</code> und <code>ffr</code> (SVE)</td></tr>
+      <tr><td><span class="badge b-disk">Steuerung</span></td><td><code>MXCSR</code>, x87 Control Word</td><td><code>FPCR</code>, <code>FPSR</code></td></tr>
+      <tr><td><span class="badge b-server">Thread-Pointer</span></td><td>Segmentregister <code>fs</code> (Linux)</td><td><code>TPIDR_EL0</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Die kleineren Namen sind Ausschnitte desselben Registers. Wer <code>eax</code> schreibt, ändert die unteren 32 Bit
+     von <code>rax</code> und löscht dabei die oberen 32. Auf AArch64 heißt der 32-Bit-Ausschnitt von <code>x0</code>
+     <code>w0</code>.</p>
+
+  <div class="regbar" aria-label="Ausschnitte des Registers rax">
+    <div style="width:100%">rax · 64 Bit</div>
+    <div style="width:50%">eax · 32 Bit</div>
+    <div style="width:25%">ax · 16</div>
+    <div style="width:12.5%">al · 8</div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 2. UMBENENNUNG ═══════════════════ -->
+<section id="umbenennung">
+  <h2><span class="num">2</span> Architektur gegen Hardware: Registerumbenennung</h2>
+
+  <p>Die 16 oder 31 Namen sind die Schnittstelle zum Programm. In der CPU liegt dahinter ein viel größerer physischer
+     Registersatz. AMD nennt für Zen 5 240 physische Integer-Register zu 64 Bit und 384 Vektorregister zu 512 Bit
+     (<a href="https://hc2024.hotchips.org/assets/program/conference/day2/24_HC2024.AMD.Cohen.Subramony.final.pdf" target="_blank" rel="noopener">Hot Chips 2024</a>).
+     Bei jedem Schreiben ordnet die CPU dem Namen ein freies physisches Register zu.</p>
+
+<pre><code><span class="cm">; Programm                      CPU intern (vereinfacht)</span>
+<span class="kw">mov</span> rax, [a]                  <span class="cm">; p17 ← [a]</span>
+<span class="kw">add</span> rax, 1                    <span class="cm">; p18 ← p17 + 1</span>
+<span class="kw">mov</span> [x], rax                  <span class="cm">; [x] ← p18</span>
+<span class="kw">mov</span> rax, [b]                  <span class="cm">; p19 ← [b]      unabhängig, darf sofort starten</span>
+<span class="kw">add</span> rax, 2                    <span class="cm">; p20 ← p19 + 2</span></code></pre>
+
+  <p>Beide Rechnungen benutzen den Namen <code>rax</code>, hängen aber nicht voneinander ab. Durch die Umbenennung kann
+     die CPU sie gleichzeitig ausführen.</p>
+
+  <div class="grid-2">
+    <div class="card client">
+      <h3>Warum Register trotzdem zählen</h3>
+      <p>Ein Wert, der nicht in ein Register passt, liegt auf dem Stack und damit im Speicher. Ein Zugriff auf den L1-Cache
+         kostet bei Zen 5 vier Takte. Ein Register steht dem nächsten Befehl ohne diesen Ladezugriff zur Verfügung.</p>
+    </div>
+    <div class="card job">
+      <h3>Was Software davon sieht</h3>
+      <p>Nichts. Weder C-Compiler noch JIT können ein physisches Register wählen. Sie verteilen nur die Namen der
+         Architektur.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ 3. KONVENTIONEN ═══════════════════ -->
+<section id="konventionen">
+  <h2><span class="num">3</span> Calling Conventions: wer füllt, wer rettet</h2>
+
+  <p>Ruft eine Funktion eine andere auf, benutzen beide dieselben Register. Die Aufrufkonvention der Plattform-ABI legt
+     fest, in welchen Registern die Argumente liegen und wer einen Wert sichern muss, der den Aufruf überstehen soll.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th><a href="https://gitlab.com/x86-psABIs/x86-64-ABI" target="_blank" rel="noopener">System V AMD64</a> (Linux)</th><th><a href="https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst" target="_blank" rel="noopener">AAPCS64</a></th></tr></thead>
+    <tbody>
+      <tr><td>Ganzzahl- und Zeigerargumente</td><td><code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>rcx</code>, <code>r8</code>, <code>r9</code></td><td><code>x0</code> bis <code>x7</code></td></tr>
+      <tr><td>Rückgabewert</td><td><code>rax</code></td><td><code>x0</code></td></tr>
+      <tr><td>Der Aufgerufene rettet (callee-saved)</td><td><code>rbx</code>, <code>rbp</code>, <code>r12</code> bis <code>r15</code>, dazu die Steuerbits von <code>MXCSR</code> und das x87 Control Word</td><td><code>x19</code> bis <code>x29</code>, von <code>v8</code> bis <code>v15</code> nur die unteren 64 Bit</td></tr>
+      <tr><td>Der Aufrufer rettet (caller-saved)</td><td>die übrigen allgemeinen Register und alle Vektorregister</td><td>die übrigen Register</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="callout">Windows verwendet auf x86-64 eine andere Konvention mit <code>rcx</code>, <code>rdx</code>,
+     <code>r8</code>, <code>r9</code>.</p>
+
+  <h3>Argument-Rechner</h3>
+  <p>HotSpot benutzt zwischen Java-Methoden eine eigene Konvention. Der Regler zeigt, wo die Argumente einer Funktion mit
+     Ganzzahl- oder Zeigerparametern landen. Bei Java-Instanzmethoden ist <code>this</code> das erste Argument.</p>
+
+  <div class="argrange">
+    <label for="argcount">Anzahl Argumente: <strong id="argnum">6</strong></label>
+    <input type="range" id="argcount" min="1" max="10" value="6">
+  </div>
+  <div class="table-wrap">
+  <table class="argtable">
+    <thead><tr><th>Argument</th><th>C, x86-64</th><th>Java, x86-64</th><th>C, AArch64</th><th>Java, AArch64</th></tr></thead>
+    <tbody id="argrows"></tbody>
+  </table>
+  </div>
+  <p class="callout">Quellen:
+     <a href="https://github.com/openjdk/jdk/blob/jdk-25%2B36/src/hotspot/cpu/x86/assembler_x86.hpp" target="_blank" rel="noopener">assembler_x86.hpp</a> und
+     <a href="https://github.com/openjdk/jdk/blob/jdk-25%2B36/src/hotspot/cpu/aarch64/assembler_aarch64.hpp" target="_blank" rel="noopener">assembler_aarch64.hpp</a>
+     (<code>c_rarg*</code>, <code>j_rarg*</code>), Linux.</p>
+
+  <p>Der JIT hält sich daran. Für <code>static int args(int a, int b, int c, int d, int e, int f)</code> mit dem Ergebnis
+     <code>a + 2*b + 3*c + 4*d + 5*e + 6*f</code> meldet er die sechs Parameter in <code>rsi</code>, <code>rdx</code>,
+     <code>rcx</code>, <code>r8</code>, <code>r9</code>, <code>rdi</code> und rechnet nur in Registern:</p>
+
+<pre><code><span class="kw">lea</span>  r11d, [rsi+rdx*2]        <span class="cm">; a + 2b</span>
+<span class="kw">lea</span>  r10d, [rcx+rcx*2]        <span class="cm">; 3c</span>
+<span class="kw">lea</span>  ecx,  [r9+r9*4]          <span class="cm">; 5e</span>
+<span class="kw">add</span>  r11d, r10d
+<span class="kw">lea</span>  eax,  [r11+r8*4]         <span class="cm">; + 4d</span>
+<span class="kw">add</span>  eax,  ecx
+<span class="kw">lea</span>  r11d, [rdi*4+0x0]
+<span class="kw">lea</span>  r11d, [r11+rdi*2]        <span class="cm">; 6f</span>
+<span class="kw">add</span>  eax,  r11d               <span class="cm">; Rückgabe in eax</span></code></pre>
+</section>
+
+<!-- ═══════════════════ 4. ALLOKATION ═══════════════════ -->
+<section id="allokation">
+  <h2><span class="num">4</span> Registerallokation: C1, C2 und Spilling</h2>
+
+  <p>Java-Bytecode arbeitet mit einem Operanden-Stack und lokalen Variablen, Register kommen darin nicht vor. Erst der
+     JIT entscheidet, welcher Wert in welchem Register liegt.</p>
+
+  <div class="grid-2">
+    <div class="card client">
+      <h3>C1: Linear Scan</h3>
+      <p>C1 soll schnell übersetzen. Er ordnet die Lebensdauer jedes Werts als Intervall an und geht die Intervalle in
+         einem Durchlauf ab
+         (<a href="https://github.com/openjdk/jdk/blob/jdk-25%2B36/src/hotspot/share/c1/c1_LinearScan.hpp" target="_blank" rel="noopener">c1_LinearScan.hpp</a>).</p>
+    </div>
+    <div class="card job">
+      <h3>C2: Graphfärbung</h3>
+      <p>C2 übersetzt die heißen Methoden und investiert mehr Zeit. Werte, die gleichzeitig leben, sind im
+         Interferenzgraphen verbunden und bekommen verschiedene „Farben“, also Register. Der Quellcode nennt das
+         Verfahren
+         <a href="https://github.com/openjdk/jdk/blob/jdk-25%2B36/src/hotspot/share/opto/chaitin.hpp" target="_blank" rel="noopener">„Briggs-Chaitin style allocation, mostly“</a>.</p>
+    </div>
+  </div>
+
+  <ul>
+    <li><strong>Spilling:</strong> Leben mehr Werte gleichzeitig, als Register frei sind, legt der Compiler einige auf dem
+        Stack ab und lädt sie bei Bedarf zurück.</li>
+    <li><strong>Aufrufe:</strong> In der Java-Konvention von C2 rettet der Aufrufer fast alle Register, auch
+        <code>r12</code> und <code>r15</code>, die in C der Aufgerufene rettet. Werte, die einen Aufruf überleben, liegen
+        währenddessen im Stack-Frame.</li>
+    <li><strong>On-Stack Replacement:</strong> Läuft eine Schleife noch im Interpreter, ersetzt HotSpot den laufenden
+        Frame durch kompilierten Code. Im Compile-Log steht dann ein <code>%</code>, beim Testprogramm etwa
+        <code>% Demo::add @ 2</code>.</li>
+  </ul>
+</section>
+
+<!-- ═══════════════════ 5. RESERVIERT ═══════════════════ -->
+<section id="reserviert">
+  <h2><span class="num">5</span> Reservierte Register</h2>
+
+  <p>Manche Werte braucht die JVM so oft, dass sie dauerhaft ein Register dafür opfert. Der Allokator vergibt es dann
+     nicht mehr.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Zweck</th><th>x86-64</th><th>AArch64</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-server">aktueller Thread</span> (<code>JavaThread*</code>)</td><td><code>r15</code></td><td><code>x28</code> (<code>rthread</code>)</td></tr>
+      <tr><td><span class="badge b-server">Heap-Basis</span> für Compressed Oops</td><td><code>r12</code></td><td><code>x27</code> (<code>rheapbase</code>)</td></tr>
+      <tr><td>Interpreter: aktuelle Methode, Constant-Pool-Cache, Operanden-Stack</td><td>eigene Belegung</td><td><code>x12</code>, <code>x26</code>, <code>x20</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Mit Compressed Oops speichert der Heap Referenzen in 32 Bit. Zum Zugriff verschiebt HotSpot den Wert und addiert bei
+     Bedarf die Basisadresse des Heaps aus <code>r12</code>. Ist die Basis 0, was bei kleineren Heaps gelingt, steht in
+     <code>r12</code> eine Null, und C2 benutzt das Register, um Nullen in den Speicher zu schreiben. Ohne Compressed Oops,
+     etwa mit einem Heap über 32 GB, ist <code>r12</code> für C2 wieder ein gewöhnliches Register
+     (<a href="https://github.com/openjdk/jdk/blob/jdk-25%2B36/src/hotspot/cpu/x86/x86_64.ad" target="_blank" rel="noopener">x86_64.ad</a>,
+     <code>need_r12_heapbase</code>).</p>
+
+  <p class="callout"><code>rbp</code> dient in kompiliertem Code als normales Register. Profiler, die den Stack über
+     Frame-Pointer ablaufen, brauchen deshalb <code>-XX:+PreserveFramePointer</code>.</p>
+</section>
+
+<!-- ═══════════════════ 6. BILLIG ═══════════════════ -->
+<section id="billig">
+  <h2><span class="num">6</span> Was das Thread-Register billig macht</h2>
+
+  <h3>Objektanlage im TLAB</h3>
+  <p>Jeder Thread hat einen eigenen Abschnitt im Heap, den Thread-Local Allocation Buffer. Ein <code>new</code> schiebt
+     darin nur einen Zeiger weiter, ohne Lock. Das ist der Code für <code>new P(x)</code>:</p>
+
+<pre><code><span class="kw">mov</span>  rax, [<span class="val">r15</span>+0x1c8]         <span class="cm">; TLAB top: hier entsteht das Objekt</span>
+<span class="kw">mov</span>  r10, rax
+<span class="kw">add</span>  r10, 0x10                <span class="cm">; 16 Byte Objektgröße</span>
+<span class="kw">cmp</span>  r10, [<span class="val">r15</span>+0x1d8]         <span class="cm">; TLAB end</span>
+<span class="kw">jae</span>  slow_path                <span class="cm">; voll: Runtime rufen</span>
+<span class="kw">mov</span>  [<span class="val">r15</span>+0x1c8], r10         <span class="cm">; neuer top</span>
+<span class="kw">mov</span>  QWORD PTR [rax], 0x1     <span class="cm">; Mark Word</span>
+<span class="kw">mov</span>  DWORD PTR [rax+0x8], 0x1040210   <span class="cm">; komprimierter Klassenzeiger</span>
+<span class="kw">mov</span>  DWORD PTR [rax+0xc], ebp <span class="cm">; Feld x</span></code></pre>
+
+  <h3><code>Thread.currentThread()</code></h3>
+  <p>Die Methode ist ein Intrinsic. Der JIT ersetzt den Aufruf durch zwei Ladebefehle.</p>
+
+<pre><code><span class="kw">mov</span>  r10, [<span class="val">r15</span>+0x468]         <span class="cm">; Handle auf das Thread-Objekt</span>
+<span class="kw">mov</span>  rax, [r10]               <span class="cm">; Rückgabe: java.lang.Thread</span></code></pre>
+
+  <h3>Safepoint-Prüfung und Stack Banging</h3>
+  <p>Soll ein Thread anhalten, etwa für den GC, muss er das selbst bemerken. Dazu vergleicht er an bestimmten Stellen
+     einen Wert in seiner Thread-Struktur. Beim Methodenende sieht das so aus:</p>
+
+<pre><code><span class="kw">mov</span>  [rsp-0x14000], eax       <span class="cm">; Methodenbeginn: Stack Banging</span>
+<span class="cm">; … Rumpf …</span>
+<span class="kw">cmp</span>  rsp, [<span class="val">r15</span>+0x28]          <span class="cm">; Polling Word</span>
+<span class="kw">ja</span>   safepoint
+<span class="kw">ret</span></code></pre>
+
+  <p>Die erste Zeile schreibt ein Stück unterhalb des Stack-Pointers. Reicht der Stack nicht, trifft der Zugriff eine
+     Schutzseite, und HotSpot kann früh einen <code>StackOverflowError</code> werfen.</p>
+</section>
+
+<!-- ═══════════════════ 7. VEKTOR ═══════════════════ -->
+<section id="vektor">
+  <h2><span class="num">7</span> Vektorregister: Auto-Vektorisierung, Intrinsics, Vector API</h2>
+
+  <p>Ein <code>ymm</code>-Register fasst acht <code>int</code>. Ein Befehl wie <code>vpaddd</code> addiert alle acht auf
+     einmal (SIMD). Java nutzt das auf drei Wegen.</p>
+
+  <h3>Auto-Vektorisierung</h3>
+  <p>C2 erkennt passende Schleifen selbst. Der Teil heißt SuperWord. Aus <code>c[i] = a[i] + b[i]</code> macht schon
+     JDK 25:</p>
+
+<pre><code><span class="kw">vmovdqu</span> <span class="val">ymm0</span>, [r8+r13*4+0x10]          <span class="cm">; 8 ints aus a</span>
+<span class="kw">vpaddd</span>  <span class="val">ymm0</span>, <span class="val">ymm0</span>, [r11+r13*4+0x10]   <span class="cm">; plus 8 ints aus b</span>
+<span class="kw">vmovdqu</span> [rbx+r13*4+0x10], <span class="val">ymm0</span>          <span class="cm">; nach c</span></code></pre>
+
+  <p>Bei einer Summe hängt es von der JDK-Version ab. Gemessen wurde diese Methode auf einem <code>int[4096]</code>:</p>
+
+<pre><code><span class="kw">static int</span> sum(<span class="kw">int</span>[] a) {
+    <span class="kw">int</span> s = <span class="val">0</span>;
+    <span class="kw">for</span> (<span class="kw">int</span> i = <span class="val">0</span>; i &lt; a.length; i++) s += a[i];
+    <span class="kw">return</span> s;
+}</code></pre>
+
+  <div class="lat">
+    <div class="label">JDK 25</div><div class="track"><div class="bar slow" style="width:100%"></div></div><div class="val">965 ns</div>
+    <div class="label">JDK 25, <code>-UseSuperWord</code></div><div class="track"><div class="bar slow" style="width:100%"></div></div><div class="val">965 ns</div>
+    <div class="label">JDK 27</div><div class="track"><div class="bar zswap" style="width:12%"></div></div><div class="val">116 ns</div>
+    <div class="label">JDK 27, <code>-UseSuperWord</code></div><div class="track"><div class="bar slow" style="width:100%"></div></div><div class="val">966 ns</div>
+    <div class="label">JDK 25, Vector API</div><div class="track"><div class="bar gpu" style="width:19%"></div></div><div class="val">rund 185 ns</div>
+  </div>
+  <p class="callout">Zeit pro Aufruf nach dem Warmlaufen, einfache Messung mit <code>System.nanoTime()</code> ohne JMH,
+     Ryzen 5 5600H, Temurin 25+36 und 27.0.1.1+4. Die Zahlen gelten nur für diese Kombination.</p>
+
+  <p>JDK 25 addiert in dieser Schleife einzeln in ein allgemeines Register. Seit JDK 26 hat SuperWord ein Kostenmodell
+     (<a href="https://bugs.openjdk.org/browse/JDK-8340093" target="_blank" rel="noopener">JDK-8340093</a>), und der Code
+     von JDK 27 enthält <code>vpaddd</code> auf <code>ymm</code>-Registern.</p>
+
+  <h3>Intrinsics</h3>
+  <p>Für häufige Operationen ersetzt HotSpot eine Java-Methode durch handgeschriebenen Maschinencode, unabhängig davon, ob
+     der Autovektorisierer die Schleife erkennen würde.</p>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Aufruf</th><th>Dahinter</th></tr></thead>
+    <tbody>
+      <tr><td><code>Arrays.equals</code>, <code>Arrays.mismatch</code></td><td>Intrinsic <code>ArraysSupport.vectorizedMismatch</code></td></tr>
+      <tr><td><code>Arrays.sort</code> (primitive Typen)</td><td>native Bibliothek <code>libsimdsort</code>, je nach CPU mit AVX2 oder AVX-512</td></tr>
+      <tr><td><code>String.indexOf</code>, <code>String.equals</code></td><td>eigene Intrinsics je nach Zeichenkodierung</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Vector API</h3>
+  <p>Mit <code>jdk.incubator.vector</code> schreibt man die Vektoroperationen selbst hin. Die API ist seit vielen Releases
+     Inkubator, zuletzt mit <a href="https://openjdk.org/jeps/537" target="_blank" rel="noopener">JEP 537</a> in JDK 27 und
+     <a href="https://openjdk.org/jeps/548" target="_blank" rel="noopener">JEP 548</a> für JDK 28. Änderungen an der API
+     bleiben also möglich.</p>
+
+<pre><code><span class="kw">static final</span> VectorSpecies&lt;Integer&gt; S = IntVector.SPECIES_PREFERRED;
+
+<span class="kw">static int</span> sum(<span class="kw">int</span>[] a) {
+    IntVector acc = IntVector.zero(S);
+    <span class="kw">int</span> i = <span class="val">0</span>;
+    <span class="kw">for</span> (; i &lt; S.loopBound(a.length); i += S.length())
+        acc = acc.add(IntVector.fromArray(S, a, i));
+    <span class="kw">int</span> s = acc.reduceLanes(VectorOperators.ADD);
+    <span class="kw">for</span> (; i &lt; a.length; i++) s += a[i];      <span class="cm">// Rest</span>
+    <span class="kw">return</span> s;
+}</code></pre>
+
+<pre><code><span class="kw">javac</span> <span class="val">--add-modules jdk.incubator.vector</span> VecSum.java
+<span class="kw">java</span>  <span class="val">--add-modules jdk.incubator.vector</span> VecSum   <span class="cm"># S = Species[int, 8, S_256_BIT]</span>
+
+<span class="cm"># Was nutzt die JVM auf dieser Maschine? Hier: UseAVX=2, MaxVectorSize=32 (Byte)</span>
+<span class="kw">java</span> <span class="val">-XX:+PrintFlagsFinal</span> -version | <span class="kw">grep</span> <span class="val">-wE</span> <span class="str">'UseAVX|MaxVectorSize|UseSuperWord'</span></code></pre>
+</section>
+
+<!-- ═══════════════════ 8. ATOMICS ═══════════════════ -->
+<section id="atomics">
+  <h2><span class="num">8</span> Atomics: warum der Vergleichswert in <code>rax</code> steht</h2>
+
+  <p>Die meisten Befehle arbeiten mit beliebigen Registern. <code>cmpxchg</code> auf x86-64 ist eine Ausnahme. Der erwartete Wert muss
+     in <code>rax</code> liegen (<code>eax</code> bei 32 Bit). Stimmt er mit dem Wert im Speicher überein, schreibt die CPU
+     den neuen Wert und setzt das Zero-Flag. Sonst lädt sie den aktuellen Wert nach <code>rax</code>.</p>
+
+  <p>Aus <code>VarHandle.compareAndSet(d, expected, updated)</code> mit einem <code>int</code>-Feld wird:</p>
+
+<pre><code><span class="cm">; rsi = d, rdx = expected, rcx = updated   (Java-Konvention)</span>
+<span class="kw">mov</span>   <span class="val">eax</span>, edx                  <span class="cm">; expected nach eax</span>
+<span class="kw">lock cmpxchg</span> [rsi+0xc], ecx    <span class="cm">; atomar vergleichen und tauschen</span>
+<span class="kw">sete</span>  r11b                      <span class="cm">; Zero-Flag als boolean</span>
+<span class="kw">movzx</span> r11d, r11b
+<span class="kw">mov</span>   eax, r11d                 <span class="cm">; Rückgabewert</span></code></pre>
+
+  <p>C2 beschreibt diese Vorgabe in seiner Maschinenbeschreibung mit eigenen Operandentypen wie <code>rax_RegI</code>. Der
+     Registerallokator muss den Wert dann genau dort bereitstellen.</p>
+
+  <p class="callout">AArch64 kennt mit der Erweiterung LSE eigene Atomic-Befehle, bei denen die Register frei wählbar sind.
+     HotSpot nutzt sie, wenn die CPU sie hat (<code>UseLSE</code>).</p>
+</section>
+
+<!-- ═══════════════════ 9. NATIV ═══════════════════ -->
+<section id="nativ">
+  <h2><span class="num">9</span> Nativer Code: JNI und die FFM API</h2>
+
+  <p>Beim Aufruf von C-Code gilt die Konvention der Plattform. HotSpot muss die Argumente also aus den Java-Registern in
+     die C-Register bringen.</p>
+
+  <h3>JNI</h3>
+  <p>Die Java-Konvention ist absichtlich um ein Register gegen die C-Konvention verschoben. Eine native Instanzmethode
+     bekommt in C zusätzlich <code>JNIEnv*</code> als erstes Argument. Durch den Versatz liegen <code>this</code> und die
+     ersten Argumente schon richtig:</p>
+
+  <div class="table-wrap">
+  <table class="argtable">
+    <thead><tr><th>Register (Linux x86-64)</th><th><code>rdi</code></th><th><code>rsi</code></th><th><code>rdx</code></th><th><code>rcx</code></th></tr></thead>
+    <tbody>
+      <tr><td>Java: <code>obj.f(a, b)</code></td><td>frei</td><td>this</td><td>a</td><td>b</td></tr>
+      <tr><td>C: <code>Java_…_f(env, obj, a, b)</code></td><td>env</td><td>obj</td><td>a</td><td>b</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Foreign Function &amp; Memory API</h3>
+  <p>Seit JDK 22 (<a href="https://openjdk.org/jeps/454" target="_blank" rel="noopener">JEP 454</a>) ruft Java C-Funktionen
+     ohne eigenen C-Code auf. Der <code>Linker</code> kennt die ABI der Plattform und erzeugt aus dem
+     <code>FunctionDescriptor</code> die passende Registerbelegung.</p>
+
+<pre><code>Linker linker = Linker.nativeLinker();
+MethodHandle strlen = linker.downcallHandle(
+    linker.defaultLookup().findOrThrow(<span class="str">"strlen"</span>),
+    FunctionDescriptor.of(ValueLayout.JAVA_LONG, ValueLayout.ADDRESS));
+
+<span class="kw">try</span> (Arena arena = Arena.ofConfined()) {
+    <span class="cm">// Adresse nach rdi, Ergebnis aus rax</span>
+    System.out.println((<span class="kw">long</span>) strlen.invokeExact(arena.allocateFrom(<span class="str">"Register"</span>)));   <span class="cm">// 8</span>
+}</code></pre>
+
+<pre><code><span class="kw">java</span> <span class="val">--enable-native-access=ALL-UNNAMED</span> Strlen.java</code></pre>
+</section>
+
+<!-- ═══════════════════ 10. VIRTUAL THREADS ═══════════════════ -->
+<section id="virtual">
+  <h2><span class="num">10</span> Virtual Threads: was beim Parken passiert</h2>
+
+  <p>Ein Virtual Thread läuft auf einem Carrier-Thread. Blockiert er, gibt er den Carrier frei. Seine Stack-Frames liegen
+     dann als Stack-Chunk-Objekte im Heap (<a href="https://openjdk.org/jeps/444" target="_blank" rel="noopener">JEP 444</a>).</p>
+
+  <ol class="steps">
+    <li>Der Code ruft eine blockierende Operation auf. Wie bei jedem Aufruf liegen lebende Werte dafür schon im
+        Stack-Frame (<a href="#allokation">Abschnitt 4</a>).</li>
+    <li>HotSpot kopiert die Frames des Virtual Threads vom Stack des Carriers in den Heap.</li>
+    <li>Der Carrier führt einen anderen Virtual Thread aus.</li>
+    <li>Beim Fortsetzen kopiert HotSpot Frames zurück, auch das dort abgelegte <code>rbp</code>, möglicherweise auf einen
+        anderen Carrier
+        (<a href="https://github.com/openjdk/jdk/blob/jdk-25%2B36/src/hotspot/cpu/x86/continuationFreezeThaw_x86.inline.hpp" target="_blank" rel="noopener">continuationFreezeThaw</a>).</li>
+  </ol>
+
+  <p>Weil der Aufrufer in der Java-Konvention seine Register selbst rettet, muss beim Parken kein ganzer Registersatz
+     gesichert werden. <code>r15</code> zeigt weiter auf den <code>JavaThread</code> des Carriers, und
+     <code>Thread.currentThread()</code> liefert trotzdem den Virtual Thread, denn das Handle aus
+     <a href="#billig">Abschnitt 6</a> wird beim Wechsel umgesetzt.</p>
+
+  <p class="callout">Wie viel Speicher die geparkten Stacks im Heap belegen, gehört zu
+     <a href="../jvm-memory/index.html">JVM im Container</a>.</p>
+</section>
+
+<!-- ═══════════════════ SELBST NACHSEHEN ═══════════════════ -->
+<section>
+  <h2>Selbst nachsehen</h2>
+
+<pre><code><span class="cm"># Maschinencode einer Methode ausgeben</span>
+<span class="kw">java</span> <span class="val">-Xbatch -XX:-TieredCompilation -XX:+UnlockDiagnosticVMOptions</span> \
+     <span class="val">'-XX:CompileCommand=dontinline,Sum::sum' '-XX:CompileCommand=print,Sum::sum'</span> Sum
+
+<span class="cm"># Welche Methoden hat der JIT durch Intrinsics ersetzt?</span>
+<span class="kw">java</span> <span class="val">-XX:+UnlockDiagnosticVMOptions -XX:+PrintIntrinsics</span> Sum</code></pre>
+
+  <p>Lesbare Befehle gibt die JVM nur mit dem Disassembler-Plugin <code>hsdis</code> aus, das Temurin nicht mitbringt.
+     Ohne <code>hsdis</code> stehen Hex-Bytes im Abschnitt <code>[MachCode]</code>. Die Ausschnitte auf dieser Seite sind
+     so entstanden: Bytes in eine Datei schreiben und mit
+     <code>objdump -D -b binary -m i386:x86-64 -M intel</code> disassemblieren.</p>
+</section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+  const conventions = [
+    ["rdi", "rsi", "rdx", "rcx", "r8", "r9"],
+    ["rsi", "rdx", "rcx", "r8", "r9", "rdi"],
+    ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"],
+    ["x1", "x2", "x3", "x4", "x5", "x6", "x7", "x0"],
+  ];
+  const slider = document.getElementById("argcount");
+  const rows = document.getElementById("argrows");
+
+  function render() {
+    const count = Number(slider.value);
+    document.getElementById("argnum").textContent = count;
+    rows.replaceChildren(...Array.from({ length: count }, (_, i) => {
+      const row = document.createElement("tr");
+      row.insertCell().textContent = i + 1;
+      for (const registers of conventions) {
+        const cell = row.insertCell();
+        cell.textContent = registers[i] ?? "Stack";
+        if (!registers[i]) cell.className = "onstack";
+      }
+      return row;
+    }));
+  }
+
+  slider.addEventListener("input", render);
+  render();
+})();
+</script>
+
+</body>
+</html>

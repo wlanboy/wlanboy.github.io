@@ -213,7 +213,13 @@
   <span class="key">namespace:</span> <span class="str">team-alpha</span>
   <span class="key">annotations:</span>
     <span class="key">eventing.knative.dev/broker.class:</span> <span class="str">Kafka</span>
-    <span class="key">kafka.eventing.knative.dev/external.topic:</span> <span class="str">global-events</span></pre>
+    <span class="key">kafka.eventing.knative.dev/external.topic:</span> <span class="str">global-events</span>
+<span class="key">spec:</span>
+  <span class="key">config:</span>
+    <span class="key">apiVersion:</span> v1
+    <span class="key">kind:</span> ConfigMap
+    <span class="key">name:</span> <span class="str">kafka-broker-config</span>
+    <span class="key">namespace:</span> <span class="str">knative-eventing</span></pre>
   </div>
 
   <div class="grid-2">

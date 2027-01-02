@@ -24,7 +24,7 @@
 </nav>
 
 <div class="hero">
-  <div class="tag">TLS 1.3 · WebPKI · Istio 1.32 · Stand: Dezember 2026</div>
+  <div class="tag">TLS 1.3 · WebPKI · Istio 1.32 · Stand: Januar 2027</div>
   <h1>TLS &amp; Zertifikate: Chains, SNI, mTLS und Ablauf</h1>
   <p>Woraus eine Zertifikatskette besteht und warum sie unvollständig ankommt. Wozu der Hostname im ClientHello dient,
      wie Istio Workloads gegenseitig authentifiziert und was die kürzeren Laufzeiten ab 2026 für den Betrieb bedeuten.</p>
@@ -44,9 +44,9 @@
     <li><strong>ClientHello</strong>: unterstützte Cipher Suites, Key Shares für den Schlüsselaustausch und, im Klartext,
         der gewünschte Hostname (<code>server_name</code>, kurz SNI).</li>
     <li><strong>ServerHello</strong>: der Server wählt Cipher und Key Share. Ab hier ist alles verschlüsselt.</li>
-    <li><strong>Certificate</strong> und <strong>CertificateVerify</strong>: der Server schickt seine Kette und beweist
-        mit einer Signatur, dass er den privaten Schlüssel besitzt.</li>
     <li>Optional <strong>CertificateRequest</strong>: der Server verlangt ein Client-Zertifikat. Das ist mTLS.</li>
+    <li><strong>Certificate</strong> und <strong>CertificateVerify</strong>: der Server schickt seine Kette und beweist
+        mit einer Signatur, dass er den privaten Schlüssel besitzt. Bei mTLS schickt der Client danach beides ebenfalls.</li>
     <li><strong>Finished</strong> auf beiden Seiten, danach fließen Anwendungsdaten.</li>
   </ol>
 
@@ -76,14 +76,17 @@
     <div class="arrow">↑ signiert von</div>
     <div class="link c-int"><strong>Intermediate: z. B. Let's Encrypt YE1</strong><span>vom Server gesendet, wenige Jahre gültig</span></div>
     <div class="arrow">↑ signiert von</div>
-    <div class="link c-root"><strong>Root: z. B. ISRG Root YE</strong><span>liegt im Trust Store des Clients, wird nicht gesendet</span></div>
+    <div class="link c-int"><strong>Cross-Zertifikate: Root YE, ISRG Root X2</strong><span>vom Server gesendet, solange die neuen Roots in vielen Trust Stores fehlen</span></div>
+    <div class="arrow">↑ signiert von</div>
+    <div class="link c-root"><strong>Root: ISRG Root X1</strong><span>liegt im Trust Store des Clients, wird nicht gesendet</span></div>
     <div class="link c-store"><strong>Trust Store</strong><span>Betriebssystem, Browser, JVM <code>cacerts</code>, Container-Image, Istio <code>caCertificates</code></span></div>
   </div>
 
   <div class="grid-2">
     <div class="card client">
       <h3>Was der Server senden muss</h3>
-      <p>Leaf plus alle Intermediates, in dieser Reihenfolge. Die Root gehört nicht dazu, denn der Client hat sie ohnehin,
+      <p>Leaf plus alle Intermediates, in dieser Reihenfolge. Cross-Zertifikate neuer Roots zählen dabei als
+         Intermediates. Am einfachsten übernimmt man die Kette so, wie der ACME-Client sie liefert. Die Root gehört nicht dazu, denn der Client hat sie ohnehin,
          oder er vertraut ihr nicht. Für ein Kubernetes-<code>Secret</code> vom Typ <code>kubernetes.io/tls</code>
          heißt das: <code>tls.crt</code> enthält Leaf und Intermediates hintereinander.</p>
 <pre><code><span class="kw">cat</span> <span class="str">leaf.crt sub-ca.crt</span> &gt; <span class="str">tls-chain.crt</span>
@@ -118,7 +121,8 @@
     <div class="card server">
       <h4>Generation Y (2026)</h4>
       <p>Neue Roots <strong>ISRG Root YR</strong> (RSA) und <strong>ISRG Root YE</strong> (ECDSA P-384), von X1 bzw. X2
-         gegensigniert. Die Profile wurden bis Ende Mai 2026 umgestellt. Let's Encrypt wählt das Intermediate pro
+         gegensigniert. In den Trust Stores sind sie noch nicht weit verbreitet. Die Default-Kette endet deshalb
+         weiter bei X1 und enthält die Cross-Zertifikate. Die Profile wurden bis Ende Mai 2026 umgestellt. Let's Encrypt wählt das Intermediate pro
          Ausstellung zufällig. Intermediates also nicht pinnen und nicht fest in Konfigurationen eintragen.</p>
     </div>
   </div>
@@ -165,7 +169,7 @@
       <tr><td>Chrome / Firefox</td><td>standardmäßig aktiv seit Chrome 117 bzw. Firefox 119</td></tr>
       <tr><td>Cloudflare</td><td>Default für Free-Zonen</td></tr>
       <tr><td>OpenSSL</td><td>ab 4.0.0 (April 2026), nicht in 3.5</td></tr>
-      <tr><td>Go</td><td>Client und Server (<code>Config.EncryptedClientHelloKeys</code>) seit Go 1.24</td></tr>
+      <tr><td>Go</td><td>Client seit Go 1.23, Server (<code>Config.EncryptedClientHelloKeys</code>) seit Go 1.24</td></tr>
       <tr><td>Envoy und damit Istio</td><td>noch nicht unterstützt (Issue #44165 offen)</td></tr>
     </tbody>
   </table>
@@ -505,7 +509,10 @@
         <a href="https://letsencrypt.org/2025/12/02/from-90-to-45" target="_blank" rel="noopener">Von 90 auf 45 Tage</a>,
         <a href="https://letsencrypt.org/2025/05/14/ending-tls-client-authentication" target="_blank" rel="noopener">Ende clientAuth</a>,
         <a href="https://letsencrypt.org/2024/12/05/ending-ocsp" target="_blank" rel="noopener">Ende OCSP</a>,
-        <a href="https://letsencrypt.org/2025/11/24/gen-y-hierarchy.html" target="_blank" rel="noopener">Generation Y</a></li>
+        <a href="https://letsencrypt.org/2025/11/24/gen-y-hierarchy.html" target="_blank" rel="noopener">Generation Y</a>,
+        <a href="https://letsencrypt.org/certificates/" target="_blank" rel="noopener">Ketten und Roots</a></li>
+    <li>Go: <a href="https://go.dev/doc/go1.23" target="_blank" rel="noopener">Release Notes 1.23</a>,
+        <a href="https://go.dev/doc/go1.24" target="_blank" rel="noopener">1.24</a></li>
     <li>Mozilla: <a href="https://hacks.mozilla.org/2025/08/crlite-fast-private-and-comprehensive-certificate-revocation-checking-in-firefox/" target="_blank" rel="noopener">CRLite in Firefox</a></li>
     <li>Istio: <a href="https://istio.io/latest/docs/reference/config/security/peer_authentication/" target="_blank" rel="noopener">PeerAuthentication</a>,
         <a href="https://istio.io/latest/docs/reference/config/networking/destination-rule/" target="_blank" rel="noopener">DestinationRule</a>,

@@ -23,7 +23,7 @@
 </nav>
 
 <div class="hero">
-  <div class="tag">In-Memory Key-Value · Redis-kompatibel · Stand: November 2026</div>
+  <div class="tag">In-Memory Key-Value · Redis-kompatibel · Stand: Januar 2027</div>
   <h1>Valkey: schneller Speicher für Daten, die man verlieren darf</h1>
   <p>Was Valkey ist, woher es kommt, welche Datentypen es kennt und für welche Aufgaben es sich lohnt.
      Am Ende steht ein schlankes Setup auf Kubernetes mit Backups nach S3.</p>
@@ -43,7 +43,7 @@
     </div>
     <div class="card client">
       <h3>Redis-kompatibel</h3>
-      <p>Valkey spricht das Redis-Protokoll (RESP) und kennt dieselben Befehle. Bestehende Redis-Clients wie
+      <p>Valkey spricht das Redis-Protokoll (RESP) und ist kompatibel zu Redis OSS bis 7.2. Bestehende Redis-Clients wie
          Lettuce, Jedis, redis-py oder ioredis funktionieren ohne Änderung. Die URL beginnt weiter mit <code>redis://</code>.</p>
     </div>
     <div class="card backup">
@@ -67,10 +67,13 @@
       <tr><td>2025</td><td>Valkey 8.1 mit neuer interner Hashtable, die pro Key weniger Speicher braucht.</td></tr>
       <tr><td>Mai 2025</td><td>Redis 8 bietet zusätzlich die AGPLv3 an. Valkey bleibt bei BSD-3.</td></tr>
       <tr><td>Oktober 2025</td><td>Valkey 9.0: Ablaufzeiten für einzelne Hash-Felder und mehrere Datenbanken im Cluster-Modus.</td></tr>
+      <tr><td>Mai 2026</td><td>Valkey 9.1: ACL-Rechte lassen sich auf einzelne Datenbanken beschränken (<code>db=0,1</code>).</td></tr>
+      <tr><td>November 2026</td><td>Valkey 9.2: RDB-Snapshots ohne Fork (per Default aus), <code>XACKDEL</code> und <code>DELEX</code>. Aktuell ist 9.2.2 vom 9. Dezember 2026 mit Sicherheitsfixes.</td></tr>
     </tbody>
   </table>
 
-  <p class="callout">Für Anwendungen ändert der Wechsel von Redis zu Valkey meist nur das Container-Image. Die Unterschiede
+  <p class="callout">Wer von Redis OSS bis 7.2 kommt, tauscht meist nur das Container-Image. Datendateien (RDB, AOF) aus Redis 7.4 und
+     neuer kann Valkey nicht lesen, neuere Redis-Befehle fehlen ihm. Die Unterschiede
      liegen bei Lizenz, Governance und den Features, die nach dem Fork dazugekommen sind.</p>
 </section>
 
@@ -162,7 +165,7 @@
       <h3>Warum das schnell ist</h3>
       <ul>
         <li>Befehle laufen nacheinander im Haupt-Thread. Jeder einzelne Befehl ist damit atomar, ohne Locks.</li>
-        <li>Seit Valkey 8 übernehmen I/O-Threads das Lesen, Parsen und Antworten. Der Haupt-Thread führt nur noch die Befehle aus.</li>
+        <li>I/O-Threads können das Lesen, Parsen und Antworten übernehmen, seit Valkey 8 deutlich effizienter. Sie sind per Default aus und werden mit <code>io-threads</code> eingeschaltet. Ohne sie macht der Haupt-Thread alles selbst.</li>
         <li>Befehle mit Laufzeit O(1) oder O(log N) wie <code>GET</code>, <code>INCR</code> oder <code>ZADD</code> sind in Mikrosekunden erledigt.</li>
       </ul>
     </div>
@@ -171,7 +174,7 @@
       <ul>
         <li>Ein Befehl, der über viele Elemente läuft (<code>KEYS *</code>, <code>HGETALL</code> auf einem riesigen Hash), hält alle anderen Clients auf.</li>
         <li>Lua-Skripte und Functions laufen ebenfalls am Stück. Lange Skripte blockieren genauso.</li>
-        <li>Für einen RDB-Snapshot forkt Valkey. Geänderte Speicherseiten werden dabei kopiert, das kostet zusätzlichen RAM.</li>
+        <li>Für einen RDB-Snapshot forkt Valkey per Default. Geänderte Speicherseiten werden dabei kopiert, das kostet zusätzlichen RAM. Seit 9.2 geht es auch ohne Fork (<code>forkless-infrastructure-enabled</code>, <code>bgsave-default-method</code>).</li>
       </ul>
     </div>
   </div>

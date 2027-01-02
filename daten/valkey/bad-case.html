@@ -21,7 +21,7 @@
 </nav>
 
 <div class="hero">
-  <div class="tag">Valkey · Antipatterns · Stand: November 2026</div>
+  <div class="tag">Valkey · Antipatterns · Stand: Januar 2027</div>
   <h1>Valkey Bad Use Cases</h1>
   <p>Valkey ist schnell, weil alles im RAM liegt und ein einziger Thread die Befehle ausführt. Genau diese beiden
      Eigenschaften machen manche Muster teuer oder gefährlich. Jede Karte nennt das Symptom, die Ursache und eine
@@ -88,7 +88,7 @@
     <div class="diagram" id="diag-keys"></div>
     <dl class="ap-rows">
       <dt class="sym">Symptom</dt><dd>Für kurze Zeit laufen alle Clients in Timeouts. Liveness-Probes schlagen fehl, Kubernetes startet den Pod neu.</dd>
-      <dt class="why">Ursache</dt><dd>Der Haupt-Thread führt einen Befehl nach dem anderen aus. <code>KEYS</code> läuft über alle Keys der Instanz. Dasselbe gilt für <code>HGETALL</code>, <code>SMEMBERS</code> oder <code>LRANGE 0 -1</code> auf sehr großen Strukturen und für ein synchrones <code>FLUSHALL</code>.</dd>
+      <dt class="why">Ursache</dt><dd>Der Haupt-Thread führt einen Befehl nach dem anderen aus. <code>KEYS</code> läuft über alle Keys der Instanz. Dasselbe gilt für <code>HGETALL</code>, <code>SMEMBERS</code> oder <code>LRANGE 0 -1</code> auf sehr großen Strukturen und für <code>FLUSHALL SYNC</code>.</dd>
       <dt class="fix">Besser</dt><dd><code>SCAN</code>, <code>HSCAN</code> und <code>SSCAN</code> liefern Ergebnisse in kleinen Portionen. Wer regelmäßig „alle Keys von X“ braucht, legt ein Set als Index an. <code>KEYS</code> lässt sich per ACL für Anwendungs-User sperren.</dd>
     </dl>
   </div>
@@ -96,9 +96,9 @@
   <div class="card ap-card" id="ap-bigkeys">
     <div class="ap-head"><h3>Große Keys</h3><span class="badge b-risk">Performance</span></div>
     <dl class="ap-rows">
-      <dt class="sym">Symptom</dt><dd>Einzelne Anfragen dauern lange, das Netzwerk ist ausgelastet, und das Löschen eines Keys friert die Instanz kurz ein.</dd>
-      <dt class="why">Ursache</dt><dd>Ein String mit mehreren MB oder ein Hash mit Millionen Feldern muss bei jedem Zugriff komplett übertragen oder verarbeitet werden. <code>DEL</code> gibt den Speicher im Haupt-Thread frei.</dd>
-      <dt class="fix">Besser</dt><dd>Große Objekte aufteilen, etwa ein Hash pro Kunde statt eines Hashes für alle. Zum Löschen <code>UNLINK</code> nehmen, das den Speicher im Hintergrund freigibt. <code>valkey-cli --bigkeys</code> findet die Kandidaten.</dd>
+      <dt class="sym">Symptom</dt><dd>Einzelne Anfragen dauern lange, und das Netzwerk ist ausgelastet. Bis Valkey 7.2 friert auch das Löschen eines großen Keys die Instanz kurz ein.</dd>
+      <dt class="why">Ursache</dt><dd>Ein String mit mehreren MB oder ein Hash mit Millionen Feldern muss bei jedem Zugriff komplett übertragen oder verarbeitet werden. Bis 7.2 gibt <code>DEL</code> den Speicher im Haupt-Thread frei, seit 8.0 per Default im Hintergrund (<code>lazyfree-lazy-user-del yes</code>).</dd>
+      <dt class="fix">Besser</dt><dd>Große Objekte aufteilen, etwa ein Hash pro Kunde statt eines Hashes für alle. <code>UNLINK</code> gibt den Speicher in jeder Version und Konfiguration im Hintergrund frei. <code>valkey-cli --bigkeys</code> findet die Kandidaten.</dd>
     </dl>
   </div>
 
@@ -140,7 +140,7 @@
     <dl class="ap-rows">
       <dt class="sym">Symptom</dt><dd>Nach einem Deployment fehlen Ereignisse, etwa eine Bestellbestätigung oder ein Cache-Invalidierungs-Signal.</dd>
       <dt class="why">Ursache</dt><dd>Pub/Sub stellt nur an Subscriber zu, die in diesem Moment verbunden sind. Es gibt keinen Puffer, keine Bestätigung und keine Wiederholung. Ein langsamer Subscriber wird bei vollem Ausgabepuffer getrennt.</dd>
-      <dt class="fix">Besser</dt><dd>Streams mit Consumer Groups: Nachrichten bleiben gespeichert, bis sie per <code>XACK</code> bestätigt sind, und unbestätigte lassen sich mit <code>XAUTOCLAIM</code> neu verteilen. Pub/Sub passt für Signale, deren Verlust egal ist, etwa Live-Updates im Browser.</dd>
+      <dt class="fix">Besser</dt><dd>Streams mit Consumer Groups: Unbestätigte Nachrichten lassen sich mit <code>XAUTOCLAIM</code> neu verteilen, <code>XACK</code> markiert sie als verarbeitet. Gelöscht werden sie dadurch nicht. Der Stream wächst, bis <code>MAXLEN</code>, <code>XTRIM</code> oder <code>XDEL</code> ihn kürzt. Seit 9.2 bestätigt und löscht <code>XACKDEL</code> in einem Schritt. Pub/Sub passt für Signale, deren Verlust egal ist, etwa Live-Updates im Browser.</dd>
     </dl>
   </div>
 
@@ -158,7 +158,7 @@
     <dl class="ap-rows">
       <dt class="sym">Symptom</dt><dd>Zwei Pods buchen dieselbe Zahlung oder überschreiben gegenseitig einen Datensatz, obwohl beide „die Sperre hatten“.</dd>
       <dt class="why">Ursache</dt><dd>Eine Sperre mit Ablaufzeit kann auslaufen, während ihr Halter in einer GC-Pause hängt. Nach einem Neustart ohne Persistenz ist sie ganz weg. Martin Kleppmann hat 2016 beschrieben, warum auch Redlock über mehrere Instanzen dieses Problem nicht löst.</dd>
-      <dt class="fix">Besser</dt><dd>Für Effizienz (doppelte Arbeit vermeiden) reicht <code>SET … NX PX</code>. Wenn Korrektheit daran hängt: Fencing-Tokens, die das Zielsystem prüft, oder Sperren in der Datenbank selbst, etwa <code>SELECT … FOR UPDATE</code> oder Advisory Locks.</dd>
+      <dt class="fix">Besser</dt><dd>Für Effizienz (doppelte Arbeit vermeiden) reicht <code>SET … NX PX</code>. Wenn Korrektheit daran hängt: Fencing-Tokens, die das Zielsystem prüft, oder Sperren in der Datenbank selbst, etwa <code>SELECT … FOR UPDATE</code> oder Advisory Locks. Beim Freigeben nur die eigene Sperre löschen: einen eindeutigen Wert hineinschreiben und mit <code>DELEX key IFEQ wert</code> (seit 9.2) oder einem kurzen Lua-Skript vergleichen. Ein blindes <code>DEL</code> löscht nach Ablauf die Sperre eines anderen.</dd>
     </dl>
   </div>
 </section>
@@ -172,8 +172,8 @@
     <div class="diagram" id="diag-shared"></div>
     <dl class="ap-rows">
       <dt class="sym">Symptom</dt><dd>Der Cache von Team A verdrängt die Sessions von Team B. Ein <code>FLUSHALL</code> in einem Test-Skript leert alle Datenbanken. Langsame Befehle eines Teams bremsen alle.</dd>
-      <dt class="why">Ursache</dt><dd>DB-Nummern teilen sich Speicher, Thread und Passwort. Mit dem gemeinsamen Passwort darf jeder Client jede Datenbank lesen und leeren.</dd>
-      <dt class="fix">Besser</dt><dd>Instanzen nach Zweck trennen, mindestens Cache und Sessions. Innerhalb einer Instanz ACL-User pro Service anlegen, die nur ihr Key-Präfix sehen (<code>~team-a:*</code>) und keine gefährlichen Befehle dürfen (<code>-@dangerous</code>).</dd>
+      <dt class="why">Ursache</dt><dd>DB-Nummern teilen sich Speicher und Thread. Mit einem gemeinsamen Passwort darf jeder Client jede Datenbank lesen und leeren. ACL-Rechte pro Datenbank gibt es erst seit 9.1, und sie ändern nichts am geteilten Speicher.</dd>
+      <dt class="fix">Besser</dt><dd>Instanzen nach Zweck trennen, mindestens Cache und Sessions. Innerhalb einer Instanz ACL-User pro Service anlegen, die nur ihr Key-Präfix sehen (<code>~team-a:*</code>, seit 9.1 auch <code>db=0</code>) und keine gefährlichen Befehle dürfen (<code>-@dangerous</code>).</dd>
     </dl>
   </div>
 
@@ -181,8 +181,8 @@
     <div class="ap-head"><h3>Memory-Limit ohne Puffer für den Fork</h3><span class="badge b-risk">Betrieb</span></div>
     <dl class="ap-rows">
       <dt class="sym">Symptom</dt><dd>Der Pod wird nachts mit <code>OOMKilled</code> beendet, oft genau zur Backup-Zeit.</dd>
-      <dt class="why">Ursache</dt><dd>Für einen RDB-Snapshot forkt Valkey. Das gilt auch, wenn ein Backup-Job per <code>valkey-cli --rdb</code> einen Snapshot anfordert. Jede Seite, die während des Schreibens geändert wird, existiert danach doppelt. Steht das Kubernetes-Limit knapp über <code>maxmemory</code>, reicht das nicht.</dd>
-      <dt class="fix">Besser</dt><dd>Limit mit Puffer setzen, im Beispiel-Setup 2 × maxmemory + 64 Mi. <code>INFO persistence</code> zeigt in <code>current_cow_size</code>, wie viel kopiert wurde. Transparent Huge Pages auf dem Node abschalten, sonst wird pro Änderung deutlich mehr kopiert.</dd>
+      <dt class="why">Ursache</dt><dd>Für einen RDB-Snapshot forkt Valkey per Default. Das gilt auch, wenn ein Backup-Job per <code>valkey-cli --rdb</code> einen Snapshot anfordert. Jede Seite, die während des Schreibens geändert wird, existiert danach doppelt. Steht das Kubernetes-Limit knapp über <code>maxmemory</code>, reicht das nicht.</dd>
+      <dt class="fix">Besser</dt><dd>Limit mit Puffer setzen, im Beispiel-Setup 2 × maxmemory + 64 Mi. <code>INFO persistence</code> zeigt in <code>rdb_last_cow_size</code>, wie viel der letzte Snapshot kopiert hat, und während des Laufs in <code>current_cow_size</code>. Transparent Huge Pages würden pro Änderung deutlich mehr kopieren. Valkey schaltet sie für den eigenen Prozess ab (<code>disable-thp yes</code>), das sollte so bleiben.</dd>
     </dl>
   </div>
 
@@ -190,7 +190,7 @@
     <div class="ap-head"><h3>Offen im Cluster ohne Authentifizierung</h3><span class="badge b-risk">Betrieb</span></div>
     <dl class="ap-rows">
       <dt class="sym">Symptom</dt><dd>Jeder Pod im Cluster kann Daten lesen, löschen oder per <code>CONFIG SET</code> die Konfiguration ändern.</dd>
-      <dt class="why">Ursache</dt><dd>Ohne <code>requirepass</code> oder ACLs nimmt Valkey jede Verbindung an. Sessions enthalten oft personenbezogene Daten oder Tokens.</dd>
+      <dt class="why">Ursache</dt><dd>Ohne <code>requirepass</code> oder ACLs nimmt Valkey im Container jede Verbindung an, denn das offizielle Image schaltet den Protected Mode ab. Sessions enthalten oft personenbezogene Daten oder Tokens.</dd>
       <dt class="fix">Besser</dt><dd>Passwort oder ACL-User setzen, Zugriff per NetworkPolicy auf die Namespaces der Clients beschränken. Im Service Mesh übernimmt mTLS die Verschlüsselung, sonst TLS in Valkey aktivieren.</dd>
     </dl>
   </div>
@@ -217,7 +217,7 @@
       <tr><td><a href="#ap-ttl">Keys ohne TTL</a></td><td><code>SET … EX</code> für jeden Cache-Key</td></tr>
       <tr><td><a href="#ap-queries">Abfragen und Reporting</a></td><td>Datenbank oder Suchmaschine</td></tr>
       <tr><td><a href="#ap-keys">KEYS * in Produktion</a></td><td><code>SCAN</code> oder ein Set als Index</td></tr>
-      <tr><td><a href="#ap-bigkeys">Große Keys</a></td><td>aufteilen, <code>UNLINK</code></td></tr>
+      <tr><td><a href="#ap-bigkeys">Große Keys</a></td><td>aufteilen, mit <code>--bigkeys</code> suchen</td></tr>
       <tr><td><a href="#ap-hotkeys">Hot Keys</a></td><td>lokaler Cache, Zähler verteilen</td></tr>
       <tr><td><a href="#ap-lua">Lange Lua-Skripte</a></td><td>kurze Skripte, Pipelining</td></tr>
       <tr><td><a href="#ap-stampede">Cache Stampede</a></td><td>TTL mit Zufallsanteil, Sperre beim Nachladen</td></tr>

@@ -55,6 +55,7 @@
     });
 
     bx(s, 190, 30, 150, 204, 'I/O-Threads', 'lesen, parsen, antworten', K.job);
+    s.appendChild(tx(265, 212, 'nur mit io-threads > 1', C.dim, 9.5, 'middle', false, true));
     ar(s, 340, 132, 400, 132, M.j, K.job);
     bx(s, 400, 95, 170, 74, 'Haupt-Thread', 'ein Befehl nach dem anderen', K.server);
 
@@ -202,7 +203,7 @@
       'LRU verdrängt die Sessions von B',
       'FLUSHALL von einem trifft alle',
       'ein langsamer Befehl bremst alle',
-      'DB-Nummern sind keine Rechte',
+      'DB-Nummern allein sind keine Rechte',
     ].forEach((t, i) => s.appendChild(tx(556, 76 + i * 24, t, C.txt, 10, 'start')));
 
     mount(cont, s);

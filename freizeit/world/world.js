@@ -1,7 +1,7 @@
 const countries = [
   // Afrika
   { name: "Ägypten",                    capital: "Kairo",             continent: "Africa",        code: "EG" },
-  { name: "Äquatorialguinea",           capital: "Malabo",            continent: "Africa",        code: "GQ" },
+  { name: "Äquatorialguinea",           capital: "Ciudad de la Paz",  continent: "Africa",        code: "GQ" },
   { name: "Äthiopien",                  capital: "Addis Abeba",       continent: "Africa",        code: "ET" },
   { name: "Algerien",                   capital: "Algier",            continent: "Africa",        code: "DZ" },
   { name: "Angola",                     capital: "Luanda",            continent: "Africa",        code: "AO" },

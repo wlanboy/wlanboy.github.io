@@ -67,7 +67,7 @@
   <table>
     <thead><tr><th>Eintrag</th><th>Bedeutung</th><th>Default</th></tr></thead>
     <tbody>
-      <tr><td><code>nameserver</code></td><td>Server, höchstens drei. Die glibc fragt sie der Reihe nach und wechselt erst nach einem Timeout.</td><td>Server auf dem eigenen Host</td></tr>
+      <tr><td><code>nameserver</code></td><td>Server, höchstens drei. Die glibc fragt sie der Reihe nach und wechselt nach einem Timeout oder einer Fehlerantwort wie <code>SERVFAIL</code> oder <code>REFUSED</code>.</td><td>Server auf dem eigenen Host</td></tr>
       <tr><td><code>search</code></td><td>Domains, die der Resolver an kurze Namen anhängt.</td><td>Domain des Hostnamens</td></tr>
       <tr><td><code>ndots:n</code></td><td>Ab so vielen Punkten versucht der Resolver den Namen zuerst unverändert.</td><td>1</td></tr>
       <tr><td><code>timeout:n</code></td><td>Wartezeit pro Server in Sekunden.</td><td>5</td></tr>
@@ -76,7 +76,7 @@
   </table>
   </div>
 
-  <p>Ist der erste Server ausgefallen, kostet jede Auflösung fünf Sekunden, bevor der zweite gefragt wird. Eine zweite
+  <p>Antwortet der erste Server gar nicht, kostet jede Auflösung fünf Sekunden, bevor der zweite gefragt wird. Eine zweite
      <code>nameserver</code>-Zeile ist also ein langsames Failover. Sie eignet sich auch nicht für getrennte Zonen, denn eine
      Antwort „Name existiert nicht“ vom ersten Server beendet die Suche.</p>
 
@@ -104,7 +104,7 @@
   <table>
     <thead><tr><th>Verhalten</th><th>glibc</th><th>musl</th></tr></thead>
     <tbody>
-      <tr><td>mehrere <code>nameserver</code></td><td>nacheinander, nach Timeout</td><td>alle gleichzeitig, die schnellste Antwort gewinnt</td></tr>
+      <tr><td>mehrere <code>nameserver</code></td><td>nacheinander, nach Timeout oder Fehlerantwort</td><td>alle gleichzeitig, die schnellste Antwort gewinnt</td></tr>
       <tr><td>Name mit mindestens <code>ndots</code> Punkten</td><td>erst unverändert, danach mit Suchliste</td><td>nur unverändert</td></tr>
       <tr><td>Suchliste über 256 Zeichen</td><td>erlaubt seit 2.26</td><td>musl ignoriert sie</td></tr>
       <tr><td>große Antworten über TCP</td><td>ja</td><td>erst seit 1.2.4 (Mai 2023)</td></tr>
@@ -217,7 +217,9 @@ example.com.                             <span class="str"># Treffer</span></cod
      <code>kube-system</code> aktiviert. Diese Fassung entspricht dem Manifest aus dem Kubernetes-Repo:</p>
 <pre><code>.:53 {
     errors
-    health { lameduck 5s }
+    health {
+        lameduck <span class="val">5s</span>
+    }
     ready
     <span class="kw">kubernetes</span> cluster.local in-addr.arpa ip6.arpa {   <span class="cm"># Services und Pods</span>
         pods insecure
@@ -397,7 +399,7 @@ example.com.  <span class="val">17</span>  IN  A  104.20.23.154</code></pre>
 
   <p>Dauerhaft im Blick behalten lassen sich <code>coredns_dns_request_duration_seconds</code>, die Rate der Antworten mit
      <code>rcode="SERVFAIL"</code> in <code>coredns_dns_responses_total</code> und das Verhältnis von
-     <code>coredns_cache_hits_total</code> zu <code>coredns_cache_misses_total</code>.</p>
+     <code>coredns_cache_hits_total</code> zu <code>coredns_cache_requests_total</code>.</p>
 </section>
 
 <!-- ═══════════════════ 10. QUELLEN ═══════════════════ -->

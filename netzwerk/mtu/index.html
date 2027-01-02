@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">MTU-Abweichung</span>
@@ -275,8 +276,9 @@
 <pre><code><span class="key">containers</span>:
   - <span class="key">name</span>: dind
     <span class="key">image</span>: docker:29-dind
-    <span class="key">args</span>:
-      - dockerd
+    <span class="key">securityContext</span>:
+      <span class="key">privileged</span>: <span class="val">true</span>
+    <span class="key">args</span>:   <span class="cm"># nur Flags: so bleiben TCP-Host und TLS aus dem Entrypoint</span>
       - --mtu=<span class="val">1450</span>
       - --default-network-opt=bridge=com.docker.network.driver.mtu=<span class="val">1450</span></code></pre>
     </div>

@@ -129,9 +129,11 @@
     s.appendChild(tx(20, 26, 'Warmer Pfad — Pods bereits aktiv', C.data, 10.5, 'start', true));
     bx(s, 20, 40, 120, 50, 'Route', null, C.routing);
     ar(s, 140, 65, 190, 65, M.g, C.data);
-    bx(s, 190, 40, 160, 50, 'queue-proxy', 'meldet Concurrency', C.security);
+    bx(s, 190, 40, 160, 50, 'Activator', 'nur bei knapper Kapazität', C.policy);
     ar(s, 350, 65, 400, 65, M.g, C.data);
-    bx(s, 400, 40, 150, 50, 'user-container', null, C.data);
+    bx(s, 400, 40, 160, 50, 'queue-proxy', 'meldet Concurrency', C.security);
+    ar(s, 560, 65, 610, 65, M.g, C.data);
+    bx(s, 610, 40, 150, 50, 'user-container', null, C.data);
 
     s.appendChild(tx(20, 128, 'Cold Path — 0 Pods vorhanden', C.policy, 10.5, 'start', true));
     bx(s, 20, 142, 120, 50, 'Route', null, C.routing);

@@ -1,14 +1,14 @@
 :root {
-  --bg:       #0f1117;
-  --surface:  #1a1d27;
-  --border:   #2d3148;
-  --accent:   #5b6af0;
-  --accent2:  #e05c7a;
-  --accent3:  #42c9a0;
-  --accent4:  #f0a742;
-  --text:     #e2e4ef;
-  --muted:    #7b7f9e;
-  --code-bg:  #11131e;
+  --bg:       light-dark(#f0f2f5, #0f1117);
+  --surface:  light-dark(#ffffff, #1a1d27);
+  --border:   light-dark(#d7d8e1, #2d3148);
+  --accent:   light-dark(#5262ef, #5b6af0);
+  --accent2:  light-dark(#d83157, #e05c7a);
+  --accent3:  light-dark(#258064, #42c9a0);
+  --accent4:  light-dark(#a1630d, #f0a742);
+  --text:     light-dark(#0f172a, #e2e4ef);
+  --muted:    light-dark(#5a6782, #7b7f9e);
+  --code-bg:  light-dark(#f6f8fa, #11131e);
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -21,7 +21,7 @@ body {
 /* ── Navigation ── */
 nav {
   position: sticky; top: 0; z-index: 100;
-  background: rgba(15,17,23,.92);
+  background: light-dark(rgba(255,255,255,0.92), rgba(15,17,23,.92));
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
   padding: .7rem 2rem;
@@ -70,7 +70,7 @@ h3 { font-size: 1.15rem; margin: 1.8rem 0 .7rem; color: var(--accent4); }
 p { margin-bottom: .9rem; }
 ul, ol { padding-left: 1.4rem; margin-bottom: .9rem; }
 li { margin-bottom: .35rem; }
-strong { color: #fff; }
+strong { color: light-dark(#141414, #fff); }
 
 /* ── Cards ── */
 .card {
@@ -107,11 +107,11 @@ pre {
   font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
 }
 code { font-family: inherit; }
-.kw  { color: #bb9af7; }
-.str { color: #9ece6a; }
+.kw  { color: light-dark(#884ef1, #bb9af7); }
+.str { color: light-dark(#567f2a, #9ece6a); }
 .cm  { color: #565f89; font-style: italic; }
-.val { color: #e0af68; }
-.key { color: #7dcfff; }
+.val { color: light-dark(#9a6820, #e0af68); }
+.key { color: light-dark(#0075ba, #7dcfff); }
 
 /* ── Diagram (SVG container) ── */
 .diagram {
@@ -154,7 +154,7 @@ td {
   padding: .65rem 1rem;
   border-bottom: 1px solid var(--border);
 }
-tr:hover td { background: rgba(255,255,255,.03); }
+tr:hover td { background: light-dark(rgba(0,0,0,0.04), rgba(255,255,255,.03)); }
 
 /* ── Metric boxes ── */
 .metrics { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
@@ -171,3 +171,8 @@ tr:hover td { background: rgba(255,255,255,.03); }
 
 /* ── Divider ── */
 hr { border: none; border-top: 1px solid var(--border); margin: 3rem 0; }
+
+/* schmale Bildschirme */
+.grid-2 > *, .grid-3 > *, .grid-4 > * { min-width: 0; }
+.table-wrap { overflow-x: auto; }
+.table-wrap table { min-width: 760px; }

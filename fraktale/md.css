@@ -4,7 +4,7 @@
     padding: 16px;
     background: var(--card-bg);
     border-radius: 16px;
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 20px 45px light-dark(rgba(0,0,0,0.14), rgba(0, 0, 0, 0.45));
     box-sizing: border-box;
 }
 

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">K8s Ressourcen</span>
@@ -411,7 +412,7 @@ throttled_usec  <span class="val">8069559</span>   <span class="cm"># rund 8 von
   </ol>
 
   <p>Die Zeit für <code>preStop</code> zählt zur Grace Period. Das Chart in
-     <a href="https://github.com/wlanboy/Java-within-kubernetes" target="_blank" rel="noopener" style="color:#60a5fa">Java-within-kubernetes</a>
+     <a href="https://github.com/wlanboy/Java-within-kubernetes" target="_blank" rel="noopener" style="color:light-dark(#076eed, #60a5fa)">Java-within-kubernetes</a>
      rechnet sie deshalb aus drei Werten zusammen:</p>
 <pre><code><span class="cm"># 10 s preStop + 30 s Spring + 5 s Puffer</span>
 <span class="key">terminationGracePeriodSeconds</span>: <span class="val">45</span>
@@ -484,7 +485,7 @@ aufrunden(4 × 90 / 60) = <span class="val">6</span></code></pre>
     <thead><tr><th>Symptom</th><th>Wahrscheinliche Ursache</th><th>Prüfen</th></tr></thead>
     <tbody>
       <tr><td><code>Pending</code>, <code>Insufficient cpu</code></td><td>Die Requests passen auf keinen Node.</td><td><code>kubectl describe node</code>, Abschnitt „Allocated resources“</td></tr>
-      <tr><td><code>OOMKilled</code>, Exit-Code 137</td><td>Der Container hat sein Memory-Limit erreicht.</td><td><code>kubectl describe pod</code>, „Last State“</td></tr>
+      <tr><td><code>OOMKilled</code>, Exit-Code 137</td><td>Meist hat der Container sein Memory-Limit erreicht. Seltener ging dem Node der Speicher aus.</td><td><code>kubectl describe pod</code>, „Last State“</td></tr>
       <tr><td>Exit-Code 137 ohne <code>OOMKilled</code></td><td>SIGKILL nach Grace Period oder Liveness-Probe</td><td><code>kubectl get events</code></td></tr>
       <tr><td><code>Evicted</code></td><td>Dem Node fehlt Speicher oder Plattenplatz, oder der Pod liegt über seinem Limit für <code>ephemeral-storage</code>.</td><td><code>status.message</code> des Pods, Conditions des Nodes</td></tr>
       <tr><td>hohe Latenz bei niedriger CPU-Last</td><td>Throttling</td><td><code>nr_throttled</code> in <code>cpu.stat</code></td></tr>

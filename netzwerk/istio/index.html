@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <a href="../index.html" class="nav-back">← Netzwerk &amp; Traffic</a>
@@ -333,6 +334,13 @@
   per <code>PASSTHROUGH</code> durch. Der Service <code>istio-egressgateway</code> bringt nur die Ports 80 und 443 mit.
   Port 5671 müsst ihr dort ergänzen, sonst kommt keine Verbindung zustande.</p>
 
+  <p>Das Egress Gateway ist nicht in jeder Installation dabei, das Profil <code>demo</code> bringt es mit. Sonst
+  installiert ihr es nach, mit den bisherigen Optionen eurer Installation:</p>
+
+  <pre><code><span class="kw">istioctl</span> install &lt;bisherige Optionen&gt; \
+  --set "components.egressGateways[0].name=istio-egressgateway" \
+  --set "components.egressGateways[0].enabled=true"</code></pre>
+
   <pre><code><span class="cm"># 1. Externen Host im Mesh bekannt machen</span>
 <span class="kw">apiVersion</span>: networking.istio.io/v1
 <span class="kw">kind</span>: ServiceEntry
@@ -411,6 +419,7 @@
   <div class="diagram" id="diag-8"></div>
 
   <h3>Wer macht was? Kompakt-Übersicht</h3>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr><th>Komponente</th><th>Typ</th><th>Zuständigkeit</th><th>Resource</th></tr>
@@ -427,6 +436,7 @@
       <tr><td><span class="badge b-external">External Service</span></td><td>außerhalb des Mesh</td><td>z.B. externes RabbitMQ, Partner-API</td><td><code>ServiceEntry</code></td></tr>
     </tbody>
   </table>
+  </div>
 </section>
 
 </main>

@@ -20,8 +20,14 @@
   <style>
     body { margin: 0; }
   </style>
+  <style>
+    /* Redoc kennt nur helle Farben. */
+    body { background: #fff; }
+    body:not(.light) { filter: invert(.92) hue-rotate(180deg); min-height: 100vh; }
+  </style>
 </head>
 <body>
+<script src="../shared/theme.js"></script>
   <div id="api"></div>
   <script type="module">
     import { init } from "./vendor/redoc-3.standalone.js";

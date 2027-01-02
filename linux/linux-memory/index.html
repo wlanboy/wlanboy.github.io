@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">Linux Memory</span>
@@ -40,6 +41,7 @@
   <p>Linux verwaltet RAM in <strong>Pages</strong>, auf x86-64 meist 4 KiB groß. Wird der Speicher knapp, sucht der
      Kernel Pages, die er freigeben kann (<strong>Reclaim</strong>). Wie leicht das geht, hängt vom Typ der Page ab.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Page-Typ</th><th>Inhalt</th><th><code>/proc/meminfo</code></th><th>Reclaim ohne Swap</th><th>Reclaim mit Swap</th><th>Anteil Desktop</th></tr></thead>
     <tbody>
@@ -51,6 +53,7 @@
       <tr><td><span class="badge b-backup">Buffers</span></td><td>Daten von Block Devices, z.B. Dateisystem-Metadaten</td><td><code>Buffers</code></td><td>ja</td><td>wie ohne Swap</td><td>&lt; 2 %</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="grid-2">
     <div class="card server">
@@ -225,6 +228,7 @@
   </div>
 
   <h3>Parameter</h3>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Parameter</th><th>Bedeutung</th><th>Default</th></tr></thead>
     <tbody>
@@ -236,6 +240,7 @@
       <tr><td><code>memory.zswap.writeback</code></td><td>pro cgroup: <code>0</code> verbietet den Writeback auf die Platte (seit 6.8)</td><td>1</td></tr>
     </tbody>
   </table>
+  </div>
   <p class="callout">Die globalen Parameter liegen unter <code>/sys/module/zswap/parameters/</code>, Statistiken unter
      <code>/sys/kernel/debug/zswap/</code>. Ist <code>max_pool_percent</code> erreicht, geht jede neue Page direkt auf die
      Platte. Mit aktivem Shrinker passiert der Writeback früher und gleichmäßiger.</p>
@@ -289,6 +294,7 @@
      und nimmt Spielen und Rendering den Speicher weg. Interessant ist es vor allem für Laptops, deren iGPU einen festen
      Anteil reserviert, der sich im BIOS nicht ändern lässt, etwa 16 von 64 GB.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Ansatz</th><th>Wie</th><th>Einschränkung</th></tr></thead>
     <tbody>
@@ -298,6 +304,7 @@
       <tr><td><span class="badge b-job">USM</span></td><td>neueres Projekt für NVIDIA-GPUs</td><td>nur NVIDIA, ~9 µs pro Page</td></tr>
     </tbody>
   </table>
+  </div>
   <p class="callout">GPU-Swap bekommt eine höhere Priorität als der Disk Swap. Prozesse, die der GPU-Treiber selbst
      braucht, dürfen nicht in diesem Swap landen, sonst blockiert sich das System.</p>
 </section>
@@ -339,6 +346,7 @@
 <section id="empfehlung">
   <h2><span class="num">9</span> Welche Konfiguration für welches Gerät</h2>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Szenario</th><th>RAM</th><th>Speicher</th><th>Konfiguration</th><th>Begründung</th></tr></thead>
     <tbody>
@@ -352,6 +360,7 @@
       <tr><td>Batch-Server</td><td>64 GB</td><td>SATA oder NVMe</td><td><span class="badge b-server">zswap</span> + 16 GB Disk Swap</td><td>Latenz unkritisch, alte Batch-Pages wandern auf die Platte</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="grid-3">
     <div class="card server">

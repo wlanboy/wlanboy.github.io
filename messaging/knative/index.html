@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">Knative</span>
@@ -167,7 +168,7 @@
   <h3>Cold Start vs. Warmer Pfad</h3>
   <div class="diagram" id="diag-5"></div>
   <ol class="steps">
-    <li><strong>Warmer Pfad (Pods laufen bereits):</strong> Ingress → Route → Revision-Service → queue-proxy → user-container. Der queue-proxy meldet Concurrency, blockiert aber nicht.</li>
+    <li><strong>Warmer Pfad (Pods laufen bereits):</strong> Ingress → Route → Revision-Service → queue-proxy → user-container. Der queue-proxy meldet Concurrency, blockiert aber nicht. Reicht die freie Kapazität der Pods nicht für <code>target-burst-capacity</code>, sitzt auch hier der Activator dazwischen, bei kleinen Diensten also dauerhaft.</li>
     <li><strong>Cold Path (0 Pods):</strong> Ingress → Route leitet an den <strong>Activator</strong>, da keine gesunden Endpoints existieren.</li>
     <li>Activator puffert den Request und signalisiert dem Autoscaler Bedarf &gt; 0.</li>
     <li>Autoscaler skaliert das Deployment der Revision von 0 auf 1+ Pods hoch.</li>
@@ -189,7 +190,7 @@
     </p>
     <p style="margin-bottom:0">
       Für die interne Skalierung eines Brokers (z.B. Kafka-backed, Multi-Tenant-Architekturen) siehe die
-      <a href="../kafka/broker.html" style="color:#60a5fa">vertiefende Seite zur hierarchischen Broker-Architektur</a>.
+      <a href="../kafka/broker.html" style="color:light-dark(#076eed, #60a5fa)">vertiefende Seite zur hierarchischen Broker-Architektur</a>.
     </p>
   </div>
 
@@ -259,8 +260,9 @@
       <h3>Source: Events von außen rein</h3>
       <p>Eine <code>Source</code> (z.B. <code>PingSource</code>, <code>ApiServerSource</code> oder eine
       <code>RabbitmqSource</code>) holt Events von einem externen System ab und wandelt sie in CloudEvents um,
-      bevor sie an einen Broker gesendet werden. Für viele Systeme gibt es fertige Adapter als
-      <code>IntegrationSource</code>/<code>IntegrationSink</code> auf Basis von Apache-Camel-Kamelets.</p>
+      bevor sie an einen Broker gesendet werden. <code>IntegrationSource</code> und <code>IntegrationSink</code> bringen Adapter auf Basis von
+      Apache-Camel-Kamelets mit, als Quelle für AWS S3, SQS, DynamoDB Streams und einen Timer, als Senke für AWS S3,
+      SQS, SNS und ein Log.</p>
     </div>
     <div class="card policy">
       <h3>Sink: Events nach außen raus</h3>
@@ -276,6 +278,13 @@
   <h3>Externe Quelle rein, externe Senke raus</h3>
   <div class="diagram" id="diag-7"></div>
 
+  <p>Die <code>RabbitmqSource</code> gehört nicht zu Knative Eventing selbst. Vorher installiert ihr den
+  Source-Controller (<code>rabbitmq-source.yaml</code> aus <code>eventing-rabbitmq</code>) und den RabbitMQ Messaging
+  Topology Operator. Das Secret braucht <code>username</code>, <code>password</code>, <code>uri</code> (Adresse der
+  Management-API, mit <code>https://</code> für AMQPS) und <code>port</code> (AMQP, Default 5672). Mit
+  <code>predeclared: true</code> legt der Controller nichts an, Queue und Binding müssen dann schon existieren. Das
+  passt zu einem fremden Broker, auf dem ihr keine Objekte anlegen dürft.</p>
+
   <pre><code><span class="cm"># Externe Quelle: Events von einem RabbitMQ außerhalb des Clusters abholen</span>
 <span class="kw">apiVersion</span>: sources.knative.dev/v1alpha1
 <span class="kw">kind</span>: RabbitmqSource
@@ -286,6 +295,7 @@
     <span class="key">connectionSecret</span>:          <span class="cm"># externer RabbitMQ; "name" nur für Cluster Operator im selben Cluster</span>
       <span class="key">name</span>: <span class="str">partner-rabbitmq-credentials</span>
   <span class="key">rabbitmqResourcesConfig</span>:
+    <span class="key">predeclared</span>: <span class="val">true</span>
     <span class="key">queueName</span>: <span class="str">orders-queue</span>
     <span class="key">exchangeName</span>: <span class="str">orders</span>
     <span class="key">parallelism</span>: <span class="val">10</span>
@@ -322,6 +332,7 @@
   <div class="diagram" id="diag-8"></div>
 
   <h3>Wer macht was? Kompakt-Übersicht</h3>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr><th>Komponente</th><th>Typ</th><th>Zuständigkeit</th><th>Resource</th></tr>
@@ -336,6 +347,7 @@
       <tr><td><span class="badge b-external">Source / Sink</span></td><td>Konfiguration</td><td>Events von außen rein (Source) / nach außen raus (Sink-URI, nur HTTP)</td><td>z.B. <code>RabbitmqSource</code>, <code>IntegrationSink</code></td></tr>
     </tbody>
   </table>
+  </div>
 </section>
 
 </main>

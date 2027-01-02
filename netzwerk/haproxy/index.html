@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">HAProxy</span>
@@ -59,6 +60,7 @@
   <p>Zweimal im Jahr erscheint ein neuer Zweig. Im Frühjahr kommt eine LTS-Version mit fünf Jahren Pflege, im Herbst eine
      stabile Version mit etwa einem Jahr Pflege. Für Server, die lange laufen sollen, passt die LTS.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Zweig</th><th>Erschienen</th><th>Status</th><th>Neu in diesem Zweig (Auswahl)</th></tr></thead>
     <tbody>
@@ -69,6 +71,7 @@
       <tr><td><strong>2.8</strong></td><td>Mai 2023</td><td><span class="badge b-risk">nur kritische Fixes</span></td><td>QUIC und HTTP/3 gelten als produktionsreif</td></tr>
     </tbody>
   </table>
+  </div>
   <p class="callout">Welche Version auf einem System läuft, zeigt <code>haproxy -vv</code>. Die Ausgabe nennt auch die
      TLS-Bibliothek und ob QUIC, Lua und der Prometheus-Exporter einkompiliert sind.</p>
 </section>
@@ -80,6 +83,7 @@
   <p>Die Datei <code>/etc/haproxy/haproxy.cfg</code> besteht aus Sektionen. Jede Sektion beginnt mit ihrem Namen,
      die eingerückten Zeilen darunter gehören dazu.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Sektion</th><th>Wofür</th></tr></thead>
     <tbody>
@@ -90,6 +94,7 @@
       <tr><td><code>listen</code></td><td>Frontend und Backend in einem, praktisch für einfache TCP-Dienste und die Stats-Seite</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="diagram" id="diag-flow"></div>
   <p class="diagram-caption">Das Frontend nimmt die Verbindung an, ACLs wählen das Backend, das Backend wählt einen gesunden Server.</p>
@@ -160,20 +165,35 @@
      <code>redirect</code> verwenden sie mit <code>if</code> oder <code>unless</code>. Mehrere ACLs hintereinander
      bedeuten UND, <code>||</code> bedeutet ODER, <code>!</code> verneint.</p>
 
-<pre><code><span class="kw">frontend</span> <span class="str">http_in</span>
+<pre><code><span class="kw">global</span>
+    <span class="key">expose-experimental-directives</span>     <span class="cm"># für normalize-uri</span>
+
+<span class="kw">frontend</span> <span class="str">http_in</span>
     <span class="key">bind</span> :80
     <span class="key">bind</span> :443 ssl crt /etc/haproxy/certs/ alpn h2,http/1.1
     <span class="key">http-request redirect</span> scheme https unless { ssl_fc }
 
     <span class="key">acl</span> host_api    hdr(host) -i api.example.org
     <span class="key">acl</span> is_static   path_beg /static/ /assets/
-    <span class="key">acl</span> is_admin    path_beg /admin
+    <span class="key">acl</span> is_admin    path_beg -i /admin
     <span class="key">acl</span> from_office src 192.0.2.0/24
 
+    <span class="cm"># Pfad vereinheitlichen, bevor Regeln ihn prüfen</span>
+    <span class="key">http-request normalize-uri</span> percent-decode-unreserved
+    <span class="key">http-request normalize-uri</span> path-strip-dot
+    <span class="key">http-request normalize-uri</span> path-merge-slashes
+    <span class="key">http-request normalize-uri</span> path-strip-dotdot full
+    <span class="key">http-request deny</span> if { path -m sub -i %2f }    <span class="cm"># kodierter Schrägstrich</span>
     <span class="key">http-request deny</span> if is_admin !from_office
     <span class="key">use_backend</span> <span class="str">be_api</span>    if host_api
     <span class="key">use_backend</span> <span class="str">be_static</span> if is_static
     <span class="key">default_backend</span> <span class="str">be_web</span></code></pre>
+
+  <p>Ein <code>deny</code> auf <code>path_beg /admin</code> allein lässt sich mit <code>//admin</code>,
+     <code>/./admin</code>, <code>/%61dmin</code> oder <code>/ADMIN</code> umgehen. Deshalb normalisiert das Beispiel den
+     Pfad und vergleicht ohne Groß- und Kleinschreibung. Die Direktive <code>normalize-uri</code> ist experimentell, und
+     die Regel gegen <code>%2f</code> sperrt auch legitime URLs mit kodiertem Schrägstrich. Der Schutz gehört zusätzlich
+     in die Anwendung.</p>
 
   <p class="callout">Die <code>use_backend</code>-Regeln gelten in der Reihenfolge, in der sie stehen. Die erste passende
      Regel gewinnt. Bei vielen Hosts ist eine Map-Datei übersichtlicher:
@@ -184,6 +204,7 @@
 <section id="balance">
   <h2><span class="num">4</span> Balancing-Algorithmen</h2>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Algorithmus</th><th>Verhalten</th><th>Passt für</th></tr></thead>
     <tbody>
@@ -195,6 +216,7 @@
       <tr><td><code>first</code></td><td>füllt den ersten Server bis <code>maxconn</code>, dann den nächsten</td><td>Server sparen, wenn Last selten ist</td></tr>
     </tbody>
   </table>
+  </div>
 
   <p>Für Sticky Sessions setzt HAProxy selbst ein Cookie, das den Server bezeichnet:</p>
 <pre><code><span class="kw">backend</span> <span class="str">be_web</span>
@@ -224,6 +246,7 @@
     <span class="key">server</span> api2 10.0.0.22:8080 check
     <span class="key">server</span> api3 10.0.0.23:8080 check backup</code></pre>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Parameter</th><th>Bedeutung</th></tr></thead>
     <tbody>
@@ -235,6 +258,7 @@
       <tr><td><code>agent-check</code></td><td>der Server meldet über einen eigenen Port selbst Gewicht oder Zustand (<code>drain</code>, <code>maint</code>)</td></tr>
     </tbody>
   </table>
+  </div>
 
   <p class="callout">Aktive Checks laufen auch ohne Traffic. Ein ausgefallener Server fällt also auf, bevor ein
      Nutzer ihn trifft. Die Outlier Detection in Istio erkennt Ausfälle dagegen nur passiv, über Fehler echter Anfragen.</p>
@@ -273,7 +297,10 @@
     <div class="card ext">
       <h3>Über mehrere Instanzen</h3>
       <p>Jede HAProxy-Instanz hat ihre eigene Tabelle. Über eine <code>peers</code>-Sektion gleichen mehrere Instanzen
-         ihre Tabellen ab. Nach einem Reload übernimmt der neue Prozess die Einträge des alten über denselben
+         ihre Tabellen ab. Dabei werden die
+         Zähler nicht addiert: Eine Instanz übernimmt den zuletzt empfangenen Stand und zählt darauf weiter. Treffen
+         Anfragen derselben IP gleichzeitig an mehreren Instanzen ein, gehen Zählungen verloren, im Test mit zwei
+         Instanzen und 600 parallelen Anfragen rund 70. Das Limit gilt clusterweit also nur ungefähr. Nach einem Reload übernimmt der neue Prozess die Einträge des alten über denselben
          Mechanismus.</p>
     </div>
   </div>
@@ -482,6 +509,7 @@ echo <span class="str">"set weight be_shop/blue 0; set weight be_shop/green 100"
 <section id="vergleich">
   <h2><span class="num">10</span> Abgrenzung zu nginx, Envoy und Traefik</h2>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th></th><th>HAProxy</th><th>nginx</th><th>Envoy</th><th>Traefik</th></tr></thead>
     <tbody>
@@ -495,6 +523,7 @@ echo <span class="str">"set weight be_shop/blue 0; set weight be_shop/green 100"
       <tr><td><strong>Passt gut</strong></td><td>vor Datenbanken, vor Clustern, große Lasten, feines Routing</td><td>Webserver mit Proxy, PHP-Anwendungen, Caching</td><td>Istio, Envoy Gateway, dynamische Umgebungen</td><td>Docker-Hosts und kleine Cluster mit wenig Pflegeaufwand</td></tr>
     </tbody>
   </table>
+  </div>
 
   <p class="callout">Alle vier können HTTP/2, TLS-Terminierung und Routing nach Host und Pfad.
      Die Wahl hängt meist am Umfeld. In einem Istio-Mesh ist Envoy schon da, auf einem Docker-Host spart Traefik

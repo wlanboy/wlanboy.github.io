@@ -1,11 +1,11 @@
 :root {
-  --bg: #05050a;
-  --text: #f1f5f9;
-  --text-muted: #8892a4;
-  --glas: rgba(17, 17, 25, 0.72);
-  --rand: rgba(255, 255, 255, 0.09);
-  --rand-hover: rgba(255, 255, 255, 0.22);
-  --akzent: #f59e0b;
+  --bg: light-dark(#f0f2f5, #05050a);
+  --text: light-dark(#0f172a, #f1f5f9);
+  --text-muted: light-dark(#5a6782, #8892a4);
+  --glas: light-dark(rgba(255,255,255,0.95), rgba(17, 17, 25, 0.72));
+  --rand: light-dark(rgba(0,0,0,0.12), rgba(255, 255, 255, 0.09));
+  --rand-hover: light-dark(rgba(0,0,0,0.29), rgba(255, 255, 255, 0.22));
+  --akzent: light-dark(#9e6506, #f59e0b);
   --radius: 12px;
 }
 
@@ -29,7 +29,7 @@ body {
   border-radius: var(--radius);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 32px light-dark(rgba(0,0,0,0.15), rgba(0, 0, 0, 0.5));
 }
 
 /* ─── Kopf ─── */
@@ -44,7 +44,7 @@ body {
 /* ─── Knöpfe ─── */
 .knopf {
   font: inherit; color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
+  background: light-dark(rgba(0,0,0,0.07), rgba(255, 255, 255, 0.05));
   border: 1px solid var(--rand);
   border-radius: 8px;
   min-width: 2.5rem; height: 2.5rem; padding: 0 0.7rem;
@@ -55,9 +55,9 @@ body {
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   white-space: nowrap;
 }
-.knopf:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--rand-hover); }
+.knopf:hover { background: light-dark(rgba(0,0,0,0.13), rgba(255, 255, 255, 0.1)); border-color: var(--rand-hover); }
 .knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
-.knopf.aktiv { border-color: var(--akzent); color: #fde7b0; background: rgba(245, 158, 11, 0.14); }
+.knopf.aktiv { border-color: var(--akzent); color: light-dark(#966c04, #fde7b0); background: rgba(245, 158, 11, 0.14); }
 .knopf.gross { min-width: 3rem; height: 3rem; font-size: 1.25rem; border-radius: 50%; }
 .knopf.klein { height: 2.1rem; font-size: 0.82rem; }
 
@@ -74,10 +74,10 @@ body {
 .eingabe input {
   width: 13rem;
   font: inherit; font-size: 0.85rem; color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: light-dark(rgba(0,0,0,0.08), rgba(255, 255, 255, 0.06));
   border: 1px solid var(--rand); border-radius: 8px;
   height: 2.1rem; padding: 0 0.5rem;
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 .eingabe input:focus { outline: 2px solid var(--akzent); outline-offset: 1px; }
 .trenner { width: 1px; height: 1.5rem; background: var(--rand); margin: 0 0.25rem; }
@@ -88,16 +88,16 @@ body {
   position: absolute; left: 0; top: 0;
   pointer-events: auto;
   font: inherit; font-size: 0.72rem; font-weight: 550; letter-spacing: 0.03em;
-  color: var(--farbe, #fff);
+  color: var(--farbe, light-dark(#141414, #fff));
   background: rgba(5, 5, 10, 0.45);
   border: none; border-radius: 4px;
   padding: 0.05rem 0.35rem;
   cursor: pointer;
   white-space: nowrap;
-  text-shadow: 0 1px 3px #000;
+  text-shadow: 0 1px 3px light-dark(rgba(0,0,0,0.3), #000);
   will-change: transform;
 }
-.label:hover { background: rgba(255, 255, 255, 0.12); }
+.label:hover { background: light-dark(rgba(0,0,0,0.16), rgba(255, 255, 255, 0.12)); }
 .label.klein { font-size: 0.64rem; font-weight: 500; opacity: 0.8; background: none; }
 .label[hidden], #labels[hidden] { display: none; }
 
@@ -118,7 +118,7 @@ body {
   content: ""; width: 0.75rem; height: 0.75rem; border-radius: 50%;
   background: var(--farbe, #fff); box-shadow: 0 0 10px var(--farbe, #fff);
 }
-#info p { font-size: 0.85rem; line-height: 1.5; color: #cbd2dc; margin-bottom: 0.8rem; }
+#info p { font-size: 0.85rem; line-height: 1.5; color: light-dark(#252a32, #cbd2dc); margin-bottom: 0.8rem; }
 #info #info-art { font-size: 0.75rem; color: var(--text-muted); margin: -0.35rem 0 0.6rem; }
 #info #info-art:empty { display: none; }
 #info dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.8rem; font-size: 0.8rem; }
@@ -134,7 +134,7 @@ body {
 .chip {
   font: inherit; font-size: 0.74rem; color: var(--text);
   display: inline-flex; align-items: center; gap: 0.35rem;
-  background: rgba(255, 255, 255, 0.05);
+  background: light-dark(rgba(0,0,0,0.07), rgba(255, 255, 255, 0.05));
   border: 1px solid var(--rand); border-radius: 999px;
   height: 1.8rem; padding: 0 0.6rem 0 0.45rem;
   cursor: pointer;
@@ -190,15 +190,20 @@ body {
 /* ─── Milchstraße ─── */
 .label.arm {
   pointer-events: auto; background: none; font-weight: 500; font-size: 0.7rem;
-  letter-spacing: 0.08em; text-transform: uppercase; color: var(--farbe, #bcd3ff); opacity: 0.85;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--farbe, light-dark(#1968ff, #bcd3ff)); opacity: 0.85;
 }
-.label.haufen { font-size: 0.64rem; font-weight: 500; background: none; color: #ffd9a0; opacity: 0.85; }
-.label.ort { color: #ffe27a; }
+.label.haufen { font-size: 0.64rem; font-weight: 500; background: none; color: light-dark(#aa6600, #ffd9a0); opacity: 0.85; }
+.label.ort { color: light-dark(#8e6f00, #ffe27a); }
 .label.ring { pointer-events: none; background: none; font-size: 0.62rem; color: var(--text-muted); font-weight: 400; }
-.label.shapley { color: #ff9f6b; pointer-events: none; }
+.label.shapley { color: light-dark(#c74600, #ff9f6b); pointer-events: none; }
 #quelle { max-width: 50vw; text-align: right; }
 .menge { display: inline-flex; align-items: center; gap: 0.4rem; }
 .menge .knopf { min-width: 2.1rem; padding: 0; font-size: 1.05rem; }
 .menge .knopf:disabled { opacity: 0.35; cursor: default; }
-.menge .knopf:disabled:hover { background: rgba(255, 255, 255, 0.05); border-color: var(--rand); }
+.menge .knopf:disabled:hover { background: light-dark(rgba(0,0,0,0.07), rgba(255, 255, 255, 0.05)); border-color: var(--rand); }
 #menge { font-size: 0.8rem; color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 7.6rem; text-align: center; }
+
+/* Die Szene bleibt auch im hellen Design dunkel, nur die Bedienfelder werden hell. */
+html body.light { color-scheme: dark; background: #05050a; }
+html body.light .glas { color-scheme: light; color: var(--text); }
+html body.light .glas canvas { background: #05050a; border-radius: 8px; }

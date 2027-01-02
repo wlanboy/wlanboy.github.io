@@ -81,7 +81,7 @@ async function fetchJson(url) {
 }
 
 async function loadData() {
-  applySystemThemePreference();
+  applyStoredTheme();
   try {
     [watches, wishlist] = await Promise.all([
       fetchJson('data/watches.json'),
@@ -160,10 +160,9 @@ function applyUrl({ full }) {
   }
 }
 
-function applySystemThemePreference() {
-  if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-    document.documentElement.dataset.theme = 'dark';
-  }
+// Dieselbe Auswahl wie auf den übrigen Seiten, Vorgabe ist dunkel.
+function applyStoredTheme() {
+  document.documentElement.dataset.theme = localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
 }
 
 function renderStats() {
@@ -684,7 +683,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   themeToggle.addEventListener('click', () => {
     const html = document.documentElement;
-    html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('theme', html.dataset.theme === 'dark' ? 'light' : 'dark');
+    applyStoredTheme();
   });
 
   document.getElementById('compareBtn').addEventListener('click', () => openCompareOverlay());

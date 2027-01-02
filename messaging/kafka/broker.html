@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="broker.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <!-- ═══════════════════ NAV ═══════════════════ -->
 <nav>
@@ -237,7 +238,7 @@
     <div class="card warn">
       <h3 style="margin-top:0">Voraussetzungen &amp; Risiken</h3>
       <ul>
-        <li>Jeder Trigger liest <strong>alle Events</strong> aus dem zentralen Topic. Der Leseaufwand wächst mit der Zahl <strong>aller</strong> Trigger auf dem Topic, nicht mit der Zahl der Namespaces (siehe <a href="bad-case.html" style="color:#60a5fa">Kostenrechnung</a>)</li>
+        <li>Jeder Trigger liest <strong>alle Events</strong> aus dem zentralen Topic. Der Leseaufwand wächst mit der Zahl <strong>aller</strong> Trigger auf dem Topic, nicht mit der Zahl der Namespaces (siehe <a href="bad-case.html" style="color:light-dark(#076eed, #60a5fa)">Kostenrechnung</a>)</li>
         <li>Das externe Topic verwaltet Knative nicht: <strong>Anlage, Partitionen, Retention und Löschung</strong> liegen beim Betreiber</li>
         <li><strong>Antwort-Events landen im zentralen Topic:</strong> Gibt ein Service ein CloudEvent zurück, schreibt der Dispatcher es nach <code>global-events</code>. Alle Trigger aller Teams lesen es, und passt ein Filter auf die Antwort, entsteht eine Schleife auch über Namespaces hinweg. Antworten brauchen deshalb einen eigenen <code>type</code></li>
         <li>Ein Dead Letter Sink greift nur bei Zustellfehlern. Events, auf die kein Filter passt, werden still verworfen. Wer sie sehen will, braucht einen eigenen Auffang-Trigger</li>

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">TLS &amp; Zertifikate</span>
@@ -51,6 +52,7 @@
   </ol>
 
   <h3>Die Felder, auf die es ankommt</h3>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Feld</th><th>Bedeutung</th><th>Typischer Fehler</th></tr></thead>
     <tbody>
@@ -62,6 +64,7 @@
       <tr><td><span class="badge b-risk">CRL Distribution Points</span></td><td>Wo die Sperrliste liegt</td><td>Sperrliste aus dem Cluster heraus nicht erreichbar</td></tr>
     </tbody>
   </table>
+  </div>
 </section>
 
 <!-- ═══════════════════ 2. CHAINS ═══════════════════ -->
@@ -162,6 +165,7 @@
   <p>Weil die SNI im Klartext steht, sieht jeder auf dem Pfad, welche Seite aufgerufen wird. ECH verschlüsselt das
      innere ClientHello mit einem Schlüssel, den der Server per DNS (HTTPS-Record) veröffentlicht. Außen steht nur noch
      ein Sammelname, bei Cloudflare <code>cloudflare-ech.com</code>.</p>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Komponente</th><th>Stand</th></tr></thead>
     <tbody>
@@ -173,6 +177,7 @@
       <tr><td>Envoy und damit Istio</td><td>noch nicht unterstützt (Issue #44165 offen)</td></tr>
     </tbody>
   </table>
+  </div>
   <p class="callout">SNI-basierte Egress-Filter sehen bei ECH-Verbindungen nur noch den äußeren
      Namen. Innerhalb eines Istio-Mesh spielt ECH derzeit keine Rolle.</p>
 </section>
@@ -210,6 +215,7 @@
 
   <p>Istio kennt drei Stellen, an denen TLS konfiguriert wird. Wer sie verwechselt, sucht lange.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Ressource</th><th>Richtung</th><th>Modi</th><th>Wofür</th></tr></thead>
     <tbody>
@@ -218,6 +224,7 @@
       <tr><td><span class="badge b-job">Gateway</span> <code>servers[].tls</code></td><td>eingehend am Ingress</td><td><code>SIMPLE</code>, <code>MUTUAL</code>, <code>OPTIONAL_MUTUAL</code>, <code>PASSTHROUGH</code>, <code>AUTO_PASSTHROUGH</code>, <code>ISTIO_MUTUAL</code></td><td>Terminierung am Rand des Mesh</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="grid-2">
     <div class="card backup">
@@ -344,6 +351,7 @@
      manuelle DNS-Einträge passen nicht mehr in diesen Takt.</p>
 
   <h3>Let's Encrypt</h3>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>ACME-Profil</th><th>Laufzeit</th><th>Validierung wiederverwendet</th><th>Hinweis</th></tr></thead>
     <tbody>
@@ -353,6 +361,7 @@
       <tr><td><span class="badge b-risk">tlsclient</span></td><td colspan="2">entfällt</td><td>seit 08.07.2026 abgeschaltet</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="grid-2">
     <div class="card server">
@@ -373,6 +382,7 @@
   </div>
 
   <h3>Laufzeiten im Istio-Mesh</h3>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Zertifikat</th><th>Default</th><th>Einstellung</th></tr></thead>
     <tbody>
@@ -382,6 +392,7 @@
       <tr><td>Gateway-Zertifikat</td><td>wie ausgestellt</td><td>Secret per <code>credentialName</code>, typischerweise von cert-manager</td></tr>
     </tbody>
   </table>
+  </div>
   <p class="callout">Workload-Zertifikate rotieren sich selbst. Gefährlich sind die langlebigen Zertifikate, also die Plugin-CA in
      <code>cacerts</code> und ihre Root. Läuft sie ab, schlägt mTLS im ganzen Mesh fehl. Vor Istio 1.30 konnte istiod
      außerdem Leaf-Zertifikate ausstellen, die länger gültig waren als die signierende CA.</p>
@@ -422,6 +433,7 @@
      Verkehr soll damit auch dann geheim bleiben, wenn es später leistungsfähige Quantenrechner gibt. Standardisiert ist
      das in RFC 10024 (August 2026). Die Zertifikate selbst bleiben vorerst klassisch (RSA, ECDSA).</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Implementierung</th><th>Default seit</th></tr></thead>
     <tbody>
@@ -433,6 +445,7 @@
       <tr><td>Istio</td><td>1.32: angeboten auf allen TLS-Verbindungen. Erzwingen experimentell mit <code>COMPLIANCE_POLICY=pqc</code></td></tr>
     </tbody>
   </table>
+  </div>
   <p class="callout">Das ClientHello wird durch den ML-KEM-Key-Share über 1 KB größer und passt nicht mehr in ein
      einzelnes TCP-Segment. Ältere Middleboxes und Firewalls, die nur das erste Paket inspizieren, brechen solche
      Verbindungen ab. Für Post-Quanten-Zertifikate setzt Chrome auf Merkle Tree Certificates, die noch als
@@ -498,6 +511,7 @@
     <span class="kw">done</span></code></pre>
 
   <h3>Fehlermeldungen und ihre Ursache</h3>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Meldung</th><th>Wahrscheinliche Ursache</th></tr></thead>
     <tbody>
@@ -511,6 +525,7 @@
       <tr><td><code>503</code> mit <code>UF,URX</code> bzw. <code>upstream_reset_before_response_started</code></td><td>DestinationRule erzwingt TLS, das Ziel spricht Klartext, oder umgekehrt</td></tr>
     </tbody>
   </table>
+  </div>
 
   <h3>Quellen</h3>
   <ul>

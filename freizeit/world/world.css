@@ -72,12 +72,12 @@
   border-radius: var(--radius-sm);
 }
 
-.cb-africa   { background: rgba(245,158,11,0.15);  color: #fbbf24; }
-.cb-asia     { background: rgba(168,85,247,0.15);  color: #c084fc; }
-.cb-europe   { background: rgba(59,130,246,0.15);  color: #60a5fa; }
-.cb-namerica { background: rgba(34,197,94,0.15);   color: #4ade80; }
-.cb-samerica { background: rgba(6,182,212,0.15);   color: #22d3ee; }
-.cb-oceania  { background: rgba(239,68,68,0.15);   color: #f87171; }
+.cb-africa   { background: rgba(245,158,11,0.15);  color: light-dark(#986e03, #fbbf24); }
+.cb-asia     { background: rgba(168,85,247,0.15);  color: light-dark(#9c3efa, #c084fc); }
+.cb-europe   { background: rgba(59,130,246,0.15);  color: light-dark(#076eed, #60a5fa); }
+.cb-namerica { background: rgba(34,197,94,0.15);   color: light-dark(#18823e, #4ade80); }
+.cb-samerica { background: rgba(6,182,212,0.15);   color: light-dark(#0b8294, #22d3ee); }
+.cb-oceania  { background: rgba(239,68,68,0.15);   color: light-dark(#ed0c0c, #f87171); }
 
 #result-info {
   font-size: 0.8rem;
@@ -95,7 +95,7 @@
   z-index: 1000;
   align-items: center;
   justify-content: center;
-  background: rgba(0,0,0,0.55);
+  background: light-dark(rgba(255,255,255,0.55), rgba(0,0,0,0.55));
   backdrop-filter: blur(4px);
 }
 #flag-modal.open { display: flex; }

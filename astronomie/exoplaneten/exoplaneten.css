@@ -1,7 +1,7 @@
 /* Ergänzungen zu ../sonnensystem/sonnensystem.css */
 
 :root {
-  --hz: #4ade80;
+  --hz: light-dark(#18823e, #4ade80);
 }
 
 .unsichtbar {
@@ -11,10 +11,10 @@
 #system-wahl {
   font: inherit; font-size: 1.05rem; font-weight: 650; letter-spacing: 0.02em;
   color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
+  background: light-dark(rgba(0,0,0,0.07), rgba(255, 255, 255, 0.05));
   border: 1px solid var(--rand); border-radius: 8px;
   padding: 0.15rem 0.4rem;
-  color-scheme: dark;
+  color-scheme: inherit;
   cursor: pointer;
 }
 #system-wahl:hover { border-color: var(--rand-hover); }

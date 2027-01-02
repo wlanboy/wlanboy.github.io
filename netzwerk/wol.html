@@ -74,9 +74,9 @@
       color: var(--text-muted);
     }
 
-    .code-label.bash { color: #4ade80; }
-    .code-label.file { color: #22d3ee; text-transform: none; letter-spacing: 0.02em; }
-    .code-label.out  { color: #a3a3a3; }
+    .code-label.bash { color: light-dark(#18823e, #4ade80); }
+    .code-label.file { color: light-dark(#0b8294, #22d3ee); text-transform: none; letter-spacing: 0.02em; }
+    .code-label.out  { color: light-dark(#5c5c5c, #a3a3a3); }
 
     pre.code {
       background: var(--surface-2);
@@ -117,7 +117,7 @@
     }
 
     .copy-btn.copied {
-      color: #4ade80;
+      color: light-dark(#18823e, #4ade80);
       border-color: rgba(74,222,128,0.3);
     }
 
@@ -136,25 +136,25 @@
     .callout.warn {
       background: rgba(245,158,11,0.08);
       border: 1px solid rgba(245,158,11,0.2);
-      color: #fbbf24;
+      color: light-dark(#986e03, #fbbf24);
     }
 
     .callout.info {
       background: rgba(59,130,246,0.07);
       border: 1px solid rgba(59,130,246,0.2);
-      color: #93c5fd;
+      color: light-dark(#0470e8, #93c5fd);
     }
 
     .callout.tip {
       background: rgba(34,197,94,0.07);
       border: 1px solid rgba(34,197,94,0.2);
-      color: #86efac;
+      color: light-dark(#11833b, #86efac);
     }
 
     .callout.danger {
       background: rgba(239,68,68,0.07);
       border: 1px solid rgba(239,68,68,0.2);
-      color: #fca5a5;
+      color: light-dark(#ec0808, #fca5a5);
     }
 
     .section-title {
@@ -189,11 +189,11 @@
     .toc li { margin: 0.25rem 0; }
     .toc a {
       font-size: 0.85rem;
-      color: #60a5fa;
+      color: light-dark(#076eed, #60a5fa);
       text-decoration: none;
       transition: color 0.15s;
     }
-    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+    .toc a:hover { color: light-dark(#0470e8, #93c5fd); text-decoration: underline; }
 
     code {
       font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
@@ -202,12 +202,12 @@
       border: 1px solid var(--border);
       border-radius: 3px;
       padding: 1px 5px;
-      color: #22d3ee;
+      color: light-dark(#0b8294, #22d3ee);
     }
 
     /* diff-style highlight for changed output lines */
-    .out-before { color: #f87171; }
-    .out-after  { color: #4ade80; }
+    .out-before { color: light-dark(#ed0c0c, #f87171); }
+    .out-after  { color: light-dark(#18823e, #4ade80); }
     .out-dim    { color: #4b5563; }
 
     .comp-table {
@@ -241,7 +241,7 @@
     .comp-table td:first-child {
       font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
       font-size: 0.8rem;
-      color: #60a5fa;
+      color: light-dark(#076eed, #60a5fa);
       white-space: nowrap;
     }
 
@@ -264,7 +264,7 @@
       .comp-table th, .comp-table td { padding-left: 0.4rem; padding-right: 0.4rem; overflow-wrap: anywhere; }
     }
 
-    .cmt { color: #6b7280; }
+    .cmt { color: light-dark(#7f8694, #6b7280); }
     .light .cmt { color: #6b7280; }
 
     kbd {
@@ -277,11 +277,12 @@
       background: var(--surface-2);
     }
 
-    .step a { color: #60a5fa; }
+    .step a { color: light-dark(#076eed, #60a5fa); }
     .light .step a { color: #1d4ed8; }
   </style>
 </head>
 <body>
+<script src="../shared/theme.js"></script>
 
 <header>
   <div class="header-title">Wake-on-LAN</div>

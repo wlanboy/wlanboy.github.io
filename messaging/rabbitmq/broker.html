@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="broker.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <!-- ═══════════════════ NAV ═══════════════════ -->
 <nav>
@@ -115,7 +116,7 @@
       Das Filtern passiert <strong>im Broker, vor dem Speichern</strong>. Eine Queue, deren Binding nicht passt,
       bekommt keine Kopie, und ihr Consumer liest nichts. Bei Kafka liest dagegen jede Consumer Group jedes Event
       des Topics und verwirft nicht passende Events erst im Client
-      (siehe <a href="../kafka/bad-case.html" style="color:#60a5fa">Kafka Bad Case</a>).
+      (siehe <a href="../kafka/bad-case.html" style="color:light-dark(#076eed, #60a5fa)">Kafka Bad Case</a>).
     </p>
   </div>
 </section>
@@ -124,6 +125,7 @@
 <section id="queues">
   <h2><span class="num">3</span> Queue-Typen</h2>
 
+  <div class="table-wrap">
   <table>
     <thead>
       <tr><th></th><th>Classic Queue</th><th>Quorum Queue</th><th>Stream</th></tr>
@@ -137,6 +139,7 @@
       <tr><td><strong>Einsatz</strong></td><td>temporäre, exklusive oder Reply-Queues</td><td>Standard für dauerhafte Arbeits-Queues</td><td>Broadcast, Replay, große Backlogs</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="card warn">
     <p style="margin-bottom:0">
@@ -268,7 +271,7 @@ def on_message(channel, method, props, body):
   <div class="card warn">
     <p style="margin-bottom:0">
       Diese Stärken gelten für kurze Queues, die Consumer schnell leeren. Welche Muster RabbitMQ teuer oder instabil
-      machen, zeigt die Seite <a href="bad-case.html" style="color:#60a5fa">Bad Use Cases</a>.
+      machen, zeigt die Seite <a href="bad-case.html" style="color:light-dark(#076eed, #60a5fa)">Bad Use Cases</a>.
     </p>
   </div>
 </section>
@@ -277,6 +280,7 @@ def on_message(channel, method, props, body):
 <section id="kafka">
   <h2><span class="num">6</span> Vergleich mit Kafka</h2>
 
+  <div class="table-wrap">
   <table>
     <thead>
       <tr><th></th><th>RabbitMQ (Queues)</th><th>Kafka</th></tr>
@@ -292,6 +296,7 @@ def on_message(channel, method, props, body):
       <tr><td><strong>Stark bei</strong></td><td>Aufgaben-Queues, selektives Routing, Request/Reply, IoT</td><td>Event-Logs, Replay, Stream-Processing, sehr hoher Durchsatz</td></tr>
     </tbody>
   </table>
+  </div>
 </section>
 
 </main>

@@ -1,9 +1,9 @@
 /* Ergänzungen für bad-case.html, baut auf style.css auf */
-:root { --c-risk: #e05c7a; }
+:root { --c-risk: light-dark(#d83157, #e05c7a); }
 
 nav a.nav-back { margin-left: auto; }
 
-.b-risk { background: rgba(224,92,122,.2); color: #f4879c; }
+.b-risk { background: rgba(224,92,122,.2); color: light-dark(#e2153c, #f4879c); }
 
 .filter-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.6rem 0 .4rem; }
 .filter-bar button {
@@ -12,7 +12,7 @@ nav a.nav-back { margin-left: auto; }
   padding: .35rem .9rem; cursor: pointer;
 }
 .filter-bar button:hover { color: var(--text); border-color: var(--border-hover); }
-.filter-bar button.active { color: #fff; background: rgba(224,92,122,.18); border-color: rgba(224,92,122,.55); }
+.filter-bar button.active { color: light-dark(#141414, #fff); background: rgba(224,92,122,.18); border-color: rgba(224,92,122,.55); }
 
 .ap-card { border-left: 3px solid var(--c-risk); margin-bottom: 1.2rem; }
 .ap-card .ap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .8rem; }
@@ -20,15 +20,21 @@ nav a.nav-back { margin-left: auto; }
 .ap-rows { display: grid; grid-template-columns: 7.5rem 1fr; gap: .45rem 1rem; }
 .ap-rows dt { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding-top: .15rem; }
 .ap-rows dd { margin: 0; }
-.ap-rows dt.sym { color: #f4879c; }
-.ap-rows dt.why { color: #fbbf24; }
-.ap-rows dt.see { color: #60a5fa; }
-.ap-rows dt.fix { color: #4ade80; }
+.ap-rows dt.sym { color: light-dark(#e2153c, #f4879c); }
+.ap-rows dt.why { color: light-dark(#986e03, #fbbf24); }
+.ap-rows dt.see { color: light-dark(#076eed, #60a5fa); }
+.ap-rows dt.fix { color: light-dark(#18823e, #4ade80); }
 .ap-rows dt.src { color: var(--muted); }
 .ap-rows dd.src { font-size: .82rem; color: var(--muted); }
-.ap-rows dd.src a { color: #60a5fa; }
+.ap-rows dd.src a { color: light-dark(#076eed, #60a5fa); }
 .ap-rows pre { margin: .5rem 0 0; }
 @media (max-width: 640px) { .ap-rows { grid-template-columns: 1fr; } .ap-rows dd { margin-bottom: .5rem; } }
 
 section[hidden] { display: none; }
-#uebersicht a { color: #60a5fa; }
+#uebersicht a { color: light-dark(#076eed, #60a5fa); }
+
+/* schmale Bildschirme */
+.table-wrap { overflow-x: auto; }
+.table-wrap table { min-width: 760px; }
+@media (max-width: 800px) { :not(pre) > code { overflow-wrap: anywhere; } }
+.ap-rows > * { min-width: 0; }

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="bad-case.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">Knative</span>
@@ -169,7 +170,7 @@
       <dt class="sym">Symptom</dt><dd>Zertifikate werden nicht ausgestellt, die Certificate-Ressource bleibt auf <code>Ready False</code>, oder HTTP-Anfragen werden nicht auf HTTPS umgeleitet.</dd>
       <dt class="why">Ursache</dt><dd>Wildcard-Zertifikate pro Namespace (<code>namespace-wildcard-cert-selector</code>) funktionieren nur mit der DNS-01-Challenge. Mit HTTP-01 muss der Hostname jedes Service per DNS auf die IP des Ingress zeigen. Pro-Service-Zertifikate und Wildcard-Zertifikate pro Namespace lassen sich nicht gleichzeitig nutzen. <code>http-protocol</code> steht per Default auf <code>Enabled</code>, Knative liefert also auch über HTTP aus und leitet nicht um.</dd>
       <dt class="see">Erkennen</dt><dd><code>kubectl describe certificate</code> und die Challenge-Ressourcen von cert-manager zeigen, woran die Ausstellung scheitert.</dd>
-      <dt class="fix">Lösung</dt><dd>Für Wildcard-Zertifikate einen Issuer mit DNS-01 verwenden. Nach Änderungen am Selector den Serving-Controller neu starten. Für die Umleitung <code>http-protocol: Redirected</code> in <code>config-network</code> setzen. Let's-Encrypt-Zertifikate gelten 90 Tage, cert-manager muss sie also verlängern können.</dd>
+      <dt class="fix">Lösung</dt><dd>Die Automatik ist per Default aus. Dafür cert-manager installieren, den Issuer in <code>config-certmanager</code> (<code>issuerRef</code>) eintragen, in <code>config-network</code> <code>external-domain-tls: Enabled</code> setzen und den Serving-Controller neu starten. Für Wildcard-Zertifikate einen Issuer mit DNS-01 verwenden. Nach Änderungen am Selector den Serving-Controller neu starten. Für die Umleitung <code>http-protocol: Redirected</code> in <code>config-network</code> setzen. Let's-Encrypt-Zertifikate gelten 90 Tage, cert-manager muss sie also verlängern können.</dd>
       <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/serving/encryption/external-domain-tls/">knative.dev: External domain TLS</a></dd>
     </dl>
   </div>
@@ -184,8 +185,8 @@
     <dl class="ap-rows">
       <dt class="sym">Symptom</dt><dd>Producer bekommen HTTP 202, einzelne Events kommen aber nie beim Trigger an. Es gibt keine Fehlermeldung und keinen Eintrag in einer Dead Letter Sink.</dd>
       <dt class="why">Ursache</dt><dd>Der Default-Broker <code>MTChannelBasedBroker</code> nutzt ohne weitere Konfiguration den InMemoryChannel. Die Doku sagt dazu, er sei „best effort“ und solle nicht in Produktion laufen. Der <code>imc-dispatcher</code> hält Events nur im Speicher. Startet er neu, etwa durch OOMKill, Eviction oder ein Update, sind wartende Events weg. Issue #2666 beschreibt zusätzlich Verluste unter CPU-Last ohne Neustart.</dd>
-      <dt class="see">Erkennen</dt><dd>In <code>config-br-defaults</code> und <code>default-ch-webhook</code> im Namespace <code>knative-eventing</code> steht, welcher Channel und welche Broker-Klasse gelten. Neustarts von <code>imc-dispatcher</code> fallen mit Lücken in den Daten zusammen.</dd>
-      <dt class="fix">Lösung</dt><dd>In Produktion den Kafka-Broker oder einen <code>MTChannelBasedBroker</code> mit KafkaChannel verwenden und die Defaults in <code>config-br-defaults</code> umstellen. Die Defaults wirken nur auf Broker, die danach angelegt werden.</dd>
+      <dt class="see">Erkennen</dt><dd>In <code>config-br-defaults</code> im Namespace <code>knative-eventing</code> stehen die Broker-Klasse und die ConfigMap, die den Channel festlegt, in der Standardinstallation <code>config-br-default-channel</code>. <code>default-ch-webhook</code> gilt nur für Channels, die ohne Typ angelegt werden. Neustarts von <code>imc-dispatcher</code> fallen mit Lücken in den Daten zusammen.</dd>
+      <dt class="fix">Lösung</dt><dd>In Produktion den Kafka-Broker oder einen <code>MTChannelBasedBroker</code> mit KafkaChannel verwenden und dafür die Defaults in <code>config-br-defaults</code> oder <code>config-br-default-channel</code> umstellen. Die Defaults wirken nur auf Broker, die danach angelegt werden.</dd>
       <dt class="src">Quelle</dt><dd class="src"><a href="https://knative.dev/docs/eventing/channels/channels-crds/">knative.dev: Available channels</a>, <a href="https://github.com/knative/eventing/issues/2597">knative/eventing#2597</a>, <a href="https://github.com/knative/eventing/issues/2666">#2666</a></dd>
     </dl>
   </div>
@@ -250,6 +251,7 @@
 <section id="uebersicht">
   <h2><span class="num">5</span> Übersicht</h2>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Fehlerbild</th><th>Stellschraube</th></tr></thead>
     <tbody>
@@ -272,6 +274,7 @@
       <tr><td><a href="#bc-kafka">Kafka-Broker blockiert</a></td><td><code>delivery.order</code>, <code>delivery.timeout</code>, Partitionen</td></tr>
     </tbody>
   </table>
+  </div>
 </section>
 
 </main>

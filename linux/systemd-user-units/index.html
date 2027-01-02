@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">User Units</span>
@@ -58,6 +59,7 @@
 <section id="uebersicht">
   <h2><span class="num">2</span> Kurzübersicht</h2>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Thema</th><th>System Unit</th><th>User Unit</th></tr></thead>
     <tbody>
@@ -81,6 +83,7 @@
       <tr><td><code>.mount</code>, <code>.swap</code>, <code>WakeSystem=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span></td></tr>
     </tbody>
   </table>
+  </div>
 </section>
 
 <!-- ═══════════════════ 3. ABHÄNGIGKEITEN ═══════════════════ -->
@@ -181,12 +184,13 @@
         <li>laufen Timer nur, solange jemand eingeloggt ist,</li>
         <li>wird <code>/run/user/&lt;UID&gt;</code> gelöscht, also auch alles aus <code>RuntimeDirectory=</code>.</li>
       </ul>
-      <p>Linger setzt root mit <code>loginctl enable-linger &lt;user&gt;</code>. <code>OnStartupSec=</code> in Timern
+      <p>Für den eigenen User setzt man Linger selbst mit <code>loginctl enable-linger</code>, für andere User
+         braucht <code>loginctl enable-linger &lt;user&gt;</code> root. <code>OnStartupSec=</code> in Timern
          zählt ab dem Start des User-Managers, nicht ab dem Booten.</p>
     </div>
   </div>
 
-<pre><code><span class="cm"># Linger setzen und prüfen</span>
+<pre><code><span class="cm"># Linger für einen Dienst-User setzen (als root) und prüfen</span>
 <span class="kw">loginctl</span> enable-linger <span class="str">svc-app</span>
 <span class="kw">loginctl</span> show-user <span class="str">svc-app</span> <span class="val">-p</span> Linger
 <span class="kw">ls</span> <span class="str">/var/lib/systemd/linger/</span></code></pre>
@@ -221,8 +225,9 @@
     </div>
     <div class="card disk">
       <h3><code>OOMScoreAdjust=</code></h3>
-      <p><code>user@.service</code> setzt 100. User Units erben den Wert und können ihn nur erhöhen. Senken braucht
-         <code>CAP_SYS_RESOURCE</code>. Bei Speichermangel trifft der OOM Killer User Units also eher als System-Dienste.</p>
+      <p><code>user@.service</code> läuft mit 100. User Units starten seit systemd 250 mit 200 und lassen sich bis auf
+         100 senken <span class="badge b-server">getestet</span>. Darunter braucht es <code>CAP_SYS_RESOURCE</code>. Bei
+         Speichermangel trifft der OOM Killer User Units also eher als System-Dienste.</p>
     </div>
   </div>
 </section>
@@ -259,6 +264,7 @@
 <pre><code><span class="kw">cat</span> <span class="str">/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers</span>
 <span class="cm"># cpu memory pids   (RHEL 9: memory pids)</span></code></pre>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Funktioniert</th><th>Wirkungslos ohne weitere Delegation</th></tr></thead>
     <tbody>
@@ -267,6 +273,7 @@
       <tr><td><span class="badge b-server">pids</span> <code>TasksMax=</code></td><td><span class="badge b-disk">devices</span> <code>DeviceAllow=</code>, <code>DevicePolicy=</code></td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="grid-2">
     <div class="card risk">
@@ -302,6 +309,7 @@
      Voraussetzung sind unprivilegierte User-Namespaces im Kernel. Auf RHEL sind sie aktiv, solange
      <code>user.max_user_namespaces</code> größer 0 ist. Rootless Podman braucht das ebenfalls.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>systemd</th><th>Distribution (Beispiele)</th><th>Verhalten</th></tr></thead>
     <tbody>
@@ -309,6 +317,7 @@
       <tr><td>ab 254</td><td>Ubuntu 24.04 (255), RHEL 10 (257)</td><td><span class="badge b-server">automatisch</span> jede Sandboxing-Option schaltet <code>PrivateUsers=yes</code> zu</td></tr>
     </tbody>
   </table>
+  </div>
 
   <p>Fehlt die Unterstützung, fallen einige Optionen ohne Fehlermeldung weg. Auf Ubuntu mit eingeschränkten
      User-Namespaces (AppArmor) zeigte eine User Unit mit <code>PrivateTmp=yes</code> weiterhin das normale
@@ -340,6 +349,7 @@
 
   <p>Die <code>*Directory=</code>-Optionen und Specifier zeigen in User Units auf XDG-Verzeichnisse.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Option</th><th>Specifier</th><th>System Unit</th><th>User Unit (Standard)</th></tr></thead>
     <tbody>
@@ -352,6 +362,7 @@
       <tr><td>keine</td><td><code>%u</code>, <code>%U</code></td><td><code>root</code>, <code>0</code></td><td>Name und UID des Users</td></tr>
     </tbody>
   </table>
+  </div>
   <p class="callout"><code>~/.local/state</code> gilt upstream ab systemd 254. In systemd 252 zeigen
      <code>StateDirectory=</code> und <code>%S</code> auf <code>~/.config</code>, <code>LogsDirectory=</code> und
      <code>%L</code> auf <code>~/.config/log</code>. Red Hat hat die neuen Pfade mit <code>systemd-252-66</code>

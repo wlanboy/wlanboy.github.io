@@ -1,17 +1,17 @@
 /* Farbpalette aller Seiten */
 :root {
-    --bg-start: #1a1c29;
-    --bg-end: #0d0e14;
-    --card-bg: #21232f;
-    --card-border: #363a4a;
-    --cell-dead: #2b2e3d;
-    --cell-border: #363a4a;
-    --cell-live: #2ee6a6;
+    --bg-start: light-dark(#e8e9ee, #1a1c29);
+    --bg-end: light-dark(#f4f4f6, #0d0e14);
+    --card-bg: light-dark(#e4e5ea, #21232f);
+    --card-border: light-dark(#d5d6dc, #363a4a);
+    --cell-dead: light-dark(#dddee3, #2b2e3d);
+    --cell-border: light-dark(#d5d6dc, #363a4a);
+    --cell-live: light-dark(#0f8059, #2ee6a6);
     --cell-live-glow: rgba(46, 230, 166, 0.55);
-    --text-primary: #f2f3f7;
-    --text-muted: #8b8fa3;
-    --accent: #5b7cfa;
-    --accent-hover: #7590ff;
-    --ant-color: #ff6b6b;
-    --spiral-color: #ffb347;
+    --text-primary: light-dark(#111218, #f2f3f7);
+    --text-muted: light-dark(#5a6782, #8b8fa3);
+    --accent: light-dark(#3d64f9, #5b7cfa);
+    --accent-hover: light-dark(#4267ff, #7590ff);
+    --ant-color: light-dark(#e50000, #ff6b6b);
+    --spiral-color: light-dark(#ad6600, #ffb347);
 }

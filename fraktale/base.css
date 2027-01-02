@@ -57,7 +57,7 @@ body {
     padding: 16px;
     background: var(--card-bg);
     border-radius: 16px;
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 20px 45px light-dark(rgba(0,0,0,0.14), rgba(0, 0, 0, 0.45));
     width: fit-content;
     max-width: 100%;
     overflow: auto;
@@ -135,3 +135,6 @@ body {
     color: var(--text-muted);
     font-size: 0.8rem;
 }
+
+/* Die Zeichenflächen bleiben auch im hellen Design dunkel, ihre Farben sind dafür gewählt. */
+body.light .board-card:has(canvas), body.light .board-card:has(.cell) { color-scheme: dark; color: var(--text-primary); background: #0d0e14; }

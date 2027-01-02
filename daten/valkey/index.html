@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">Valkey</span>
@@ -58,6 +59,7 @@
 <section id="herkunft">
   <h2><span class="num">2</span> Herkunft: der Fork von Redis</h2>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Zeitpunkt</th><th>Ereignis</th></tr></thead>
     <tbody>
@@ -71,6 +73,7 @@
       <tr><td>November 2026</td><td>Valkey 9.2: RDB-Snapshots ohne Fork (per Default aus), <code>XACKDEL</code> und <code>DELEX</code>. Aktuell ist 9.2.2 vom 9. Dezember 2026 mit Sicherheitsfixes.</td></tr>
     </tbody>
   </table>
+  </div>
 
   <p class="callout">Wer von Redis OSS bis 7.2 kommt, tauscht meist nur das Container-Image. Datendateien (RDB, AOF) aus Redis 7.4 und
      neuer kann Valkey nicht lesen, neuere Redis-Befehle fehlen ihm. Die Unterschiede
@@ -84,6 +87,7 @@
   <p>Valkey speichert mehr als Strings. Die Datentypen bringen eigene, atomare Befehle mit. Viele Aufgaben, für die man
      sonst lesen, ändern und zurückschreiben müsste, erledigt damit ein einziger Befehl auf dem Server.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Typ</th><th>Typische Nutzung</th><th>Beispiel</th></tr></thead>
     <tbody>
@@ -97,6 +101,7 @@
       <tr><td><span class="badge b-disk">Bitmap, Geo</span></td><td>Tagesaktivität pro Nutzer, Umkreissuche</td><td><code>SETBIT</code>, <code>GEOSEARCH</code></td></tr>
     </tbody>
   </table>
+  </div>
 
   <p class="callout">Über Module kommen weitere Fähigkeiten dazu, etwa JSON-Dokumente, Bloom-Filter und Suche. Sie sind
      nicht Teil des Basis-Images und müssen eigens geladen werden.</p>
@@ -184,6 +189,7 @@
 <section id="persistenz">
   <h2><span class="num">6</span> Persistenz: RDB, AOF oder gar nicht</h2>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Modus</th><th>Wie</th><th>Datenverlust bei Absturz</th><th>Passt für</th></tr></thead>
     <tbody>
@@ -193,6 +199,7 @@
       <tr><td><span class="badge b-client">keine</span></td><td><code>save ""</code> und <code>appendonly no</code></td><td>alles</td><td>reiner Cache</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="card disk">
     <h3>save-Regeln lesen</h3>
@@ -250,6 +257,7 @@
   </div>
 
   <h3>Eviction-Policy wählen</h3>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Policy</th><th>Verhalten bei vollem Speicher</th><th>Passt für</th></tr></thead>
     <tbody>
@@ -259,6 +267,7 @@
       <tr><td><code>volatile-ttl</code></td><td>verdrängt zuerst Keys, die bald ablaufen</td><td>Caches mit unterschiedlich langen TTLs</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="card risk">
     <h3>Grenzen dieses Setups</h3>

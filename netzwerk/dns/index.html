@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">DNS</span>
@@ -83,12 +84,13 @@
   <div class="card backup">
     <h3>systemd-resolved</h3>
     <p>Auf Ubuntu verweist <code>/etc/resolv.conf</code> auf den lokalen Stub <code>127.0.0.53</code>. Die echten Server und
-       Caches zeigt <code>resolvectl</code>. Der Befehl <code>dig</code> liest zwar <code>/etc/resolv.conf</code>, übergeht aber
-       <code>/etc/hosts</code> und <code>nsswitch.conf</code>. Was eine Anwendung sieht, zeigt
+       Caches zeigt <code>resolvectl</code>. Der Befehl <code>dig</code> liest <code>/etc/resolv.conf</code>
+       und übergeht <code>nsswitch.conf</code>. Über den Stub bekommt er trotzdem die Einträge aus
+       <code>/etc/hosts</code>, weil systemd-resolved sie selbst beantwortet. Was eine Anwendung sieht, zeigt
        <code>getent ahosts</code>.</p>
   </div>
 <pre><code><span class="kw">getent</span> ahosts example.com      <span class="cm"># wie die Anwendung, mit /etc/hosts</span>
-<span class="kw">dig</span> example.com                <span class="cm"># nur DNS, zeigt TTL und Server</span>
+<span class="kw">dig</span> example.com                <span class="cm"># DNS-Abfrage, zeigt TTL und Server</span>
 <span class="kw">resolvectl</span> status              <span class="cm"># echte Server pro Interface</span>
 <span class="kw">resolvectl</span> flush-caches        <span class="cm"># lokalen Cache leeren</span></code></pre>
 </section>
@@ -315,7 +317,7 @@ example.com.  <span class="val">17</span>  IN  A  104.20.23.154</code></pre>
 
   <p>Beim DNS-Failover prüft ein Dienst die Server und ändert bei einem Ausfall den A-Record. Das kommt ohne Load Balancer
      aus, der selbst ausfallen könnte. Das Repo
-     <a href="https://github.com/wlanboy/failoverdns" target="_blank" rel="noopener" style="color:#60a5fa">failoverdns</a> zeigt
+     <a href="https://github.com/wlanboy/failoverdns" target="_blank" rel="noopener" style="color:light-dark(#076eed, #60a5fa)">failoverdns</a> zeigt
      das Prinzip mit NodePing als Prüfdienst und Cloudflare als DNS-Anbieter.</p>
 
   <p>Die Umschaltzeit setzt sich aus mehreren Teilen zusammen. Ein Rechenbeispiel für ein Skript, das per Cron alle fünf

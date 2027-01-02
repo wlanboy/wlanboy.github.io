@@ -39,7 +39,7 @@
       text-transform: uppercase; padding: 3px 10px;
       border-radius: var(--radius-sm) var(--radius-sm) 0 0;
       background: var(--surface-2); border: 1px solid var(--border); border-bottom: none;
-      color: #4ade80;
+      color: light-dark(#18823e, #4ade80);
     }
     pre.code {
       background: var(--surface-2); border: 1px solid var(--border);
@@ -55,19 +55,19 @@
       background: var(--glass); color: var(--text-muted); cursor: pointer;
     }
     .copy-btn:hover { background: var(--glass-hover); color: var(--text); }
-    .copy-btn.copied { color: #4ade80; border-color: rgba(74,222,128,0.3); }
+    .copy-btn.copied { color: light-dark(#18823e, #4ade80); border-color: rgba(74,222,128,0.3); }
 
     .callout {
       display: flex; gap: 0.75rem; padding: 0.85rem 1rem; border-radius: var(--radius-sm);
       margin: 1rem 0; font-size: 0.85rem; line-height: 1.6;
     }
-    .callout.info { background: rgba(59,130,246,0.07); border: 1px solid rgba(59,130,246,0.2); color: #93c5fd; }
-    .callout.warn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); color: #fbbf24; }
+    .callout.info { background: rgba(59,130,246,0.07); border: 1px solid rgba(59,130,246,0.2); color: light-dark(#0470e8, #93c5fd); }
+    .callout.warn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); color: light-dark(#986e03, #fbbf24); }
 
     code {
       font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace; font-size: 0.82em;
       background: var(--surface-2); border: 1px solid var(--border); border-radius: 3px;
-      padding: 1px 5px; color: #22d3ee;
+      padding: 1px 5px; color: light-dark(#0b8294, #22d3ee);
     }
 
     .comp-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 1rem 0; }
@@ -93,7 +93,7 @@
     }
     .toc ol { margin: 0; padding-left: 1.4rem; columns: 2; column-gap: 2rem; font-size: 0.88rem; line-height: 1.8; }
     .toc a { color: var(--text); text-decoration: none; }
-    .toc a:hover { color: #4ade80; }
+    .toc a:hover { color: light-dark(#18823e, #4ade80); }
     .step { scroll-margin-top: 1rem; }
     .step h3 { font-size: 0.95rem; margin: 1.25rem 0 0.5rem; }
 
@@ -113,6 +113,7 @@
   </style>
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <header>
   <div class="header-title">Minecraft unter Linux</div>

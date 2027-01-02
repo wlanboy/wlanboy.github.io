@@ -1,11 +1,11 @@
 :root {
-  --bg: #05050a;
-  --text: #f1f5f9;
-  --text-muted: #8892a4;
-  --glas: rgba(17, 17, 25, 0.72);
-  --rand: rgba(255, 255, 255, 0.09);
-  --rand-hover: rgba(255, 255, 255, 0.22);
-  --akzent: #f59e0b;
+  --bg: light-dark(#f0f2f5, #05050a);
+  --text: light-dark(#0f172a, #f1f5f9);
+  --text-muted: light-dark(#5a6782, #8892a4);
+  --glas: light-dark(rgba(255,255,255,0.95), rgba(17, 17, 25, 0.72));
+  --rand: light-dark(rgba(0,0,0,0.12), rgba(255, 255, 255, 0.09));
+  --rand-hover: light-dark(rgba(0,0,0,0.29), rgba(255, 255, 255, 0.22));
+  --akzent: light-dark(#9e6506, #f59e0b);
   --radius: 12px;
 }
 
@@ -29,7 +29,7 @@ body {
   border-radius: var(--radius);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 32px light-dark(rgba(0,0,0,0.15), rgba(0, 0, 0, 0.5));
 }
 
 /* ─── Kopf ─── */
@@ -44,7 +44,7 @@ body {
 /* ─── Knöpfe ─── */
 .knopf {
   font: inherit; color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
+  background: light-dark(rgba(0,0,0,0.07), rgba(255, 255, 255, 0.05));
   border: 1px solid var(--rand);
   border-radius: 8px;
   min-width: 2.5rem; height: 2.5rem; padding: 0 0.7rem;
@@ -55,9 +55,9 @@ body {
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   white-space: nowrap;
 }
-.knopf:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--rand-hover); }
+.knopf:hover { background: light-dark(rgba(0,0,0,0.13), rgba(255, 255, 255, 0.1)); border-color: var(--rand-hover); }
 .knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
-.knopf.aktiv { border-color: var(--akzent); color: #fde7b0; background: rgba(245, 158, 11, 0.14); }
+.knopf.aktiv { border-color: var(--akzent); color: light-dark(#966c04, #fde7b0); background: rgba(245, 158, 11, 0.14); }
 .knopf.klein { height: 2.1rem; font-size: 0.82rem; }
 
 /* ─── Steuerung ─── */
@@ -91,7 +91,7 @@ body {
 #info[hidden] { display: none; }
 #info-zu { position: absolute; top: 0.6rem; right: 0.6rem; min-width: 2.1rem; padding: 0; }
 #info h2 { font-size: 1.2rem; margin-bottom: 0.5rem; padding-right: 2.5rem; }
-#info p { font-size: 0.85rem; line-height: 1.5; color: #cbd2dc; margin-bottom: 0.8rem; }
+#info p { font-size: 0.85rem; line-height: 1.5; color: light-dark(#252a32, #cbd2dc); margin-bottom: 0.8rem; }
 #info #info-art { font-size: 0.75rem; color: var(--text-muted); margin: -0.35rem 0 0.6rem; }
 #info dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.8rem; font-size: 0.8rem; }
 #info dt { color: var(--text-muted); }
@@ -126,3 +126,8 @@ body {
   .trenner { display: none; }
   #info { top: 4.2rem; right: 0.5rem; width: calc(100vw - 1rem); max-height: calc(100vh - 23rem); }
 }
+
+/* Die Szene bleibt auch im hellen Design dunkel, nur die Bedienfelder werden hell. */
+html body.light { color-scheme: dark; background: #05050a; }
+html body.light .glas { color-scheme: light; color: var(--text); }
+html body.light .glas canvas { background: #05050a; border-radius: 8px; }

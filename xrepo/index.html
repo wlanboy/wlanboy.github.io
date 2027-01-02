@@ -12,23 +12,12 @@
   -->
   <style>
     :root {
-      color-scheme: light dark;
-      --bg: #f6f7f9;
-      --fg: #1d2330;
-      --muted: #5b6475;
-      --line: #d5d9e0;
-      --accent: #0b5cad;
-      --tab-active: #ffffff;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #161a21;
-        --fg: #e4e7ec;
-        --muted: #9aa3b2;
-        --line: #2d3440;
-        --accent: #6aa8ec;
-        --tab-active: #222832;
-      }
+      --bg: light-dark(#f6f7f9, #161a21);
+      --fg: light-dark(#1d2330, #e4e7ec);
+      --muted: light-dark(#5b6475, #9aa3b2);
+      --line: light-dark(#d5d9e0, #2d3440);
+      --accent: light-dark(#0b5cad, #6aa8ec);
+      --tab-active: light-dark(#ffffff, #222832);
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
@@ -98,6 +87,7 @@
   </style>
 </head>
 <body>
+<script src="../shared/theme.js"></script>
   <header>
     <div class="title"><a href="../index.html">← Übersicht</a>XRepository REST API</div>
     <div role="tablist" aria-label="Redoc-Version">

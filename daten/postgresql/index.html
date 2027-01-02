@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">PostgreSQL</span>
@@ -55,6 +56,7 @@
     </div>
   </div>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Zeitpunkt</th><th>Ereignis</th></tr></thead>
     <tbody>
@@ -67,6 +69,7 @@
       <tr><td>November 2026</td><td>PostgreSQL 19 mit <code>REPACK</code>, <code>WAIT FOR LSN</code> und Plan Advice.</td></tr>
     </tbody>
   </table>
+  </div>
 </section>
 
 <!-- ═══════════════════ 2. VERSIONEN ═══════════════════ -->
@@ -77,6 +80,7 @@
      Sicherheitsfixes kommen mindestens jedes Quartal. Ein Minor-Update tauscht nur die Binaries, das Datenformat
      bleibt gleich. Ein Major-Update braucht <code>pg_upgrade</code>, Dump und Restore oder logische Replikation.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Version</th><th>Aktuelle Minor</th><th>Erschienen</th><th>Support bis</th></tr></thead>
     <tbody>
@@ -87,6 +91,7 @@
       <tr><td><span class="badge b-risk">15</span></td><td>15.20</td><td>13.10.2022</td><td>November 2027</td></tr>
     </tbody>
   </table>
+  </div>
 
   <p class="callout">PostgreSQL 19 kam rund zwei Monate später als üblich. Als Grund nennen Berichte eine Welle neu
      gefundener Fehler und Sicherheitslücken, die zum großen Teil mit Hilfe von KI-Werkzeugen gefunden wurden.
@@ -157,6 +162,7 @@
      und liest weiter die alte Version, ohne zu warten.</p>
 
   <h3>Isolation Levels</h3>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Level</th><th>Was die Transaktion sieht</th><th>Hinweis</th></tr></thead>
     <tbody>
@@ -165,6 +171,7 @@
       <tr><td><span class="badge b-risk">Serializable</span></td><td>wie Repeatable Read, zusätzlich Prüfung auf Abhängigkeiten</td><td>PostgreSQL nutzt Serializable Snapshot Isolation (SSI). Die Anwendung muss bei SQLSTATE <code>40001</code> die Transaktion wiederholen.</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="grid-2">
     <div class="card server">
@@ -236,6 +243,7 @@
   </div>
 
   <h3>Tabellen wirklich verkleinern</h3>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Befehl</th><th>Wirkung</th><th>Sperre</th></tr></thead>
     <tbody>
@@ -245,6 +253,7 @@
       <tr><td><code>REPACK (CONCURRENTLY)</code> <span class="badge b-server">19</span></td><td>wie <code>REPACK</code>, Lesen und Schreiben laufen weiter</td><td>nur kurz exklusiv für den Tausch am Ende</td></tr>
     </tbody>
   </table>
+  </div>
   <p class="callout"><code>REPACK (CONCURRENTLY)</code> braucht einen Primary Key oder einen Index als Replica Identity. Es geht nicht
      bei partitionierten oder <code>UNLOGGED</code>-Tabellen und nicht in einem Transaktionsblock. Alle
      <code>REPACK</code>-Varianten brauchen vorübergehend freien Platz für eine Kopie der Tabelle samt Indizes. Vor Version 19 war
@@ -278,16 +287,23 @@
   <p class="diagram-caption">Physische Replikation überträgt das WAL Byte für Byte an Standbys. Logische Replikation
      überträgt Zeilenänderungen einzelner Tabellen an eine unabhängige Datenbank.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th></th><th>Physisch (Streaming)</th><th>Logisch (Publication/Subscription)</th></tr></thead>
     <tbody>
-      <tr><td>Umfang</td><td>der ganze Cluster mit allen Datenbanken</td><td>ausgewählte Tabellen, seit 19 auch Sequenzen</td></tr>
+      <tr><td>Umfang</td><td>der ganze Cluster mit allen Datenbanken</td><td>ausgewählte Tabellen, seit 19 Sequenzen nur auf Abruf</td></tr>
       <tr><td>Ziel</td><td>Standby, nur lesbar (Hot Standby)</td><td>normale, beschreibbare Datenbank</td></tr>
       <tr><td>Versionen</td><td>gleiche Major-Version</td><td>über Major-Versionen hinweg, daher nützlich für Upgrades</td></tr>
       <tr><td>DDL</td><td>wird mit übertragen</td><td>wird nicht übertragen, Schema muss vorher passen</td></tr>
       <tr><td>Einsatz</td><td>Hochverfügbarkeit, Lese-Replicas, Backups vom Standby</td><td>Upgrades, Teil-Replikation, Datenfluss in andere Systeme</td></tr>
     </tbody>
   </table>
+  </div>
+
+  <p class="callout">Logische Replikation überträgt Änderungen an Sequenzen nicht laufend. Vor einem Switchover oder
+     Upgrade auf den Subscriber führt man dort <code>ALTER SUBSCRIPTION … REFRESH SEQUENCES</code> aus, sobald keine
+     Schreibzugriffe mehr kommen. Das setzt PostgreSQL 19 auch auf dem Publisher voraus. Bei älteren Publishern setzt
+     man die Sequenzen selbst, etwa mit <code>setval</code>.</p>
 
   <div class="grid-2">
     <div class="card backup">
@@ -312,6 +328,7 @@
 <section id="indizes">
   <h2><span class="num">7</span> Indextypen</h2>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Typ</th><th>Gut für</th><th>Beispiel</th></tr></thead>
     <tbody>
@@ -322,6 +339,7 @@
       <tr><td><span class="badge b-disk">BRIN</span></td><td>sehr große Tabellen, deren Werte mit der physischen Reihenfolge korrelieren. Winzig, speichert nur Min/Max pro Seitenblock.</td><td>Zeitreihen, Logs, die nur angehängt werden</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="grid-3">
     <div class="card server">
@@ -396,6 +414,7 @@
   <p class="diagram-caption">Viele Client-Verbindungen teilen sich wenige Server-Verbindungen. Im Transaction-Modus
      bekommt ein Client nur für die Dauer einer Transaktion ein Backend.</p>
 
+  <div class="table-wrap">
   <table>
     <thead><tr><th>PgBouncer-Modus</th><th>Backend gehört dem Client</th><th>Einschränkungen</th></tr></thead>
     <tbody>
@@ -404,6 +423,7 @@
       <tr><td><code>statement</code></td><td>für ein Statement</td><td>keine Transaktionen über mehrere Statements</td></tr>
     </tbody>
   </table>
+  </div>
 
   <h3>Backup und Restore</h3>
   <div class="grid-2">
@@ -456,6 +476,7 @@
   </div>
 
   <h3>Erste Parameter, die man anfasst</h3>
+  <div class="table-wrap">
   <table>
     <thead><tr><th>Parameter</th><th>Default</th><th>Hinweis</th></tr></thead>
     <tbody>
@@ -468,6 +489,7 @@
       <tr><td><code>password_encryption</code></td><td><code>scram-sha-256</code></td><td><code>md5</code> ist seit 18 abgekündigt, 19 warnt nach jedem MD5-Login</td></tr>
     </tbody>
   </table>
+  </div>
 </section>
 
 <!-- ═══════════════════ 10. NEU ═══════════════════ -->
@@ -494,7 +516,7 @@
         <li><code>REPACK</code> und <code>REPACK (CONCURRENTLY)</code> ersetzen <code>VACUUM FULL</code> und <code>CLUSTER</code></li>
         <li><code>pg_plan_advice</code> und <code>pg_stash_advice</code>: Pläne stabil halten, ohne den Anwendungscode zu ändern</li>
         <li><code>WAIT FOR LSN</code> für Read-your-writes auf Standbys</li>
-        <li>Logische Replikation ohne Neustart (<code>effective_wal_level</code>), Sequenzen, <code>FOR ALL TABLES EXCEPT</code></li>
+        <li>Logische Replikation ohne Neustart (<code>effective_wal_level</code>), Sequenz-Abgleich, <code>FOR ALL TABLES EXCEPT</code></li>
         <li><code>INSERT … ON CONFLICT DO SELECT</code> für „hol oder leg an“</li>
         <li>Autovacuum mit parallelen Index-Workern und Priorisierung</li>
         <li><code>COPY</code> nach JSON, <code>IGNORE NULLS</code> in Fensterfunktionen</li>

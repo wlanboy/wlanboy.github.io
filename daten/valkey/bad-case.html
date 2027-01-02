@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">Valkey</span>
@@ -107,7 +108,7 @@
     <dl class="ap-rows">
       <dt class="sym">Symptom</dt><dd>Eine Instanz oder im Cluster ein einzelner Shard ist am Limit, während die anderen kaum Last haben.</dd>
       <dt class="why">Ursache</dt><dd>Fast alle Anfragen treffen denselben Key, zum Beispiel eine globale Konfiguration oder einen Zähler für die Startseite. Ein Key liegt immer auf genau einem Shard, mehr Shards helfen also nicht.</dd>
-      <dt class="fix">Besser</dt><dd>Selten geänderte Werte zusätzlich im Speicher des Service cachen, für wenige Sekunden. Zähler auf mehrere Keys verteilen (<code>counter:{1..8}</code>) und beim Lesen addieren. <code>valkey-cli --hotkeys</code> setzt eine LFU-Policy voraus.</dd>
+      <dt class="fix">Besser</dt><dd>Selten geänderte Werte zusätzlich im Speicher des Service cachen, für wenige Sekunden. Zähler auf mehrere Keys verteilen (<code>counter:{1..8}</code>) und beim Lesen addieren. Seit 9.2 findet der Server die Kandidaten selbst: <code>CONFIG SET hotkeys-top-k 16</code> schaltet die Erkennung ein (Default 0), <code>HOTKEYS GET</code> listet die Treffer. <code>valkey-cli --hotkeys</code> setzt eine LFU-Policy voraus.</dd>
     </dl>
   </div>
 

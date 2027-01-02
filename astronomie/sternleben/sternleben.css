@@ -1,11 +1,11 @@
 :root {
-  --bg: #05050a;
-  --text: #f1f5f9;
-  --text-muted: #8892a4;
-  --flaeche: #0e0e16;
-  --rand: rgba(255, 255, 255, 0.09);
-  --rand-hover: rgba(255, 255, 255, 0.22);
-  --akzent: #f59e0b;
+  --bg: light-dark(#f0f2f5, #05050a);
+  --text: light-dark(#0f172a, #f1f5f9);
+  --text-muted: light-dark(#5a6782, #8892a4);
+  --flaeche: light-dark(#f3f3f6, #0e0e16);
+  --rand: light-dark(rgba(0,0,0,0.12), rgba(255, 255, 255, 0.09));
+  --rand-hover: light-dark(rgba(0,0,0,0.29), rgba(255, 255, 255, 0.22));
+  --akzent: light-dark(#9e6506, #f59e0b);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,21 +29,21 @@ body {
 #suche { flex-wrap: nowrap; }
 #suche input {
   width: 11rem; min-width: 0; height: 2.1rem; padding: 0 0.5rem;
-  font: inherit; font-size: 0.85rem; color: var(--text); color-scheme: dark;
-  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--rand); border-radius: 8px;
+  font: inherit; font-size: 0.85rem; color: var(--text); color-scheme: inherit;
+  background: light-dark(rgba(0,0,0,0.08), rgba(255, 255, 255, 0.06)); border: 1px solid var(--rand); border-radius: 8px;
 }
 
 .knopf {
   font: inherit; color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
+  background: light-dark(rgba(0,0,0,0.07), rgba(255, 255, 255, 0.05));
   border: 1px solid var(--rand); border-radius: 8px;
   height: 2.5rem; padding: 0 0.7rem;
   cursor: pointer; text-decoration: none; white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.knopf:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--rand-hover); }
-.knopf.aktiv { border-color: var(--akzent); color: #fde7b0; background: rgba(245, 158, 11, 0.14); }
+.knopf:hover { background: light-dark(rgba(0,0,0,0.13), rgba(255, 255, 255, 0.1)); border-color: var(--rand-hover); }
+.knopf.aktiv { border-color: var(--akzent); color: light-dark(#966c04, #fde7b0); background: rgba(245, 158, 11, 0.14); }
 .knopf.gross { width: 3rem; height: 3rem; padding: 0; font-size: 1.15rem; border-radius: 50%; flex: none; }
 .knopf.klein { height: 2.1rem; font-size: 0.82rem; }
 :focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
@@ -56,14 +56,14 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 320px; 
 #tipp {
   position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
   padding: 0.35rem 0.6rem; font-size: 0.78rem; line-height: 1.4; white-space: nowrap;
-  background: rgba(17, 17, 25, 0.94); border: 1px solid var(--rand-hover); border-radius: 8px;
+  background: light-dark(rgba(255,255,255,0.94), rgba(17, 17, 25, 0.94)); border: 1px solid var(--rand-hover); border-radius: 8px;
 }
 #tipp small { color: var(--text-muted); display: block; }
 
 #info { overflow-y: auto; display: flex; flex-direction: column; gap: 0.7rem; }
 #info > * { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 12px; padding: 0.85rem 1rem; position: relative; flex: none; }
 #info h2 { font-size: 1.1rem; margin-bottom: 0.4rem; }
-#info p { font-size: 0.84rem; line-height: 1.5; color: #cbd2dc; }
+#info p { font-size: 0.84rem; line-height: 1.5; color: light-dark(#252a32, #cbd2dc); }
 #info #phase-text { min-height: 7.5em; margin-bottom: 0.7rem; }
 #info details p { margin-top: 0.6rem; }
 #info summary { font-size: 0.84rem; font-weight: 600; cursor: pointer; }
@@ -93,7 +93,7 @@ dd { text-align: right; font-variant-numeric: tabular-nums; }
 #enden, #phasen { display: flex; gap: 2px; margin: 0.15rem 8px 0; }
 .abschnitt {
   font: inherit; font-size: 0.7rem; line-height: 1.5; color: var(--text-muted); text-align: center;
-  background: none; border: none; border-top: 3px solid rgba(255, 255, 255, 0.16);
+  background: none; border: none; border-top: 3px solid light-dark(rgba(0,0,0,0.21), rgba(255, 255, 255, 0.16));
   min-width: 0; flex-basis: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 button.abschnitt { cursor: pointer; }
@@ -116,3 +116,10 @@ footer a { color: inherit; }
   .regler-zeile .spur { grid-column: 1 / -1; grid-row: 2; }
   .abschnitt { font-size: 0.62rem; }
 }
+
+/* Die Szene bleibt auch im hellen Design dunkel, nur die Bedienfelder werden hell. */
+html body.light { color-scheme: dark; background: #05050a; }
+html body.light .glas { color-scheme: light; color: var(--text); }
+html body.light .glas canvas { background: #05050a; border-radius: 8px; }
+html body.light #info > *, html body.light #tipp { color-scheme: light; color: var(--text); }
+html body.light #info canvas { background: #05050a; border-radius: 8px; }

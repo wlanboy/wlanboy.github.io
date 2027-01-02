@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">Observability</span>
@@ -89,6 +90,7 @@
     Grafana Agent Flow „River“ und heißt heute schlicht Alloy-Syntax.
   </p>
 
+  <div class="table-wrap">
   <table>
     <thead>
       <tr><th>Werkzeug</th><th>Status</th><th>Nachfolger</th></tr>
@@ -100,6 +102,7 @@
       <tr><td><span class="badge b-ingress">Alloy</span></td><td>1.0 erschien im April 2024. Aktuell ist 1.23.0 vom 14. Dezember 2026 mit OpenTelemetry Collector 0.166</td><td></td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="callout">
     <span class="callout-icon">!</span>
@@ -146,10 +149,13 @@
     </div>
   </div>
 
-  <h3>Graph der Compose-Konfiguration aus wlanboy/lgtm</h3>
+  <h3>Vereinfachter Graph der Compose-Konfiguration aus wlanboy/lgtm</h3>
+  <p>Graph und Ausschnitt lassen einiges weg. Im Repo nimmt <code>otlp_receiver</code> auch Metriken und Logs an und
+     schickt alle drei Signale über <code>otelcol.processor.batch</code>. Container-Logs laufen durch
+     <code>loki.process</code>. Dazu kommen cAdvisor, Logdateien, das Journal und Profile für Pyroscope.</p>
   <div class="diagram" id="diag-2"></div>
 
-  <p class="code-label">shared/config.alloy (gekürzt)</p>
+  <p class="code-label">shared/config.alloy (vereinfacht)</p>
   <pre><code><span class="cm">// Traces: OTLP annehmen, an Tempo weiterreichen</span>
 <span class="kw">otelcol.receiver.otlp</span> <span class="str">"otlp_receiver"</span> {
   <span class="key">grpc</span> { <span class="key">endpoint</span> = <span class="str">"0.0.0.0:4317"</span> }
@@ -280,7 +286,8 @@ alloy otel validate --config=config.yaml
   <div class="card routing">
     <h3>Wann welche Engine?</h3>
     <p>Wer schon OTel-Collector-YAML hat, kann es mit <code>alloy otel</code> unverändert weiterbetreiben und
-    bekommt Grafanas Support dazu. Fleet Management steuert die OTel-Engine seit Alloy 1.19 über das experimentelle Subcommand <code>otel-supervisor</code>. Wer
+    bekommt Grafanas Support dazu. In der Public Preview hat die OTel-Engine keine UI, keine Support Bundles und keinen
+    Reload-Endpunkt, und inkompatible Änderungen sind möglich. Fleet Management steuert die OTel-Engine seit Alloy 1.19 über das experimentelle Subcommand <code>otel-supervisor</code>. Wer
     Prometheus-Scraping, Loki-Quellen, Kubernetes-Discovery oder Clustering braucht, bleibt bei der
     Default Engine. Die Extension <code>alloyengine</code> startet Alloy-Komponenten im selben Prozess, die
     beiden Engines tauschen Daten aber nur über das Netz aus, in der Regel per OTLP. Grafana führt die
@@ -410,6 +417,7 @@ alloy otel validate --config=config.yaml
     welche Signale sie gut können, wie man sie konfiguriert und wer sie pflegt.
   </p>
 
+  <div class="table-wrap">
   <table>
     <thead>
       <tr><th></th><th>Grafana Alloy</th><th>Vector</th><th>Fluent Bit</th><th>OTel Collector</th></tr>
@@ -424,6 +432,7 @@ alloy otel validate --config=config.yaml
       <tr><td><strong>Stand Dez. 2026</strong></td><td>1.23.0</td><td>0.64.0</td><td>5.2.3</td><td>0.166 (in Alloy 1.23)</td></tr>
     </tbody>
   </table>
+  </div>
 
   <div class="grid-2">
     <div class="card routing">
@@ -481,6 +490,7 @@ alloy otel validate --config=config.yaml
 <section id="auswahl">
   <h2><span class="num">7</span> Wann was einsetzen?</h2>
 
+  <div class="table-wrap">
   <table>
     <thead>
       <tr><th>Situation</th><th>Empfehlung</th><th>Grund</th></tr>
@@ -495,6 +505,7 @@ alloy otel validate --config=config.yaml
       <tr><td>Datadog als Ziel oder Quelle</td><td><span class="badge b-routing">Vector</span></td><td>Datadog pflegt Vector und dessen Datadog-Sinks</td></tr>
     </tbody>
   </table>
+  </div>
 </section>
 
 <!-- ═══════════════════ 8. MIGRATION ═══════════════════ -->

@@ -1,11 +1,11 @@
 :root {
-  --bg: #05050a;
-  --text: #f1f5f9;
-  --text-muted: #8892a4;
-  --glas: rgba(17, 17, 25, 0.72);
-  --rand: rgba(255, 255, 255, 0.09);
-  --rand-hover: rgba(255, 255, 255, 0.22);
-  --akzent: #f59e0b;
+  --bg: light-dark(#f0f2f5, #05050a);
+  --text: light-dark(#0f172a, #f1f5f9);
+  --text-muted: light-dark(#5a6782, #8892a4);
+  --glas: light-dark(rgba(255,255,255,0.95), rgba(17, 17, 25, 0.72));
+  --rand: light-dark(rgba(0,0,0,0.12), rgba(255, 255, 255, 0.09));
+  --rand-hover: light-dark(rgba(0,0,0,0.29), rgba(255, 255, 255, 0.22));
+  --akzent: light-dark(#9e6506, #f59e0b);
   --radius: 12px;
 }
 
@@ -29,7 +29,7 @@ body {
   border-radius: var(--radius);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 32px light-dark(rgba(0,0,0,0.15), rgba(0, 0, 0, 0.5));
 }
 
 /* ─── Kopf ─── */
@@ -44,7 +44,7 @@ body {
 /* ─── Knöpfe ─── */
 .knopf {
   font: inherit; color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
+  background: light-dark(rgba(0,0,0,0.07), rgba(255, 255, 255, 0.05));
   border: 1px solid var(--rand);
   border-radius: 8px;
   min-width: 2.5rem; height: 2.5rem; padding: 0 0.7rem;
@@ -55,9 +55,9 @@ body {
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   white-space: nowrap;
 }
-.knopf:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--rand-hover); }
+.knopf:hover { background: light-dark(rgba(0,0,0,0.13), rgba(255, 255, 255, 0.1)); border-color: var(--rand-hover); }
 .knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
-.knopf.aktiv { border-color: var(--akzent); color: #fde7b0; background: rgba(245, 158, 11, 0.14); }
+.knopf.aktiv { border-color: var(--akzent); color: light-dark(#966c04, #fde7b0); background: rgba(245, 158, 11, 0.14); }
 .knopf.gross { min-width: 3rem; height: 3rem; font-size: 1.25rem; border-radius: 50%; }
 .knopf.klein { height: 2.1rem; font-size: 0.82rem; }
 .knopf.tempo { font-size: 0.8rem; min-width: 6.5rem; color: var(--text-muted); }
@@ -80,10 +80,10 @@ body {
 .eingabe { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--text-muted); }
 .eingabe input {
   font: inherit; font-size: 0.85rem; color: var(--text);
-  background: rgba(255, 255, 255, 0.06);
+  background: light-dark(rgba(0,0,0,0.08), rgba(255, 255, 255, 0.06));
   border: 1px solid var(--rand); border-radius: 8px;
   height: 2.1rem; padding: 0 0.5rem;
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 .eingabe input:focus { outline: 2px solid var(--akzent); outline-offset: 1px; }
 .trenner { width: 1px; height: 1.5rem; background: var(--rand); margin: 0 0.25rem; }
@@ -94,16 +94,16 @@ body {
   position: absolute; left: 0; top: 0;
   pointer-events: auto;
   font: inherit; font-size: 0.72rem; font-weight: 550; letter-spacing: 0.03em;
-  color: var(--farbe, #fff);
+  color: var(--farbe, light-dark(#141414, #fff));
   background: rgba(5, 5, 10, 0.45);
   border: none; border-radius: 4px;
   padding: 0.05rem 0.35rem;
   cursor: pointer;
   white-space: nowrap;
-  text-shadow: 0 1px 3px #000;
+  text-shadow: 0 1px 3px light-dark(rgba(0,0,0,0.3), #000);
   will-change: transform;
 }
-.label:hover { background: rgba(255, 255, 255, 0.12); }
+.label:hover { background: light-dark(rgba(0,0,0,0.16), rgba(255, 255, 255, 0.12)); }
 .label.klein { font-size: 0.64rem; font-weight: 500; opacity: 0.8; background: none; }
 .label[hidden], #labels[hidden] { display: none; }
 
@@ -119,7 +119,7 @@ body {
   list-style-position: outside; margin-left: 1rem;
 }
 #info summary:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
-#info p { font-size: 0.82rem; line-height: 1.5; color: #cbd2dc; margin-bottom: 0.6rem; }
+#info p { font-size: 0.82rem; line-height: 1.5; color: light-dark(#252a32, #cbd2dc); margin-bottom: 0.6rem; }
 #info details + dl { margin-top: 0.4rem; }
 #info dl { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 0.8rem; font-size: 0.8rem; }
 #info dt { color: var(--text-muted); }
@@ -144,13 +144,13 @@ body {
 /* ─── Diagramme ─── */
 #btn-diagramme { display: none; }
 #diagramme {
-  --licht: #f59e0b;
-  --wasser: #338ced;
+  --licht: light-dark(#9e6506, #f59e0b);
+  --wasser: light-dark(#1372da, #338ced);
   position: fixed; left: 1rem; top: 5.2rem; width: 372px;
   max-height: calc(100vh - 7rem); overflow-y: auto;
   padding: 0.8rem 0.9rem;
 }
-#diagramme p { font-size: 0.78rem; line-height: 1.45; color: #cbd2dc; margin-bottom: 0.6rem; }
+#diagramme p { font-size: 0.78rem; line-height: 1.45; color: light-dark(#252a32, #cbd2dc); margin-bottom: 0.6rem; }
 #diagramme .fussnote { font-size: 0.68rem; color: var(--text-muted); margin: 0.6rem 0 0; }
 #diagramme a { color: inherit; }
 .filter { display: flex; align-items: center; gap: 0.6rem; font-size: 0.8rem; margin-bottom: 0.5rem; }
@@ -158,7 +158,7 @@ body {
 .filter input { flex: 1; min-width: 0; accent-color: var(--licht); }
 .filter output { min-width: 4.2rem; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .filter select {
-  flex: 1; font: inherit; color: var(--text); background: #1b1b26;
+  flex: 1; font: inherit; color: var(--text); background: light-dark(#eaeaed, #1b1b26);
   border: 1px solid var(--rand); border-radius: 8px; height: 2.1rem; padding: 0 0.5rem;
 }
 .filter select:focus-visible, .filter input:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
@@ -172,20 +172,20 @@ body {
 #diagramme svg:focus-visible { outline: 2px solid var(--akzent); border-radius: 6px; }
 .strich { display: inline-block; width: 0.9rem; height: 2px; vertical-align: middle; margin-right: 0.3rem; }
 .strich.licht { background: var(--licht); }
-svg .gitter { stroke: rgba(255, 255, 255, 0.07); }
-svg .null { stroke: rgba(255, 255, 255, 0.25); }
-svg .faden { stroke: rgba(255, 255, 255, 0.55); }
-svg .jetzt { stroke: rgba(255, 255, 255, 0.4); stroke-dasharray: 3 3; }
+svg .gitter { stroke: light-dark(rgba(0,0,0,0.09), rgba(255, 255, 255, 0.07)); }
+svg .null { stroke: light-dark(rgba(0,0,0,0.33), rgba(255, 255, 255, 0.25)); }
+svg .faden { stroke: light-dark(rgba(0,0,0,0.55), rgba(255, 255, 255, 0.55)); }
+svg .jetzt { stroke: light-dark(rgba(0,0,0,0.52), rgba(255, 255, 255, 0.4)); stroke-dasharray: 3 3; }
 svg .achse { fill: var(--text-muted); font-size: 9.5px; }
 svg .marke { fill: var(--text); font-size: 9.5px; }
 svg path { fill: none; stroke-linejoin: round; }
 svg .linie-licht { stroke: var(--licht); stroke-width: 2; }
 svg .linie-wasser { stroke: var(--wasser); stroke-width: 2; }
 svg .linie-wasser.dicht { stroke-width: 1.1; }
-svg .linie-vergleich { stroke: #5b6475; stroke-width: 1; }
-svg .punkt { fill: var(--text); stroke: #111119; stroke-width: 2; }
-svg .mond-hell { fill: #e6e3da; stroke: #e6e3da; }
-svg .mond-dunkel { fill: #1b1e29; stroke: #8892a4; }
+svg .linie-vergleich { stroke: light-dark(#8a93a4, #5b6475); stroke-width: 1; }
+svg .punkt { fill: var(--text); stroke: light-dark(#f1f1f4, #111119); stroke-width: 2; }
+svg .mond-hell { fill: light-dark(#24211a, #e6e3da); stroke: #e6e3da; }
+svg .mond-dunkel { fill: #1b1e29; stroke: light-dark(#5b6577, #8892a4); }
 #diagramme summary { cursor: pointer; font-size: 0.78rem; color: var(--text-muted); }
 #diagramme table { width: 100%; margin-top: 0.4rem; border-collapse: collapse; font-size: 0.76rem; font-variant-numeric: tabular-nums; }
 #diagramme th { font-weight: 500; color: var(--text-muted); }
@@ -200,8 +200,8 @@ svg .mond-dunkel { fill: #1b1e29; stroke: #8892a4; }
 }
 
 @media (max-width: 1100px) {
-  #btn-diagramme { display: inline-flex; position: fixed; left: 1rem; top: 5.2rem; z-index: 3; background: #1b1b26; }
-  #diagramme { display: none; top: 7.8rem; max-height: calc(100vh - 9rem); z-index: 2; background: rgba(17, 17, 25, 0.95); }
+  #btn-diagramme { display: inline-flex; position: fixed; left: 1rem; top: 5.2rem; z-index: 3; background: light-dark(#eaeaed, #1b1b26); }
+  #diagramme { display: none; top: 7.8rem; max-height: calc(100vh - 9rem); z-index: 2; background: light-dark(rgba(255,255,255,0.95), rgba(17, 17, 25, 0.95)); }
   .diagramme-offen #diagramme { display: block; }
   #hilfe { display: none; }
   #steuerung { bottom: 0.6rem; }
@@ -226,3 +226,8 @@ svg .mond-dunkel { fill: #1b1e29; stroke: #8892a4; }
   #datum { min-width: 0; font-size: 0.9rem; flex-basis: 100%; order: -1; }
   .trenner { display: none; }
 }
+
+/* Die Szene bleibt auch im hellen Design dunkel, nur die Bedienfelder werden hell. */
+html body.light { color-scheme: dark; background: #05050a; }
+html body.light .glas { color-scheme: light; color: var(--text); }
+html body.light .glas canvas { background: #05050a; border-radius: 8px; }

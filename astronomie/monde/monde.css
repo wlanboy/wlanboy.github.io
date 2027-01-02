@@ -12,7 +12,7 @@
 #zoom { flex: 1; min-width: 0; height: 1.4rem; padding: 0; accent-color: var(--akzent); }
 #bildlage {
   flex: 1; min-width: 0; font: inherit; font-size: 0.78rem; color: var(--text);
-  background: #16161f; border: 1px solid var(--rand); border-radius: 8px; height: 2.1rem; padding: 0 0.4rem;
+  background: light-dark(#ededf1, #16161f); border: 1px solid var(--rand); border-radius: 8px; height: 2.1rem; padding: 0 0.4rem;
 }
 #bildlage:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
 

@@ -7,6 +7,7 @@
     <title>mailserver</title>
 </head>
 <body>
+<script src="../shared/theme.js"></script>
 
 <div class="content-wrapper" id="Tutorial">
     <div class="content">
@@ -28,7 +29,7 @@ I want to keep my own emails and I want to keep my own backups.</p>
 </ul>
 <p>I will mark every step that is just adding a feature as <span style="color:#008080"><strong>OPTIONAL</strong></span>.</p>
 <p>So let&rsquo;s start with the preparations:</p>
-<p><span style="color:#ff0000"><span style="font-size:18px"><strong>1. Setup your DNS:</strong></span></span></p>
+<p><span style="color:light-dark(#eb0000, #ff0000)"><span style="font-size:18px"><strong>1. Setup your DNS:</strong></span></span></p>
 <p><strong>Create an A record</strong> that is pointing to your vps (which should run the mailserver).</p>
 <pre class="prettyprint">mailserver 55.55.55.55 A 1800
 mailserver 2500:f5f5:25::b25f:2525 AAAA 1800
@@ -56,13 +57,13 @@ smtp mailserver.domain.com. CNAME 1800
 </pre>
 <p>This states that all MX servers, the IP 11.22.33.44 and the mail.company.com are allowed to send emails for your domains.</p>
 <p>Why? Because sometimes (e.g. for forums/mailing lists) an external company is sending emails for your domains. This is a way to approve them.</p>
-<p><span style="color:#ff0000"><strong><span style="font-size:18px">2. Setup your rDNS:</span></strong></span><br>
+<p><span style="color:light-dark(#eb0000, #ff0000)"><strong><span style="font-size:18px">2. Setup your rDNS:</span></strong></span><br>
 Go to your vps control panel and add the DNS record &ldquo;mailserver.domain.com&rdquo; to your IP address 55.55.55.55.</p>
-<p><span style="color:#ff0000"><strong><span style="font-size:18px">3. Setup your mailname in /etc</span></strong></span></p>
+<p><span style="color:light-dark(#eb0000, #ff0000)"><strong><span style="font-size:18px">3. Setup your mailname in /etc</span></strong></span></p>
 <pre class="prettyprint">sudo nano /etc/mailname
 Add "mailserver.mydomain.com"
 </pre>
-<p><strong><span style="color:#ff0000"><span style="font-size:18px">4. Setup your iptables rules:</span></span></strong></p>
+<p><strong><span style="color:light-dark(#eb0000, #ff0000)"><span style="font-size:18px">4. Setup your iptables rules:</span></span></strong></p>
 <pre class="prettyprint"> # allow SMTP
  iptables -A INPUT -i $device -m state --state NEW -p tcp --dport 25 -j ACCEPT
  ip6tables -A INPUT -i $device -p tcp --dport 25 -j ACCEPT
@@ -90,19 +91,19 @@ Add "mailserver.mydomain.com"
  iptables -A INPUT -i $device -m state --state NEW -p tcp --dport 993 -j ACCEPT
  ip6tables -A INPUT -i $device -p tcp --dport 993 -j ACCEPT
 </pre>
-<p><span style="color:#ff0000"><strong><span style="font-size:18px">5. Setup your mail server</span></strong></span><br>
+<p><span style="color:light-dark(#eb0000, #ff0000)"><strong><span style="font-size:18px">5. Setup your mail server</span></strong></span><br>
 Installation is really simple because of the great package: <strong>dovecot-postfix</strong></p>
 <pre class="prettyprint">sudo apt-get install dovecot-postfix
 </pre>
 <p>After using some other mail daemons for a while I do prefer the postfix/dovecot combo.</p>
 <p>Postfix is mail daemon like sendmail but whith a real nice pipe framework. It is really easy to tunnel email through different modules. Dovecot is a daemon that provides pop3 and imap access to the mail accounts.</p>
-<p><span style="color:#ff0000"><strong><span style="font-size:18px">6. Config dovecot</span></strong></span><br>
+<p><span style="color:light-dark(#eb0000, #ff0000)"><strong><span style="font-size:18px">6. Config dovecot</span></strong></span><br>
 Dovecot is providing access to your emails via pop/imap.<br>
 Only file to edit is /etc/dovecot/conf.d/10-auth.conf</p>
 <pre class="prettyprint">nano /etc/dovecot/conf.d/10-auth.conf
 </pre>
 <p>Remove the # of the line &ldquo;disable_plaintext_auth = yes&rdquo;</p>
-<p><span style="color:#ff0000"><strong><span style="font-size:18px">7. Config postfix</span></strong></span><br>
+<p><span style="color:light-dark(#eb0000, #ff0000)"><strong><span style="font-size:18px">7. Config postfix</span></strong></span><br>
 <strong>Edit the file /etc/postfix/main.cf</strong></p>
 <pre class="prettyprint">nano /etc/postfix/main.cf
 </pre>
@@ -158,7 +159,7 @@ dovecot   unix  -       n       n       -       -       pipe
 <p>So what did I change?</p>
 <p>I have added an output pipe for spam assassin and one for dovecot.</p>
 <p>Postfix is recieving all mails and has to forward them to dovecot. Additionally a content_filter is set (defined at the end of the file) to ensure that the mails are sent to spamassassin and afterwards to dovecot.</p>
-<p><span style="color:#ff0000"><span style="font-size:18px"><strong>8. Config aliases</strong></span></span></p>
+<p><span style="color:light-dark(#eb0000, #ff0000)"><span style="font-size:18px"><strong>8. Config aliases</strong></span></span></p>
 <p>I do prefer aliases instead of virtual mappings. I don&rsquo;t want to run a MySQL server to choose who is getting what email. There are a lot of tutorial on how to use virtual mappings. I stick to simple config files.</p>
 <p>There are some DDOS attacks too that aim at a high load of MySQL querries too.</p>
 <p>Now edit the file /etc/aliases</p>
@@ -257,7 +258,7 @@ sa-update --gpgkey 6C6191E3 --channel sought.rules.yerp.org
 
 sa-update -D -v
 </pre>
-<p><span style="color:#ff0000"><strong><span style="font-size:18px">11. Install fail2ban</span></strong></span></p>
+<p><span style="color:light-dark(#eb0000, #ff0000)"><strong><span style="font-size:18px">11. Install fail2ban</span></strong></span></p>
 <pre class="prettyprint">sudo apt-get install fail2ban
 </pre>
 <p>You have to configure the services fail2ban has to check:</p>
@@ -408,7 +409,7 @@ postmap relay_transport
 <pre class="prettyprint">maximal_queue_lifetime = 60d 
 </pre>
 <p>So the backup server will store the mails for 60 days. Hopefully your main mail server will not be offline for more than 60 days.</p>
-<p><span style="color:#ff0000"><strong><span style="font-size:18px">16. Restart you vps</span></strong></span></p>
+<p><span style="color:light-dark(#eb0000, #ff0000)"><strong><span style="font-size:18px">16. Restart you vps</span></strong></span></p>
 <p>Done.</p>
 <p><strong><span style="font-size:18px">Comments:</span></strong></p>
 <p>We now have a smtp/pop3/imap server that uses graylisting, spam assassine and a white list of mail addresses to ensure that you only receive mails you want.</p>

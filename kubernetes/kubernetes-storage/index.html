@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<script src="../../shared/theme.js"></script>
 
 <nav>
   <span class="brand">K8s Storage</span>
@@ -278,7 +279,7 @@
       <tr><td><code>storageclass.storage.k8s.io "schnell" not found</code></td><td>Die StorageClass existiert nicht.</td><td>PVC mit richtigem Namen neu anlegen</td></tr>
       <tr><td><code>NodePath only supports ReadWriteOnce and ReadWriteOncePod</code></td><td>Der Treiber kennt den Access Mode nicht.</td><td>anderer Modus oder andere StorageClass</td></tr>
       <tr><td><code>Waiting for a volume to be created either by the external provisioner …</code></td><td>Bleibt das Event stehen, läuft der Provisioner nicht.</td><td>Pods und Logs des Treibers prüfen</td></tr>
-      <tr><td>kein Event, keine Klasse</td><td>Es gibt keine Default-StorageClass.</td><td>Default setzen</td></tr>
+      <tr><td><code>no persistent volumes available for this claim and no storage class is set</code></td><td>Das PVC nennt keine Klasse, und es gibt keine Default-StorageClass.</td><td>Default setzen</td></tr>
     </tbody>
   </table>
   </div>

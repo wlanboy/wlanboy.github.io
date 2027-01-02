@@ -410,7 +410,7 @@
       </thead>
       <tbody>
         <tr><td>Öffentliche IPv4</td><td>Port-Weiterleitung am Router, dazu DynDNS, weil sich die Adresse ändert. Der Normalfall bei DSL</td></tr>
-        <tr><td>DS-Lite / CGNAT</td><td>Keine eigene IPv4, eingehende IPv4-Verbindungen kommen nicht an. Häufig bei Kabel und Glasfaser. Lösung: über IPv6 verbinden (Client braucht dann auch IPv6) oder beim Anbieter eine öffentliche IPv4 anfragen</td></tr>
+        <tr><td>DS-Lite / CGNAT</td><td>Keine eigene IPv4, eingehende IPv4-Verbindungen kommen nicht an. Häufig bei Kabel und Glasfaser. Lösung: über IPv6 verbinden (Client braucht dann auch IPv6, und der Name muss auf die IPv6-Adresse des Servers zeigen, siehe Schritt 6) oder beim Anbieter eine öffentliche IPv4 anfragen</td></tr>
         <tr><td>Nur IPv6 von außen</td><td>Funktioniert, wenn der Router eingehende IPv6-Verbindungen zum Server freigibt. Mobilfunknetze in Deutschland bieten IPv6 meist an</td></tr>
       </tbody>
     </table>
@@ -494,8 +494,7 @@ sudo cat /etc/wireguard/server.pub</pre>
 
     <div class="code-block">
       <div class="code-label file">/etc/sysctl.d/99-wireguard.conf</div>
-      <pre class="code">net.ipv4.ip_forward = 1
-net.ipv6.conf.all.forwarding = 1</pre>
+      <pre class="code">net.ipv4.ip_forward = 1</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
@@ -508,7 +507,7 @@ sysctl net.ipv4.ip_forward</pre>
 
     <div class="callout warn">
       <span class="callout-icon">⚠</span>
-      <span>Wer kein IPv6 im Tunnel braucht, lässt die zweite Zeile weg. Mit <code>forwarding = 1</code> ignoriert Linux Router Advertisements, und ein Server, der seine IPv6-Adresse per SLAAC bezieht, verliert sie. Abhilfe ist <code>net.ipv6.conf.eth0.accept_ra = 2</code>.</span>
+      <span>Nur wer IPv6 durch den Tunnel leitet (IPv6-Tunneladresse und IPv6-NAT), ergänzt <code>net.ipv6.conf.all.forwarding = 1</code>. Damit ignoriert Linux Router Advertisements, und ein Server, der seine IPv6-Adresse per SLAAC bezieht, verliert sie. Abhilfe ist <code>net.ipv6.conf.eth0.accept_ra = 2</code>.</span>
     </div>
   </div>
 
@@ -564,7 +563,8 @@ PostDown = nft delete table ip wg-nat
 
     <div class="code-block">
       <div class="code-label bash">bash – Schlüssel direkt einsetzen und Rechte setzen</div>
-      <pre class="code">sudo sed -i "s|^PrivateKey = .*|PrivateKey = $(sudo cat /etc/wireguard/server.key)|" /etc/wireguard/wg0.conf
+      <pre class="code"><span class="cmt"># Einfache Anführungszeichen: Der Schlüssel wird erst als root eingesetzt und landet nicht im sudo-Log</span>
+sudo sh -c 'sed -i "s|^PrivateKey = .*|PrivateKey = $(cat /etc/wireguard/server.key)|" /etc/wireguard/wg0.conf'
 sudo chmod 600 /etc/wireguard/wg0.conf /etc/wireguard/nat.nft</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
@@ -626,7 +626,15 @@ sudo nft list table ip wg-nat</pre>
       </tbody>
     </table>
 
-    <p>Für einen festen Namen trotz wechselnder IP einen DynDNS-Dienst einrichten. Die meisten Router aktualisieren ihn selbst (FRITZ!Box: MyFRITZ! oder Internet → Freigaben → DynDNS). Danach prüfen:</p>
+    <p>Für einen festen Namen trotz wechselnder IP einen DynDNS-Dienst einrichten. Für IPv4 aktualisieren ihn die meisten Router selbst (FRITZ!Box: MyFRITZ! oder Internet → Freigaben → DynDNS).</p>
+
+    <p><strong>Bei IPv6 und DS-Lite reicht das nicht.</strong> Jedes Gerät hat eine eigene IPv6-Adresse, und der DynDNS-Eintrag des Routers zeigt auf den Router statt auf den Server. Zwei Wege führen zum richtigen Eintrag:</p>
+    <ul>
+      <li>Der Server meldet seine Adresse selbst, mit einem DynDNS-Client wie <code>ddclient</code> oder dem Update-Skript des Anbieters. <code>ip -6 addr show dev eth0 scope global</code> zeigt die Adressen. Gemeldet wird eine, die nicht als <code>temporary</code> markiert ist, und für dieselbe gilt die Freigabe im Router.</li>
+      <li>FRITZ!Box: eine MyFRITZ!-Freigabe für das Gerät anlegen. Sie bekommt einen eigenen Namen der Form <code>&lt;gerät&gt;.&lt;kennung&gt;.myfritz.net</code>, der auf die IPv6-Adresse des Servers zeigt. Eine eigene Domain verweist per CNAME darauf.</li>
+    </ul>
+
+    <p>Danach prüfen. Die <code>AAAA</code>-Antwort muss die Adresse des Servers sein:</p>
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
@@ -766,7 +774,7 @@ sudo wg-add-client laptop voll</pre>
     </div>
 
     <ol>
-      <li>WireGuard-App aus dem Play Store, F-Droid oder App Store installieren</li>
+      <li>WireGuard-App aus dem Play Store oder App Store installieren. Ohne Play Store gibt es die APK unter <a href="https://www.wireguard.com/install/" target="_blank" rel="noopener">wireguard.com/install</a></li>
       <li>In der App auf <strong>+</strong> tippen und <strong>QR-Code scannen</strong> wählen</li>
       <li>Den QR-Code im Terminal scannen, Tunnel benennen und einschalten</li>
     </ol>
@@ -776,10 +784,10 @@ sudo wg-add-client laptop voll</pre>
     <div class="code-block">
       <div class="code-label bash">bash</div>
       <pre class="code"><span class="cmt"># Im Terminal</span>
-sudo qrencode -t ansiutf8 &lt; /etc/wireguard/clients/handy-anna.conf
+sudo qrencode -t ansiutf8 -r /etc/wireguard/clients/handy-anna.conf
 
-<span class="cmt"># Als PNG (danach löschen)</span>
-sudo qrencode -o /tmp/handy-anna.png -r /etc/wireguard/clients/handy-anna.conf</pre>
+<span class="cmt"># Als PNG, nur für root lesbar (danach löschen)</span>
+sudo sh -c 'umask 077; qrencode -o /root/handy-anna.png -r /etc/wireguard/clients/handy-anna.conf'</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
@@ -994,7 +1002,7 @@ handy-oma 10.8.0.40/32</pre>
       </thead>
       <tbody>
         <tr><td>iPhone, iPad</td><td>App Store</td><td><strong>+</strong> → „Create from QR code“</td></tr>
-        <tr><td>Android</td><td>Play Store oder F-Droid</td><td><strong>+</strong> → „Scan from QR code“</td></tr>
+        <tr><td>Android</td><td>Play Store oder APK von wireguard.com</td><td><strong>+</strong> → „Scan from QR code“</td></tr>
         <tr><td>macOS</td><td>Mac App Store</td><td>„Import tunnel(s) from file“, <code>.conf</code>-Datei</td></tr>
         <tr><td>Windows</td><td>wireguard.com/install</td><td>„Import tunnel(s) from file“, <code>.conf</code>-Datei</td></tr>
         <tr><td>Linux</td><td>Paketquelle</td><td>Schritt 10</td></tr>
@@ -1009,7 +1017,7 @@ handy-oma 10.8.0.40/32</pre>
       <li>Das Gerät liegt neben dem Server-Terminal oder neben dem Laptop, auf dem der Code angezeigt wird.</li>
       <li>Code scannen, Tunnel benennen (z. B. „Zuhause“), einschalten.</li>
       <li>Im Mobilfunk testen: WLAN aus, eine Seite im Heimnetz öffnen, etwa die des NAS.</li>
-      <li>Terminal mit <code>clear</code> leeren, ein erzeugtes PNG löschen: <code>sudo rm /tmp/handy-anna.png</code>.</li>
+      <li>Terminal mit <code>clear</code> leeren, ein erzeugtes PNG löschen: <code>sudo rm /root/handy-anna.png</code>.</li>
     </ol>
 
     <div class="callout danger">
@@ -1034,7 +1042,7 @@ handy-oma 10.8.0.40/32</pre>
       <tbody>
         <tr><td>iOS, macOS</td><td>In der WireGuard-App Tunnel bearbeiten → Abschnitt <strong>On-Demand Activation</strong>: „Cellular“ und „Wi-Fi“ einschalten, bei Wi-Fi „Except these SSIDs“ wählen und das Heim-WLAN eintragen. Dann läuft der Tunnel überall außer zu Hause</td></tr>
         <tr><td>Android</td><td>Die offizielle App hat keine Regeln pro WLAN. Android selbst bietet unter Einstellungen → Netzwerk &amp; Internet → VPN → Zahnrad bei WireGuard „Durchgehend aktives VPN“. Optional „Verbindungen ohne VPN blockieren“: Dann gibt es ohne Tunnel gar kein Internet, auch nicht im Heim-WLAN</td></tr>
-        <tr><td>Windows</td><td>Kein automatisches Einschalten nach Netz. Bei Full Tunnel bietet der Editor „Block untunneled traffic (kill-switch)“, das sperrt allerdings auch Drucker und NAS im lokalen Netz</td></tr>
+        <tr><td>Windows</td><td>Kein automatisches Einschalten nach Netz. Bei Full Tunnel mit <code>0.0.0.0/0</code> ist der Kill-Switch „Block untunneled traffic“ im Editor schon angehakt. Er sperrt auch Drucker und NAS im lokalen Netz. Wer sie braucht, entfernt den Haken</td></tr>
       </tbody>
     </table>
 
@@ -1086,7 +1094,7 @@ sudo wg-add-client handy-anna2 split 2</pre>
 
     <div class="callout tip">
       <span class="callout-icon">✓</span>
-      <span>Einmal im Jahr <code>sudo wg show</code> durchsehen. Peers, deren <code>latest handshake</code> Monate zurückliegt oder ganz fehlt, gehören meist zu Geräten, die niemand mehr nutzt. Die kommen weg.</span>
+      <span>Einmal im Jahr <code>sudo wg show</code> durchsehen. Nach jedem Neustart des Servers oder des Tunnels fehlt <code>latest handshake</code> aber bei allen Peers. Ein fehlender Eintrag zählt deshalb nur, wenn der Tunnel schon monatelang läuft (<code>systemctl status wg-quick@wg0</code>). Im Zweifel vor dem Entfernen beim Besitzer des Geräts nachfragen.</span>
     </div>
   </div>
 

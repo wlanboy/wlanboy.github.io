@@ -447,11 +447,15 @@ dtoverlay=pps-gpio,gpiopin=18
 dtoverlay=disable-bt
 [pi4]
 dtoverlay=disable-bt
+
+<span class="cmt"># Nur Pi 5: UART0 auf den GPIO-Pins einschalten</span>
+[pi5]
+dtparam=uart0=on
 [all]</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
-    <p>Auf dem Pi 3 und 4 ist <code>ttyAMA0</code> sonst mit Bluetooth belegt, und am GPIO liegt nur die einfachere Mini-UART. Der Pi 5 braucht das Overlay nicht. Dort zeigt <code>/dev/serial0</code> je nach Einstellung auf den Debug-Anschluss <code>ttyAMA10</code>. Die Anleitung verwendet deshalb überall direkt <code>/dev/ttyAMA0</code>.</p>
+    <p>Auf dem Pi 3 und 4 ist <code>ttyAMA0</code> sonst mit Bluetooth belegt, und am GPIO liegt nur die einfachere Mini-UART. Der Pi 5 braucht das Overlay nicht, dafür <code>dtparam=uart0=on</code>. <code>enable_uart=1</code> reicht dort nicht. Außerdem zeigt <code>/dev/serial0</code> je nach Einstellung auf den Debug-Anschluss <code>ttyAMA10</code>. Die Anleitung verwendet deshalb überall direkt <code>/dev/ttyAMA0</code>.</p>
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
@@ -743,10 +747,11 @@ sudo ufw allow from 192.168.1.0/24 to any port 123 proto udp</pre>
     <div class="code-block">
       <div class="code-label file">systemd-timesyncd: /etc/systemd/timesyncd.conf.d/zeit.conf</div>
       <pre class="code">[Time]
-NTP=zeit.lan
-FallbackNTP=ptbtime1.ptb.de ptbtime2.ptb.de</pre>
+NTP=zeit.lan ptbtime1.ptb.de ptbtime2.ptb.de</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
+
+    <p>Die PTB-Server stehen mit in <code>NTP=</code>, damit timesyncd auf sie wechselt, wenn <code>zeit.lan</code> ausfällt. <code>FallbackNTP=</code> greift dafür nicht, es gilt nur, wenn gar kein anderer Server konfiguriert ist.</p>
 
     <p>Danach <code>sudo systemctl restart systemd-timesyncd</code> ausführen. Unter Windows geht es in einer Eingabeaufforderung mit Administratorrechten:</p>
 

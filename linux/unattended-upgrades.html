@@ -434,7 +434,7 @@ sudo unattended-upgrade --dry-run --debug 2&gt;&amp;1 | grep -iE 'docker|contain
       <span>Ein Update von <code>docker-ce</code> startet den Docker-Daemon neu. Ohne <code>live-restore</code> stoppen dabei alle Container. Container mit <code>restart: unless-stopped</code> oder <code>always</code> starten danach wieder, sind aber kurz weg. Wer das nicht mitten am Tag will, legt den Timer in die Nacht (Schritt 4) oder lässt Docker aus den automatischen Updates heraus.</span>
     </div>
 
-    <p>Mit <code>live-restore</code> laufen die Container weiter, während der Daemon neu startet:</p>
+    <p>Mit <code>live-restore</code> laufen die Container weiter, während der Daemon neu startet. Bei Updates gilt das laut <a href="https://docs.docker.com/engine/daemon/live-restore/#live-restore-during-upgrades" target="_blank" rel="noopener">Docker</a> nur für Patch-Releases, nicht für den Sprung auf eine neue Hauptversion:</p>
 
     <div class="code-block">
       <div class="code-label file">/etc/docker/daemon.json</div>
@@ -505,7 +505,7 @@ Unattended-Upgrade::MailReport "only-on-error";</pre>
 
     <div class="callout info">
       <span class="callout-icon">ℹ</span>
-      <span>Ubuntu legt <code>/var/run/reboot-required</code> bei Kernel-Updates zuverlässig an. Unter Debian tun das nicht alle Pakete. Dort hilft die Kernel-Prüfung von needrestart (Schritt 9).</span>
+      <span>Bei Kernel-Updates legt das Paket <code>unattended-upgrades</code> die Datei <code>/var/run/reboot-required</code> an, unter Ubuntu wie unter Debian. Andere Updates setzen sie nicht immer. Ob der laufende Kernel veraltet ist, prüft zusätzlich needrestart (Schritt 9).</span>
     </div>
   </div>
 
@@ -626,6 +626,11 @@ No containers need to be restarted.</pre>
       <span class="callout-icon">⚠</span>
       <span>Im November 2024 wurden mehrere Lücken in needrestart veröffentlicht (u. a. CVE-2024-48990), über die lokale Benutzer root-Rechte erlangen konnten. Upstream ist das ab Version 3.8 behoben. Debian und Ubuntu haben die Korrektur auch in ältere Versionen übernommen, die Versionsnummer allein sagt deshalb wenig. <code>apt policy needrestart</code> zeigt nach einem <code>apt update</code>, ob die neueste Version der Distribution installiert ist.</span>
     </div>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Seit November 2026 ist eine weitere Lücke bekannt, <a href="https://security-tracker.debian.org/tracker/CVE-2026-124757" target="_blank" rel="noopener">CVE-2026-124757</a>: Lokale Benutzer können root werden. Upstream ist sie in 3.11.1 behoben, die Distributionen haben die Korrektur zurückportiert. Ab diesen Paketversionen ist sie geschlossen: Debian 12 <code>3.6-4+deb12u4</code>, Debian 13 <code>3.11-1.1~deb13u1</code>, Ubuntu 22.04 <code>3.5-5ubuntu2.6</code>, 24.04 <code>3.6-7ubuntu4.6</code>, 26.04 <code>3.11-1ubuntu2.26.04.1</code>.</span>
+    </div>
   </div>
 
   <!-- Step 7 -->
@@ -635,7 +640,7 @@ No containers need to be restarted.</pre>
       <div class="step-title">Neustart-Modus festlegen</div>
     </div>
 
-    <p>Ab Werk fragt needrestart interaktiv nach. Bei manuellem <code>apt upgrade</code> erscheint dann der bekannte Dialog „Which services should be restarted?“. Bei Läufen von unattended-upgrades startet Ubuntu die Dienste seit 24.04 auch ohne eigene Einstellung neu. Wer das für einzelne Dienste nicht will, trägt sie wie in Schritt 8 aus. Für Server ist eine feste Einstellung besser. Die Konfiguration ist Perl, eigene Dateien gehören nach <code>/etc/needrestart/conf.d/</code>:</p>
+    <p>Unter Debian fragt needrestart ab Werk nach: Bei manuellem <code>apt upgrade</code> erscheint der bekannte Dialog „Which services should be restarted?“. Ubuntu verhält sich seit 24.04 anders. Dort startet needrestart nach jedem apt-Lauf die Dienste ohne Rückfrage neu, bei unattended-upgrades ebenso wie bei <code>apt upgrade</code> von Hand. Wer das für einzelne Dienste nicht will, trägt sie wie in Schritt 8 aus. Für Server ist eine feste Einstellung besser. Die Konfiguration ist Perl, eigene Dateien gehören nach <code>/etc/needrestart/conf.d/</code>:</p>
 
     <div class="code-block">
       <div class="code-label file">/etc/needrestart/conf.d/50-local.conf</div>
@@ -679,17 +684,16 @@ sudo NEEDRESTART_SUSPEND=1 apt upgrade</pre>
       <div class="step-title">Dienste ausnehmen</div>
     </div>
 
-    <p>Manche Dienste sollen nie automatisch neu starten, etwa der Docker-Daemon, eine Datenbank oder ein Minecraft-Server mit Spielern. <code>override_rc</code> ordnet Unit-Namen per regulärem Ausdruck einen Wert zu. Der Wert <code>0</code> verhindert den Neustart.</p>
+    <p>Manche Dienste sollen nie automatisch neu starten, etwa <code>containerd</code>, eine Datenbank oder ein Minecraft-Server mit Spielern. Den Docker-Daemon nimmt needrestart schon ab Werk aus. <code>override_rc</code> ordnet Unit-Namen per regulärem Ausdruck einen Wert zu. Der Wert <code>0</code> verhindert den Neustart.</p>
 
     <div class="code-block">
       <div class="code-label file">/etc/needrestart/conf.d/50-local.conf</div>
-      <pre class="code">$nrconf{override_rc}{qr(^docker\.service$)} = 0;
-$nrconf{override_rc}{qr(^containerd\.service$)} = 0;
+      <pre class="code">$nrconf{override_rc}{qr(^containerd\.service$)} = 0;
 $nrconf{override_rc}{qr(^postgresql)} = 0;</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
-    <p>Die Standardliste in <code>/etc/needrestart/needrestart.conf</code> enthält schon Einträge wie <code>systemd-logind</code>, <code>getty@</code> und die Display-Manager. Mit <code>grep -A40 override_rc /etc/needrestart/needrestart.conf</code> sieht man, was bereits drinsteht. Die Zeilen oben ergänzen die Liste, statt sie zu ersetzen.</p>
+    <p>Die Standardliste in <code>/etc/needrestart/needrestart.conf</code> enthält schon Einträge wie <code>systemd-logind</code>, <code>getty@</code> und die Display-Manager. Mit <code>sed -n '/override_rc} = {/,/^};/p' /etc/needrestart/needrestart.conf</code> sieht man, was bereits drinsteht. Die Zeilen oben ergänzen die Liste, statt sie zu ersetzen.</p>
   </div>
 
   <!-- Step 9 -->
@@ -728,7 +732,7 @@ NEEDRESTART-SVC: nginx.service</pre>
       </tbody>
     </table>
 
-    <p>Daraus lässt sich unter Debian ein Ersatz für <code>Automatic-Reboot</code> bauen, etwa als root-Cronjob in der Nacht:</p>
+    <p>Wer den Neustart lieber selbst steuert als mit <code>Automatic-Reboot</code>, baut daraus einen root-Cronjob für die Nacht:</p>
 
     <div class="code-block">
       <div class="code-label file">/usr/local/sbin/reboot-if-kernel.sh</div>
@@ -909,15 +913,15 @@ exit "$failed"</pre>
         </tr>
         <tr>
           <td>Kein automatischer Reboot</td>
-          <td><code>Automatic-Reboot-WithUsers "false"</code> und eine offene SSH-Sitzung, oder <code>/var/run/reboot-required</code> fehlt. Für Debian Schritt 9</td>
+          <td><code>Automatic-Reboot-WithUsers "false"</code> und eine offene SSH-Sitzung, oder <code>/var/run/reboot-required</code> fehlt. Die Kernel-Prüfung aus Schritt 9 hilft beim Eingrenzen</td>
         </tr>
         <tr>
-          <td>needrestart-Dialog bei apt upgrade</td>
+          <td>needrestart-Dialog bei apt upgrade (Debian)</td>
           <td><code>$nrconf{restart} = 'a';</code> oder <code>'l'</code> setzen (Schritt 7)</td>
         </tr>
         <tr>
           <td>Container nach Update gestoppt</td>
-          <td>needrestart oder ein docker-ce-Update hat den Daemon neu gestartet. Docker in <code>override_rc</code> eintragen und <code>restart: unless-stopped</code> in den Compose-Dateien setzen</td>
+          <td>Meist hat ein docker-ce-Update den Daemon neu gestartet. <code>restart: unless-stopped</code> in den Compose-Dateien setzen und <code>containerd</code> in <code>override_rc</code> eintragen (Schritt 8)</td>
         </tr>
         <tr>
           <td>permission denied ... docker.sock</td>

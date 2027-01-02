@@ -716,7 +716,7 @@ wake minipc1 &amp;&amp; ssh minipc1</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
-    <p>Umgekehrt fährt <code>ssh minipc1 sudo systemctl poweroff</code> den PC wieder herunter. Für Suspend statt Ausschalten <code>systemctl suspend</code>, das Aufwachen geht dann schneller.</p>
+    <p>Umgekehrt fährt <code>ssh -t minipc1 sudo systemctl poweroff</code> den PC wieder herunter. <code>-t</code> stellt das Terminal bereit, in dem <code>sudo</code> nach dem Passwort fragt. Für Suspend statt Ausschalten <code>systemctl suspend</code>, das Aufwachen geht dann schneller.</p>
   </div>
 
   <div class="section-title">Referenz</div>

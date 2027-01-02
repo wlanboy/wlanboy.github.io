@@ -467,8 +467,13 @@ nmcli device status   <span class="cmt"># wlan0 muss "unmanaged" zeigen</span></
 
     <p>Statt des schwergewichtigen <code>isc-dhcp-server</code> verwenden wir <strong>dnsmasq</strong> – es vereint DHCP und DNS in einem einzigen, leichtgewichtigen Dienst.</p>
 
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span><strong>Ubuntu mit ufw:</strong> <code>iptables-persistent</code> und <code>ufw</code> schließen sich aus. apt entfernt dabei ufw samt ihrem Schutz, mit <code>-y</code> ohne Rückfrage. <code>sudo ufw status</code> zeigt, ob ufw aktiv ist. Wer sie nutzt, installiert nur <code>sudo apt install -y hostapd dnsmasq iptables</code> und folgt in Schritt 5 dem Weg für ufw.</span>
+    </div>
+
     <div class="code-block">
-      <div class="code-label bash">bash</div>
+      <div class="code-label bash">bash – ohne ufw</div>
       <pre class="code">sudo apt update
 sudo apt install -y hostapd dnsmasq iptables iptables-persistent</pre>
       <button class="copy-btn" data-target="1">Kopieren</button>
@@ -511,7 +516,9 @@ ConfigureWithoutCarrier=yes</pre>
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
-      <pre class="code">sudo systemctl enable --now systemd-networkd</pre>
+      <pre class="code">sudo systemctl enable --now systemd-networkd
+<span class="cmt"># Lief der Dienst schon, liest erst das die neue Datei ein</span>
+sudo networkctl reload</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
@@ -668,6 +675,11 @@ macaddr_acl=0</pre>
       <span class="callout-icon">ℹ</span>
       <span>Sehr alte Clients ohne WPA3 und ohne Management Frame Protection (802.11w) können sich im Übergangsmodus manchmal nicht verbinden. Dann <code>wpa_key_mgmt=WPA-PSK</code>, <code>ieee80211w=0</code> setzen und die Zeile <code>sae_require_mfp=1</code> entfernen. WPA3-SAE braucht hostapd mit SAE-Unterstützung (Debian/Raspberry Pi OS: vorhanden).</span>
     </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Beim Onboard-WLAN des Raspberry Pi muss auch die Firmware WPA3 tragen, und dazu gibt es offene Fehlerberichte: Beim Pi 400 fehlt SAE in der Firmware (<a href="https://github.com/raspberrypi/linux/issues/7610" target="_blank" rel="noopener">#7610</a>), bei Pi 4 und 5 kann sie unter WPA3 abstürzen (<a href="https://github.com/raspberrypi/linux/issues/7528" target="_blank" rel="noopener">#7528</a>). Das System samt Firmware aktuell halten. Startet oder läuft der Hotspot nicht stabil, reines WPA2 verwenden: <code>wpa_key_mgmt=WPA-PSK</code>, <code>ieee80211w=0</code>, ohne die Zeile <code>sae_require_mfp=1</code>.</span>
+    </div>
   </div>
 
   <!-- Step 5: Forwarding -->
@@ -728,8 +740,36 @@ sudo netfilter-persistent save</pre>
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
-      <pre class="code">sudo nft -c -f /etc/nftables.conf   <span class="cmt"># Syntax prüfen</span>
-sudo systemctl enable --now nftables</pre>
+      <pre class="code">sudo apt install -y nftables
+sudo nft -c -f /etc/nftables.conf   <span class="cmt"># Syntax prüfen</span>
+sudo systemctl enable --now nftables
+<span class="cmt"># Lief der Dienst schon, lädt erst das die neuen Regeln</span>
+sudo systemctl reload nftables</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><strong>Alternative mit ufw</strong> (statt der iptables-Befehle, wenn ufw aktiv ist). Das IP-Forwarding aus der Datei unter <code>/etc/sysctl.d/</code> braucht es auch hier. Den NAT-Block ganz oben in <code>/etc/ufw/before.rules</code> einfügen, vor <code>*filter</code>:</p>
+
+    <div class="code-block">
+      <div class="code-label file">/etc/ufw/before.rules – am Anfang einfügen</div>
+      <pre class="code">*nat
+:POSTROUTING ACCEPT [0:0]
+-A POSTROUTING -s 192.168.42.0/24 -o eth0 -j MASQUERADE
+COMMIT</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo sysctl -w net.ipv4.ip_forward=1
+
+<span class="cmt"># DHCP und DNS von den WLAN-Clients annehmen</span>
+sudo ufw allow in on wlan0 to any port 67 proto udp
+sudo ufw allow in on wlan0 to any port 53
+
+<span class="cmt"># Weiterleitung WLAN → Kabel erlauben</span>
+sudo ufw route allow in on wlan0 out on eth0
+sudo ufw reload</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
@@ -740,7 +780,7 @@ sudo systemctl enable --now nftables</pre>
 
     <div class="callout info">
       <span class="callout-icon">ℹ</span>
-      <span>Heißt das Kabel-Interface <strong>nicht</strong> <code>eth0</code>? Mit <code>ip route | grep default</code> das richtige Interface ermitteln und in den iptables-Befehlen ersetzen.</span>
+      <span>Heißt das Kabel-Interface <strong>nicht</strong> <code>eth0</code>? Mit <code>ip route | grep default</code> das richtige Interface ermitteln und in den iptables-Befehlen oder den ufw-Regeln ersetzen.</span>
     </div>
   </div>
 

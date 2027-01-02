@@ -320,11 +320,12 @@
       <div class="step-title">Voraussetzungen</div>
     </div>
 
-    <p>Gebraucht werden Docker, <code>kind</code> und <code>kubectl</code>. Helm ist für einen reinen Cluster nicht nötig.</p>
+    <p>Gebraucht werden Docker, <code>kind</code> und <code>kubectl</code>. Helm ist für einen reinen Cluster nicht nötig. Der Host muss cgroup v2 verwenden, was bei aktuellen Distributionen der Fall ist.</p>
 
     <div class="code-block">
       <div class="code-label bash">bash: vorhandene Versionen prüfen</div>
       <pre class="code">docker version --format '{{.Server.Version}}'
+docker info --format '{{.CgroupVersion}}'   <span class="cmt"># muss 2 ausgeben</span>
 kind version
 kubectl version --client</pre>
       <button class="copy-btn">Kopieren</button>
@@ -626,7 +627,7 @@ kubectl config set-cluster kind-local \
         <tr><td>Nur lokal</td><td><code>apiServerAddress: "127.0.0.1"</code>, certSAN-Patch streichen</td></tr>
         <tr><td>Mehr Worker</td><td>Weitere Zeilen <code>- role: worker</code> anhängen</td></tr>
         <tr><td>Ein einziger Node</td><td>Worker-Zeile streichen, die control-plane nimmt dann auch Workloads an</td></tr>
-        <tr><td>Feste K8s-Version</td><td>Pro Node <code>image: kindest/node:v1.xx.y</code> setzen (passende Images stehen in den kind-Release-Notes)</td></tr>
+        <tr><td>Feste K8s-Version</td><td>Pro Node das Image mit Digest setzen, etwa <code>image: kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed</code>. Die passenden Werte stehen in den <a href="https://github.com/kubernetes-sigs/kind/releases" target="_blank" rel="noopener">Release-Notes von kind</a>. <code>kubectl</code> darf höchstens eine Minor-Version vom Cluster abweichen</td></tr>
         <tr><td>Port 80/443 frei lassen</td><td>Block <code>extraPortMappings</code> streichen</td></tr>
         <tr><td>Eigenes CNI</td><td><code>disableDefaultCNI: true</code>, danach z. B. Calico oder Cilium installieren. Bis dahin bleiben die Nodes <code>NotReady</code></td></tr>
       </tbody>

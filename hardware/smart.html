@@ -363,11 +363,11 @@ sudo apt install -y nvme-cli</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
-    <p><code>smartctl --scan</code> listet alle Laufwerke, die smartctl ansprechen kann, gleich mit dem passenden Gerätetyp (<code>-d</code>):</p>
+    <p><code>smartctl --scan-open</code> listet die Laufwerke gleich mit dem passenden Gerätetyp (<code>-d</code>). Anders als <code>--scan</code> öffnet es jedes Gerät und erkennt so auch SATA hinter SCSI (<code>sat</code>) und manche USB-Bridges:</p>
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
-      <pre class="code">sudo smartctl --scan
+      <pre class="code">sudo smartctl --scan-open
 lsblk -o NAME,MODEL,TRAN,ROTA,SIZE</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
@@ -511,7 +511,7 @@ sudo smartctl -d sntrealtek -a /dev/sda    <span class="cmt"># Realtek RTL9210</
       <span>Attribute wie <code>1 Raw_Read_Error_Rate</code> oder <code>7 Seek_Error_Rate</code> haben bei Seagate riesige RAW-Werte, die kodierte Zähler enthalten und kein Fehler sind. Bei diesen Attributen nur VALUE gegen THRESH vergleichen.</span>
     </div>
 
-    <p>Schwebende Sektoren (197) löst die Platte auf, sobald der Sektor neu beschrieben wird: Entweder lässt er sich danach wieder lesen (der Zähler sinkt) oder er wird umgelagert (dann steigt 5). Welche Datei betroffen ist, zeigt das Fehler-Log:</p>
+    <p>Schwebende Sektoren (197) löst die Platte auf, sobald der Sektor neu beschrieben wird: Entweder lässt er sich danach wieder lesen (der Zähler sinkt) oder er wird umgelagert (dann steigt 5). Die Logs nennen die Adresse des Sektors (LBA), aber keine Datei:</p>
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
@@ -660,7 +660,11 @@ sudo smartctl -t long /dev/sda
 
 <span class="cmt"># Fortschritt und Ergebnis</span>
 sudo smartctl -c /dev/sda | grep -A1 "Self-test execution"
-sudo smartctl -l selftest /dev/sda</pre>
+sudo smartctl -l selftest /dev/sda
+
+<span class="cmt"># NVMe (ab smartmontools 7.4, falls die SSD Selbsttests kann)</span>
+sudo smartctl -t short /dev/nvme0
+sudo smartctl -l selftest /dev/nvme0</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
@@ -714,7 +718,7 @@ sudo smartctl -l selftest /dev/sda</pre>
         <tr><td>-a</td><td>Standardsatz: Gesundheitsstatus, Attribute, Fehler- und Selbsttest-Log überwachen</td></tr>
         <tr><td>-o on / -S on</td><td>Automatische Offline-Scans und Attribut-Speicherung im Laufwerk einschalten (nur ATA)</td></tr>
         <tr><td>-n standby,q</td><td>Schlafende Platten nicht aufwecken, das Überspringen nicht protokollieren</td></tr>
-        <tr><td>-s (S/../.././02|L/../../6/03)</td><td>Zeitplan: Kurztest täglich um 2 Uhr, Langtest samstags um 3 Uhr. Format: <code>Typ/Monat/Tag/Wochentag/Stunde</code>, Wochentag 1 = Montag</td></tr>
+        <tr><td>-s (S/../.././02|L/../../6/03)</td><td>Zeitplan: Kurztest täglich um 2 Uhr, Langtest samstags um 3 Uhr. Format: <code>Typ/Monat/Tag/Wochentag/Stunde</code>, Wochentag 1 = Montag. Bei NVMe erst ab smartd 7.5, noch als experimentell markiert</td></tr>
         <tr><td>-W 4,45,55</td><td>Temperatur: Meldung bei Sprung um 4 °C, Info ab 45 °C, Warnung ab 55 °C</td></tr>
         <tr><td>-m root</td><td>Empfänger der Warnung. Braucht einen funktionierenden lokalen Mailversand</td></tr>
         <tr><td>-M test</td><td>Beim Start von smartd eine Testmeldung schicken, gut zum Ausprobieren</td></tr>
@@ -740,7 +744,7 @@ journalctl -u smartmontools -n 30</pre>
 
     <div class="callout tip">
       <span class="callout-icon">✓</span>
-      <span>Auf Fedora und Arch heißt der Dienst <code>smartd.service</code>. Die Konfiguration liegt dort ebenfalls in <code>/etc/smartd.conf</code>, bei manchen Distributionen auch in <code>/etc/smartmontools/smartd.conf</code>.</span>
+      <span>Auf Fedora und Arch heißt der Dienst <code>smartd.service</code>. Die Konfiguration liegt unter Fedora in <code>/etc/smartmontools/smartd.conf</code>, unter Arch in <code>/etc/smartd.conf</code>.</span>
     </div>
   </div>
 

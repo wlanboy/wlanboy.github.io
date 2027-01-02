@@ -129,13 +129,18 @@ else
   MINECRAFT_BIN="$MINECRAFT_DIR/minecraft-launcher"
   if need_file "$MINECRAFT_BIN" "Minecraft Launcher $MINECRAFT_VERSION"; then
     TMP_TAR="$(mktemp --suffix=.tar.gz)"
-    mkdir -p "$MINECRAFT_DIR"
+    # Erst nach .part entpacken: Ein Abbruch gilt sonst beim nächsten Lauf als installiert
+    PART_DIR="$MINECRAFT_DIR.part"
+    rm -rf "$PART_DIR"
+    mkdir -p "$PART_DIR"
     if wget -q --show-progress "$MINECRAFT_URL" -O "$TMP_TAR" \
-       && tar -xzf "$TMP_TAR" -C "$MINECRAFT_DIR" --strip-components=1; then
-      chmod +x "$MINECRAFT_BIN"
+       && tar -xzf "$TMP_TAR" -C "$PART_DIR" --strip-components=1 \
+       && chmod +x "$PART_DIR/minecraft-launcher"; then
+      rm -rf "$MINECRAFT_DIR"
+      mv "$PART_DIR" "$MINECRAFT_DIR"
       remove_old_versions "$MINECRAFT_DIR" "minecraft-launcher-*"
     else
-      rm -rf "$MINECRAFT_DIR"
+      rm -rf "$PART_DIR"
       echo "  Minecraft Launcher Download fehlgeschlagen"
     fi
     rm -f "$TMP_TAR"
@@ -144,7 +149,9 @@ else
   if [ -x "$MINECRAFT_BIN" ]; then
     write_desktop_file "$DESKTOP_DIR/minecraft-launcher.desktop" "Minecraft Launcher" "$MINECRAFT_BIN" minecraft
     if need_file "$ICON_DIR/minecraft.png" "Minecraft Icon"; then
-      wget -q --show-progress "$MINECRAFT_ICON_URL" -O "$ICON_DIR/minecraft.png" || rm -f "$ICON_DIR/minecraft.png"
+      wget -q --show-progress "$MINECRAFT_ICON_URL" -O "$ICON_DIR/minecraft.png.part" \
+        && mv "$ICON_DIR/minecraft.png.part" "$ICON_DIR/minecraft.png" \
+        || rm -f "$ICON_DIR/minecraft.png.part"
     fi
   fi
 fi
@@ -158,11 +165,12 @@ else
   MODRINTH_APPIMAGE="$APPS_DIR/Modrinth-App-${MODRINTH_VERSION}-${ARCH}.AppImage"
   MODRINTH_URL="https://launcher-files.modrinth.com/versions/${MODRINTH_VERSION}/linux/Modrinth%20App_${MODRINTH_VERSION}_${ARCH}.AppImage"
   if need_file "$MODRINTH_APPIMAGE" "Modrinth App $MODRINTH_VERSION"; then
-    if wget -q --show-progress "$MODRINTH_URL" -O "$MODRINTH_APPIMAGE" && [ -s "$MODRINTH_APPIMAGE" ]; then
-      chmod +x "$MODRINTH_APPIMAGE"
+    if wget -q --show-progress "$MODRINTH_URL" -O "$MODRINTH_APPIMAGE.part" && [ -s "$MODRINTH_APPIMAGE.part" ]; then
+      chmod +x "$MODRINTH_APPIMAGE.part"
+      mv "$MODRINTH_APPIMAGE.part" "$MODRINTH_APPIMAGE"
       remove_old_versions "$MODRINTH_APPIMAGE" "Modrinth-App-*-${ARCH}.AppImage"
     else
-      rm -f "$MODRINTH_APPIMAGE"
+      rm -f "$MODRINTH_APPIMAGE.part"
       echo "  Modrinth App Download fehlgeschlagen"
     fi
   fi
@@ -170,7 +178,9 @@ else
   if [ -x "$MODRINTH_APPIMAGE" ]; then
     write_desktop_file "$DESKTOP_DIR/modrinth.desktop" "Modrinth App" "$MODRINTH_APPIMAGE" modrinth
     if need_file "$ICON_DIR/modrinth.png" "Modrinth Icon"; then
-      wget -q --show-progress "$MODRINTH_ICON_URL" -O "$ICON_DIR/modrinth.png" || rm -f "$ICON_DIR/modrinth.png"
+      wget -q --show-progress "$MODRINTH_ICON_URL" -O "$ICON_DIR/modrinth.png.part" \
+        && mv "$ICON_DIR/modrinth.png.part" "$ICON_DIR/modrinth.png" \
+        || rm -f "$ICON_DIR/modrinth.png.part"
     fi
   fi
 fi

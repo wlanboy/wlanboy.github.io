@@ -536,6 +536,15 @@ mokutil --kek | grep -E 'Subject:|Not After'</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
     <p>Fehlen die Einträge von 2023, hilft ein Firmware-Update des Herstellers. Die alten Zertifikate solltet ihr weder entfernen noch in die dbx eintragen. Laut Red Hat starten nach einer Sperre auch doppelt signierte shims und ältere Steckkarten-Firmware nicht mehr.</p>
+
+    <p>Viele Hersteller liefern die neuen Einträge auch über <code>fwupd</code> aus:</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo fwupdmgr refresh
+sudo fwupdmgr update</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <p>Steckkarten mit eigener Firmware brauchen zusätzlich <code>Microsoft Option ROM UEFI CA 2023</code> in db. Ein Update von db ändert PCR 7. Wer das TPM schon gebunden hat, gibt danach einmal die Passphrase ein und bindet neu (Abschnitt 14).</p>
   </div>
 
   <!-- 6 -->
@@ -752,7 +761,7 @@ sudo cryptsetup luksDump $LUKS | grep -E 'tpm2-(hash-pcrs|pin)'</pre>
     </div>
     <p>Mit <code>x-initrd.attach</code> schließt systemd das Gerät beim Herunterfahren erst, nachdem das Root-Dateisystem ausgehängt ist. Andere Optionen wie <code>discard</code> lasst ihr stehen.</p>
 
-    <p>Die initrd enthält eine Kopie dieser Datei und muss neu gebaut werden. Prüft danach, ob Eintrag und TPM-Bibliothek darin angekommen sind:</p>
+    <p>Die initrd enthält eine Kopie dieser Datei und muss neu gebaut werden. Prüft danach, ob Eintrag und TPM-Bibliothek darin angekommen sind. <code>update-initramfs -u</code> baut die initrd des neuesten Kernels, die Prüfung liest die des laufenden. Gab es seit dem letzten Start ein Kernel-Update, startet deshalb zuerst neu:</p>
     <div class="code-block">
       <div class="code-label bash">bash</div>
       <pre class="code">sudo update-initramfs -u
@@ -832,13 +841,13 @@ sudo update-initramfs -u</pre>
       <tbody>
         <tr><td>Festplatte ausgebaut, verkauft oder entsorgt</td><td>geschützt</td><td>geschützt</td></tr>
         <tr><td>Secure Boot wird ausgeschaltet</td><td>TPM verweigert den Schlüssel</td><td>TPM verweigert den Schlüssel</td></tr>
-        <tr><td>Ganzer Rechner gestohlen</td><td>Startet bis zum Login. Ab da schützen nur noch Passwörter und fehlerfreie Dienste</td><td>Bleibt ohne PIN verschlossen</td></tr>
+        <tr><td>Ganzer Rechner gestohlen</td><td>Nicht ausreichend geschützt: Der Rechner entsperrt die Platte selbst</td><td>Bleibt ohne PIN verschlossen</td></tr>
         <tr><td>Jemand verändert die initrd auf <code>/boot</code></td><td>Wird nicht erkannt</td><td>Wird nicht erkannt, die PIN könnte abgefangen werden</td></tr>
         <tr><td>Zugriff auf das laufende System</td><td>kein Schutz</td><td>kein Schutz</td></tr>
       </tbody>
     </table>
 
-    <p>Ohne PIN und mit Bindung nur an PCR 7 ist ein gestohlener Rechner also schwächer geschützt als mit einer guten Passphrase. Für einen Server im eigenen Keller, bei dem es um entsorgte Festplatten geht, kann das reichen. Für ein Notebook nehmt ihr Variante A oder bleibt bei der Passphrase.</p>
+    <p>Ohne PIN und mit Bindung nur an PCR 7 reicht der Schutz bei Diebstahl nicht. PCR 7 erfasst weder die Kernel-Kommandozeile noch die initrd. Wer den Rechner in der Hand hat, kann beides im Bootmenü oder auf <code>/boot</code> ändern, und das TPM gibt den Schlüssel trotzdem heraus. Der Weg zu den Daten führt dann am Login vorbei. Für einen Server im eigenen Keller, bei dem es nur um entsorgte Festplatten geht, kann das genügen. Für ein Notebook nehmt ihr Variante A oder bleibt bei der Passphrase.</p>
 
     <h4>Die Lücke bei der initrd schließen</h4>
     <p>Dafür muss die initrd Teil der geprüften Kette werden. Beide Wege nutzen ein UKI, bei dem eine Signatur auch initrd und Kommandozeile abdeckt:</p>
@@ -864,7 +873,7 @@ sudo update-initramfs -u</pre>
         <tr><td>Abfrage erscheint trotz TPM-Keyslot</td><td><code>journalctl -b -u 'systemd-cryptsetup@*'</code> lesen. Bei „TPM policy does not match“ hat sich PCR 7 geändert, siehe Abschnitt 14. Fehlt jede TPM-Meldung, ist die initrd nicht neu gebaut oder <code>tpm2-tools</code> nicht installiert</td></tr>
         <tr><td>Richtige PIN wird abgelehnt</td><td>Das TPM hat sich nach falschen Eingaben gesperrt. Mit Passphrase oder Recovery Key starten und abwarten. <code>sudo tpm2_getcap properties-variable</code> zeigt den Zähler <code>TPM2_PT_LOCKOUT_COUNTER</code></td></tr>
         <tr><td>Start bricht mit Security Violation ab</td><td>Eine Signatur passt nicht oder wurde gesperrt. Secure Boot vorübergehend ausschalten, mit Passphrase starten und <code>shim-signed</code> sowie GRUB aktualisieren</td></tr>
-        <tr><td>Eigenes Kernelmodul lädt nicht</td><td>Das Modul ist nicht signiert. Schlüssel mit <code>sudo mokutil --import</code> vormerken und beim nächsten Start im MokManager bestätigen</td></tr>
+        <tr><td>Eigenes Kernelmodul lädt nicht</td><td>Das Modul ist nicht signiert. DKMS-Module signiert Ubuntu selbst. Sonst mit eigenem Schlüssel signieren (<code>sudo /usr/src/linux-headers-$(uname -r)/scripts/sign-file sha256 MOK.priv MOK.der modul.ko</code>), das Zertifikat im DER-Format mit <code>sudo mokutil --import MOK.der</code> vormerken und beim nächsten Start im MokManager bestätigen</td></tr>
         <tr><td>System startet nur bis zur Notfall-Shell</td><td>Im GRUB-Menü unter „Advanced options“ einen älteren Kernel wählen. Dessen initrd kennt noch die alte crypttab, wenn nur die neueste gebaut wurde</td></tr>
       </tbody>
     </table>

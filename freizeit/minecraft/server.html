@@ -197,6 +197,10 @@ java -Xms2G -Xmx4G -jar server.jar nogui</pre>
       <li><code>nogui</code> lässt das Swing-Fenster weg. Die Konsole im Terminal nimmt Befehle wie <code>op &lt;name&gt;</code>, <code>whitelist add &lt;name&gt;</code> oder <code>stop</code> an.</li>
       <li>Beim ersten Start erzeugt der Server die Welt im Ordner <code>world/</code>. Das dauert je nach Rechner eine Minute.</li>
     </ul>
+    <div class="callout warn">
+      <span>⚠</span>
+      <span>Seit Minecraft 26.3 ist die Whitelist ab Werk aktiv (<code>white-list=true</code>). Ohne Eintrag kommt niemand auf den Server. Deshalb jeden Spieler in der Konsole mit <code>whitelist add &lt;name&gt;</code> freischalten.</span>
+    </div>
     <p>Gestoppt wird der Server mit <code>stop</code> in der Konsole. Ein hartes <code>Strg+C</code> funktioniert auch, dann fehlen aber eventuell die letzten Sekunden der Welt.</p>
   </div>
 
@@ -214,7 +218,7 @@ java -Xms2G -Xmx4G -jar server.jar nogui</pre>
         <tr><td><code>max-players</code></td><td>Maximale Anzahl gleichzeitiger Spieler</td></tr>
         <tr><td><code>difficulty</code></td><td><code>peaceful</code>, <code>easy</code>, <code>normal</code> oder <code>hard</code></td></tr>
         <tr><td><code>gamemode</code></td><td><code>survival</code>, <code>creative</code>, <code>adventure</code> oder <code>spectator</code></td></tr>
-        <tr><td><code>white-list</code></td><td><code>true</code> lässt nur Spieler aus <code>whitelist.json</code> herein</td></tr>
+        <tr><td><code>white-list</code></td><td><code>true</code> lässt nur Spieler aus <code>whitelist.json</code> herein. Standard seit 26.3, davor <code>false</code></td></tr>
         <tr><td><code>online-mode</code></td><td><code>true</code> prüft Accounts bei Mojang. So lassen, sonst kann sich jeder als jeder ausgeben.</td></tr>
         <tr><td><code>view-distance</code></td><td>Sichtweite in Chunks. Kleinere Werte sparen viel CPU und RAM.</td></tr>
       </tbody>
@@ -247,20 +251,24 @@ mrpack-install --help</pre>
       <div class="step-num">6</div>
       <div class="step-title">Modpack installieren und starten</div>
     </div>
-    <p>Das Beispiel nutzt das Pack Cobblemon, das auf Minecraft 1.21.1 aufsetzt. Java 25 aus Schritt 1 startet auch diese ältere Version.</p>
+    <p>Das Beispiel nutzt das Pack Cobblemon, das auf Minecraft 1.21.1 aufsetzt. Cobblemon startet nicht mit Java 25, es verlangt Java 21. Beide Versionen können nebeneinander installiert sein, der Server wird dann mit dem vollen Pfad gestartet.</p>
     <p>Das Modpack gibt man als Slug an, also den letzten Teil der Modrinth-URL. Für <code>modrinth.com/modpack/cobblemon-fabric</code> ist das <code>cobblemon-fabric</code>. Statt des Slugs geht auch eine lokale <code>.mrpack</code>-Datei oder eine URL dorthin.</p>
     <div class="code-block">
       <div class="code-label">bash</div>
-      <pre class="code">cd ~
+      <pre class="code">sudo apt-get install -y openjdk-21-jre-headless
+JAVA21=/usr/lib/jvm/java-21-openjdk-$(dpkg --print-architecture)/bin/java
+
+cd ~
 mrpack-install cobblemon-fabric --server-dir modpack-server --server-file server.jar
 echo 'eula=true' &gt; modpack-server/eula.txt
 cd modpack-server
-java -Xms4G -Xmx6G -jar server.jar nogui</pre>
+"$JAVA21" -Xms4G -Xmx6G -jar server.jar nogui</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
     <ul>
       <li>Ohne Versionsangabe nimmt mrpack-install das neueste Release des Packs. Eine feste Version hängt man an den Slug an: <code>mrpack-install cobblemon-fabric 1.8.3 …</code></li>
       <li><code>--server-file server.jar</code> gibt dem Start-Jar einen festen Namen. Ohne die Option heißt es je nach Loader anders, und der Startbefehl müsste bei jedem Loader-Update angepasst werden.</li>
+      <li>Die Variable <code>JAVA21</code> gilt nur in dieser Shell. Für spätere Starts den Pfad ausschreiben, auf amd64 <code>/usr/lib/jvm/java-21-openjdk-amd64/bin/java</code>.</li>
       <li>Forge ab 1.17 und NeoForge starten mit <code>java @user_jvm_args.txt -jar server.jar nogui</code>. Quilt braucht einen anderen Dateinamen als <code>server.jar</code>, z.&nbsp;B. <code>--server-file mc.jar</code>.</li>
       <li>Modpacks brauchen deutlich mehr RAM als Vanilla. 6&nbsp;GB sind für mittelgroße Packs ein guter Start, große Packs mit über 200 Mods wollen 8&nbsp;GB und mehr.</li>
     </ul>
@@ -341,7 +349,8 @@ mrpack-install update --server-dir ~/modpack-server --dry-run  # nur anzeigen</p
       <div class="code-label">bash</div>
       <pre class="code">docker compose up -d
 docker compose logs -f                       # Startlog verfolgen
-docker compose exec minecraft rcon-cli       # Server-Konsole</pre>
+docker compose exec minecraft rcon-cli       # Server-Konsole
+docker compose exec minecraft rcon-cli whitelist add &lt;name&gt;</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
     <p>Mit <code>MODRINTH_VERSION</code> pinnt man eine Pack-Version. Client-Mods, die das Pack fälschlich auch für den Server markiert, lassen sich mit <code>MODRINTH_EXCLUDE_FILES</code> ausschließen.</p>
@@ -357,7 +366,7 @@ docker compose exec minecraft rcon-cli       # Server-Konsole</pre>
     <ul>
       <li>Im Heimnetz verbinden sich die Spieler über <em>Mehrspieler → Server hinzufügen</em> mit der IP des Rechners, z.&nbsp;B. <code>192.168.1.50</code>. Einen anderen Port als 25565 hängt man mit Doppelpunkt an, z.&nbsp;B. <code>192.168.1.50:25566</code>.</li>
       <li>Läuft eine Firewall, muss der Port offen sein, bei <code>ufw</code> mit <code>sudo ufw allow 25565/tcp</code>.</li>
-      <li>Für Spieler aus dem Internet braucht es eine Portweiterleitung im Router auf TCP 25565. Dann unbedingt <code>white-list=true</code> setzen und die Spieler mit <code>whitelist add &lt;name&gt;</code> freischalten.</li>
+      <li>Für Spieler aus dem Internet braucht es eine Portweiterleitung im Router auf TCP 25565. Dann muss <code>white-list=true</code> gelten. Bei Versionen vor 26.3, etwa dem Cobblemon-Server, steht dort ab Werk <code>false</code>. Die Spieler mit <code>whitelist add &lt;name&gt;</code> freischalten.</li>
       <li>Admin-Rechte vergibt <code>op &lt;name&gt;</code> in der Server-Konsole.</li>
     </ul>
   </div>

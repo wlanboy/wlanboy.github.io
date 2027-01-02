@@ -416,13 +416,16 @@ sudo smbpasswd -a BENUTZERNAME</pre>
       <pre class="code"><span class="cmt"># Pfad anpassen falls dein Storage woanders liegt</span>
 sudo mkdir -p /mnt/sata/smb/pdf
 sudo chown -R nobody:users /mnt/sata/smb/pdf
-sudo chmod -R 2775 /mnt/sata/smb/pdf</pre>
+sudo chmod -R 2775 /mnt/sata/smb/pdf
+
+<span class="cmt"># Wer unter Linux selbst druckt, muss in der Gruppe users sein</span>
+sudo usermod -aG users BENUTZERNAME</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
     <div class="callout tip">
       <span class="callout-icon">✓</span>
-      <span>Das SetGID-Bit (die <code>2</code> in <code>2775</code>) sorgt dafür, dass neue Dateien die Gruppe <code>users</code> erben – so können alle Gruppenmitglieder die PDFs lesen.</span>
+      <span>Das SetGID-Bit (die <code>2</code> in <code>2775</code>) sorgt dafür, dass neue Dateien die Gruppe <code>users</code> erben. So können alle Gruppenmitglieder die PDFs lesen. In den Ordner schreiben dürfen nur <code>nobody</code> und die Gruppe <code>users</code>: Aufträge eines Linux-Benutzers außerhalb der Gruppe gehen verloren.</span>
     </div>
   </div>
 
@@ -504,12 +507,12 @@ sudo usermod -a -G lpadmin $USER</pre>
       <div class="step-title">PDF-Ausgabepfad in cups-pdf.conf setzen</div>
     </div>
 
-    <p>cups-pdf kennt zwei Zielordner: <code>Out</code> für Aufträge von Benutzern, die es auf dem Linux-System gibt (Debian-Standard: <code>${HOME}/PDF</code>), und <code>AnonDirName</code> für alle anderen (Standard: <code>/var/spool/cups-pdf/ANONYMOUS</code>). Windows-Aufträge landen fast immer im anonymen Zweig. Beide Pfade werden deshalb auf den Samba-Share umgebogen:</p>
+    <p>cups-pdf kennt zwei Zielordner: <code>Out</code> für Aufträge von Benutzern, die es auf dem Linux-System gibt (Debian-Standard: <code>${HOME}/PDF</code>), und <code>AnonDirName</code> für alle anderen (Standard: <code>/var/spool/cups-pdf/ANONYMOUS</code>). Windows-Aufträge landen fast immer im anonymen Zweig. Beide Pfade werden deshalb auf den Samba-Share umgebogen. Dazu kommt <code>UserUMask</code>: Mit dem Standard <code>0077</code> bekommen die PDFs angemeldeter Benutzer die Rechte <code>0600</code>, und der Share kann sie nicht lesen.</p>
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
       <pre class="code"><span class="cmt"># Aktuelle Einstellungen anzeigen (auch auskommentierte)</span>
-grep -nE "^#?(Out|AnonDirName|AnonUser) " /etc/cups/cups-pdf.conf</pre>
+grep -nE "^#?(Out|AnonDirName|AnonUser|UserUMask) " /etc/cups/cups-pdf.conf</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
@@ -517,7 +520,8 @@ grep -nE "^#?(Out|AnonDirName|AnonUser) " /etc/cups/cups-pdf.conf</pre>
       <div class="code-label file">/etc/cups/cups-pdf.conf – Zeilen setzen (ohne führendes #)</div>
       <pre class="code">Out /mnt/sata/smb/pdf
 AnonDirName /mnt/sata/smb/pdf
-AnonUser nobody</pre>
+AnonUser nobody
+UserUMask 0022</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
@@ -527,16 +531,17 @@ AnonUser nobody</pre>
   -e 's|^#?Out .*|Out /mnt/sata/smb/pdf|' \
   -e 's|^#?AnonDirName .*|AnonDirName /mnt/sata/smb/pdf|' \
   -e 's|^#?AnonUser .*|AnonUser nobody|' \
+  -e 's|^#?UserUMask .*|UserUMask 0022|' \
   /etc/cups/cups-pdf.conf
 
 <span class="cmt"># Kontrolle</span>
-grep -nE "^(Out|AnonDirName|AnonUser) " /etc/cups/cups-pdf.conf</pre>
+grep -nE "^(Out|AnonDirName|AnonUser|UserUMask) " /etc/cups/cups-pdf.conf</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
     <div class="callout info">
       <span class="callout-icon">ℹ</span>
-      <span>Die Kontrolle muss genau drei Zeilen zeigen. Fehlt eine, existiert sie in der Datei gar nicht – dann von Hand am Ende ergänzen.</span>
+      <span>Die Kontrolle muss genau vier Zeilen zeigen. Fehlt eine, existiert sie in der Datei gar nicht – dann von Hand am Ende ergänzen.</span>
     </div>
   </div>
 

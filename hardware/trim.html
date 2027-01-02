@@ -435,9 +435,12 @@ sudo sg_vpd -p bl /dev/sda | grep -i unmap</pre>
 
     <p>Die Regel setzt <code>provisioning_mode=unmap</code> immer dann, wenn genau dieses Gerät (per Vendor/Product-ID) als SCSI-Disk erkannt wird. Sie ist damit gerätespezifisch und beeinflusst keine anderen USB-Geräte.</p>
 
+    <p>Die zweite Zeile begrenzt die Größe eines UNMAP-Befehls. Meldet die Bridge beim Kernel kein Thin Provisioning, liest er auch ihre Grenze nicht und setzt rund 4&nbsp;GB an, beim Beispiel oben etwa doppelt so viel, wie die Bridge erlaubt. Der Wert ist <em>Maximum unmap LBA count</em> aus Schritt 2 mal der logischen Blockgröße (<code>cat /sys/block/sda/queue/logical_block_size</code>), hier 4194240 × 512 = 2147450880.</p>
+
     <div class="code-block">
       <div class="code-label file">/etc/udev/rules.d/10-jmicron-trim.rules</div>
-      <pre class="code">ACTION=="add|change", ATTRS{idVendor}=="152d", ATTRS{idProduct}=="3562", SUBSYSTEM=="scsi_disk", ATTR{provisioning_mode}="unmap"</pre>
+      <pre class="code">ACTION=="add|change", ATTRS{idVendor}=="152d", ATTRS{idProduct}=="3562", SUBSYSTEM=="scsi_disk", ATTR{provisioning_mode}="unmap"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ATTRS{idVendor}=="152d", ATTRS{idProduct}=="3562", ATTR{queue/discard_max_bytes}="2147450880"</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
@@ -448,7 +451,7 @@ sudo sg_vpd -p bl /dev/sda | grep -i unmap</pre>
 
     <div class="callout warn">
       <span class="callout-icon">⚠</span>
-      <span>Andere Bridge? Vendor-ID und Product-ID aus <code>lsusb</code> (Schritt 1) entsprechend anpassen. Alle Werte sind hexadezimal und vierstellig, z. B. <code>174c:55aa</code> für ASMedia ASM1153.</span>
+      <span>Andere Bridge? Vendor-ID und Product-ID aus <code>lsusb</code> (Schritt 1) in beiden Zeilen anpassen, den Grenzwert nach der Ausgabe von <code>sg_vpd</code>. Alle Werte sind hexadezimal und vierstellig, z. B. <code>174c:55aa</code> für ASMedia ASM1153.</span>
     </div>
   </div>
 
@@ -473,13 +476,15 @@ sudo udevadm trigger</pre>
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
-      <pre class="code">cat /sys/block/sda/device/scsi_disk/*/provisioning_mode</pre>
+      <pre class="code">cat /sys/block/sda/device/scsi_disk/*/provisioning_mode
+cat /sys/block/sda/queue/discard_max_bytes</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
     <div class="code-block">
       <div class="code-label out">Erwartete Ausgabe</div>
-      <pre class="code no-copy"><span class="out-after">unmap</span></pre>
+      <pre class="code no-copy"><span class="out-after">unmap
+2147450880</span></pre>
     </div>
   </div>
 
@@ -501,12 +506,12 @@ sudo udevadm trigger</pre>
     <div class="code-block">
       <div class="code-label out">Ausgabe nach dem Fix</div>
       <pre class="code no-copy">NAME   DISC-ALN DISC-GRAN DISC-MAX DISC-ZERO
-<span class="out-after">sda           0        4K       4G         0
-├─sda1        0        4K       4G         0
-└─sda2        0        4K       4G         0</span></pre>
+<span class="out-after">sda           0        4K       2G         0
+├─sda1        0        4K       2G         0
+└─sda2        0        4K       2G         0</span></pre>
     </div>
 
-    <p><code>DISC-GRAN=4K</code> und <code>DISC-MAX=4G</code> bedeuten: TRIM ist aktiv. Die SSD meldet ihre tatsächlichen Discard-Grenzen an den Kernel.</p>
+    <p><code>DISC-GRAN=4K</code> und <code>DISC-MAX=2G</code> bedeuten: TRIM ist aktiv, und die Grenze aus der udev-Regel gilt.</p>
 
     <div class="callout tip">
       <span class="callout-icon">✓</span>
@@ -543,6 +548,11 @@ sudo fstrim -v /mnt/ssd</pre>
       <div class="code-label bash">bash</div>
       <pre class="code">sudo fstrim -av</pre>
       <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Liegt das Dateisystem in einem LUKS-Container, erreicht TRIM die SSD erst mit der Option <code>discard</code> in der vierten Spalte von <code>/etc/crypttab</code> (z.&nbsp;B. <code>luks,discard</code>). Das gilt auch für den Timer aus Schritt 7. Wird der Container beim Booten geöffnet, danach die initrd neu bauen und neu starten. Nebenwirkung: Wer die Platte ausliest, sieht, welche Blöcke belegt sind.</span>
     </div>
 
     <div class="callout danger">
@@ -590,7 +600,7 @@ systemctl list-timers fstrim.timer</pre>
       <div class="step-title">Andere USB-SATA-Bridges</div>
     </div>
 
-    <p>Das Problem kann bei mehreren verbreiteten Chips auftreten. Die udev-Regel ist identisch – nur die IDs ändern sich. Vorher immer mit <code>lsblk -D</code> und <code>sg_vpd</code> (Schritt 2) prüfen: Viele neuere Bridges melden UNMAP bereits korrekt, dann ist keine Regel nötig.</p>
+    <p>Das Problem kann bei mehreren verbreiteten Chips auftreten. Die udev-Regel ist gleich aufgebaut, IDs und Grenzwert ändern sich. Vorher immer mit <code>lsblk -D</code> und <code>sg_vpd</code> (Schritt 2) prüfen: Viele neuere Bridges melden UNMAP bereits korrekt, dann ist keine Regel nötig.</p>
 
     <table class="comp-table">
       <thead>

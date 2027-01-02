@@ -442,11 +442,11 @@ sudo reboot</pre>
 
     <table class="comp-table">
       <thead>
-        <tr><th>Quelle</th><th>Ubuntu</th><th>Stand Dezember 2026</th></tr>
+        <tr><th>Quelle</th><th>Ubuntu</th><th>Stand Januar 2027</th></tr>
       </thead>
       <tbody>
         <tr><td>Ubuntu-Archiv</td><td>26.04</td><td>Standard ohne Zusatzquelle, compute-runtime 26.05. Reicht für Desktop, Video und die meisten Compute-Anwendungen</td></tr>
-        <tr><td>Kobuk-PPA</td><td>24.04, 26.04</td><td><code>ppa:kobuk-team/intel-graphics</code>, die Quelle, die Intel für Client-GPUs nennt. compute-runtime 26.40, IGC 2.42, Media-Treiber 26.4. Auf 24.04 nur mit HWE-Kernel</td></tr>
+        <tr><td>Kobuk-PPA</td><td>24.04, 26.04</td><td><code>ppa:kobuk-team/intel-graphics</code>, die Quelle, die Intel für Client-GPUs nennt. compute-runtime 26.44, IGC 2.43.10, Media-Treiber 26.4.3. Auf 24.04 nur mit HWE-Kernel</td></tr>
         <tr><td>Intel-Repository</td><td>24.04</td><td><code>repositories.intel.com/gpu/ubuntu noble unified</code>. Endet bei compute-runtime 25.18 (Mitte 2025), für <code>resolute</code> gibt es keinen Zweig</td></tr>
       </tbody>
     </table>
@@ -501,6 +501,7 @@ sudo apt install -y \
     libze1 \
     intel-media-va-driver-non-free \
     libvpl2 \
+    libmfx-gen1.2 \
     libigdgmm12 \
     clinfo \
     vainfo \
@@ -519,6 +520,7 @@ sudo apt install -y \
         <tr><td>libze1</td><td>Level-Zero-Loader. Ohne ihn findet PyTorch die Karte nicht, auch wenn OpenCL läuft</td></tr>
         <tr><td>intel-media-va-driver-non-free</td><td>VA-API-Treiber (iHD) mit allen Encodern</td></tr>
         <tr><td>libvpl2</td><td>oneVPL-Dispatcher für Quick Sync (QSV) in ffmpeg, Handbrake und OBS</td></tr>
+        <tr><td>libmfx-gen1.2</td><td>GPU-Laufzeit hinter dem Dispatcher. Ohne sie findet QSV, etwa <code>av1_qsv</code>, keinen Encoder</td></tr>
         <tr><td>libigdgmm12</td><td>Speicherverwaltung, gemeinsame Abhängigkeit von Compute und Media</td></tr>
         <tr><td>clinfo, vainfo</td><td>Prüfwerkzeuge für OpenCL und VA-API</td></tr>
         <tr><td>intel-gpu-tools</td><td>Enthält <code>intel_gpu_top</code> für <code>i915</code> und <code>gputop</code> für <code>xe</code></td></tr>
@@ -526,7 +528,7 @@ sudo apt install -y \
       </tbody>
     </table>
 
-    <p>Das Skript <a href="https://github.com/wlanboy/intel-arc-for-ubuntu/blob/main/drivers/drivers.sh" target="_blank" rel="noopener"><code>drivers.sh</code></a> aus dem Repository erledigt die Schritte 3 bis 5 in einem Durchlauf. Es erkennt die Ubuntu-Version, nutzt unter 24.04 das Intel-Repository und unter 26.04 das Ubuntu-Archiv und installiert zusätzlich den oneAPI-Compiler. Die PPA bindet es nicht ein.</p>
+    <p>Das Skript <a href="https://github.com/wlanboy/intel-arc-for-ubuntu/blob/main/drivers/drivers.sh" target="_blank" rel="noopener"><code>drivers.sh</code></a> aus dem Repository erledigt die Schritte 3 bis 5 in einem Durchlauf. Es erkennt die Ubuntu-Version, nutzt unter 24.04 das Intel-Repository und unter 26.04 das Ubuntu-Archiv und installiert zusätzlich den oneAPI-Compiler. Die PPA bindet es nicht ein. Für QSV danach noch <code>sudo apt install -y libvpl2 libmfx-gen1.2</code> ausführen, beide Pakete nennt das Skript nicht.</p>
 
     <div class="callout tip">
       <span class="callout-icon">✓</span>
@@ -575,7 +577,7 @@ cd intel-arc-for-ubuntu
 
     <div class="callout info">
       <span class="callout-icon">ℹ</span>
-      <span>Das Skript sucht ausdrücklich nach dem Treiber <code>xe</code>. Auf einer Alchemist-Karte mit <code>i915</code> meldet die erste Zeile deshalb <code>FEHLT</code>, obwohl alles in Ordnung ist. Die übrigen Prüfungen gelten trotzdem.</span>
+      <span>Das Skript sucht ausdrücklich nach dem Treiber <code>xe</code>. Auf einer Alchemist-Karte mit <code>i915</code> meldet die erste Zeile deshalb <code>FEHLT</code>, obwohl alles in Ordnung ist. Render-Node und VA-API überspringt es dann, beides mit den Befehlen unten von Hand prüfen.</span>
     </div>
 
     <p>Von Hand geht es mit diesen Befehlen:</p>
@@ -613,7 +615,7 @@ glxinfo -B | grep -E "renderer|version"             <span class="cmt"># Mesa</sp
       </thead>
       <tbody>
         <tr><td>intel_gpu_top</td><td>Nur mit <code>i915</code> (Alchemist): Auslastung pro Engine (Render, Video, VideoEnhance, Compute), Takt und Leistung. Braucht root</td></tr>
-        <tr><td>gputop</td><td>Gegenstück für <code>xe</code> (Battlemage): Auslastung der Engines pro Prozess. Braucht root</td></tr>
+        <tr><td>gputop</td><td>Gegenstück für <code>xe</code> (Battlemage): Auslastung der Engines pro Prozess. Braucht root. Version 1.28 aus Ubuntu 24.04 unterstützt <code>xe</code> noch nicht, dort <code>nvtop</code> verwenden</td></tr>
         <tr><td>nvtop</td><td>Auslastung, Speicher, Temperatur und Prozesse wie <code>htop</code>. Kennt <code>xe</code> erst ab Version 3.2.0</td></tr>
         <tr><td>sensors</td><td>Temperaturen, Lüfter und Energiezähler aus dem hwmon-Gerät von <code>xe</code> (Paket <code>lm-sensors</code>)</td></tr>
         <tr><td>xpu-smi</td><td>Intels XPU Manager, gedacht für Pro- und Datacenter-Karten. Liegt in der Kobuk-PPA</td></tr>
@@ -624,7 +626,11 @@ glxinfo -B | grep -E "renderer|version"             <span class="cmt"># Mesa</sp
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
-      <pre class="code"><span class="cmt"># Battlemage mit xe</span>
+      <pre class="code">sudo apt install -y nvtop lm-sensors
+<span class="cmt"># nur mit Kobuk-PPA</span>
+sudo apt install -y xpu-smi
+
+<span class="cmt"># Battlemage mit xe (nicht unter 24.04)</span>
 sudo gputop
 <span class="cmt"># Alchemist mit i915</span>
 sudo intel_gpu_top
@@ -685,7 +691,9 @@ cat /sys/module/pcie_aspm/parameters/policy</pre>
 
     <div class="code-block">
       <div class="code-label bash">bash – ffmpeg: Datei nach AV1 umwandeln (VA-API)</div>
-      <pre class="code">ffmpeg -vaapi_device /dev/dri/renderD128 \
+      <pre class="code">sudo apt install -y ffmpeg
+
+ffmpeg -vaapi_device /dev/dri/renderD128 \
   -hwaccel vaapi -hwaccel_output_format vaapi \
   -i eingabe.mp4 \
   -c:v av1_vaapi -b:v 4M -c:a copy \
@@ -796,18 +804,17 @@ uv pip install --python ~/venv-xpu torch --index-url https://download.pytorch.or
       </thead>
       <tbody>
         <tr><td>llama.cpp</td><td>Vulkan oder SYCL</td><td>Fertige Binaries für beide Backends in den Releases. Vulkan braucht nur Mesa, SYCL braucht die Compute-Runtime. Welches schneller ist, hängt von Karte und Modell ab</td></tr>
-        <tr><td>Ollama</td><td>Vulkan</td><td>Ollama hat kein SYCL-Backend. Rechnet es trotz Arc auf der CPU, hilft <code>OLLAMA_VULKAN=1</code> in der Umgebung des Dienstes</td></tr>
+        <tr><td>Ollama</td><td>Vulkan</td><td>Ollama hat kein SYCL-Backend. Vulkan ist standardmäßig an, <code>OLLAMA_VULKAN=0</code> schaltet es ab</td></tr>
         <tr><td>llm-scaler</td><td>vLLM für Arc Pro</td><td>Intels vLLM-Image <code>intel/llm-scaler-vllm</code> für B60 und B70 mit OpenAI-kompatibler API, FP8/INT4 und mehreren GPUs</td></tr>
         <tr><td>IPEX-LLM</td><td>eingestellt</td><td>Intel hat das Projekt im Januar 2026 archiviert. Anleitungen auf dieser Basis nicht mehr verwenden</td></tr>
       </tbody>
     </table>
 
     <div class="code-block">
-      <div class="code-label bash">bash – Ollama auf Vulkan umstellen</div>
-      <pre class="code">sudo systemctl edit ollama
-<span class="cmt"># im Editor eintragen:</span>
-<span class="cmt"># [Service]</span>
-<span class="cmt"># Environment="OLLAMA_VULKAN=1"</span>
+      <div class="code-label bash">bash – Ollama rechnet trotz Arc auf der CPU</div>
+      <pre class="code"><span class="cmt"># Vulkan-Treiber und Zugriff auf den Render-Node</span>
+sudo apt install -y mesa-vulkan-drivers
+sudo usermod -aG render ollama
 sudo systemctl restart ollama
 journalctl -u ollama -n 50 | grep -i vulkan</pre>
       <button class="copy-btn">Kopieren</button>
@@ -883,7 +890,7 @@ docker run -td --name llm-scaler \
         </tr>
         <tr>
           <td>Ollama rechnet auf der CPU</td>
-          <td><code>OLLAMA_VULKAN=1</code> setzen und den Dienst neu starten (Schritt 12)</td>
+          <td>Vulkan-Treiber und Gruppe <code>render</code> für den Benutzer <code>ollama</code> prüfen, <code>OLLAMA_VULKAN=0</code> darf nicht gesetzt sein (Schritt 12)</td>
         </tr>
       </tbody>
     </table>

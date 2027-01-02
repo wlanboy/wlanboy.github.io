@@ -801,6 +801,7 @@ zfs list -t snapshot
 cp /tank/daten/.zfs/snapshot/vorher/bericht.odt /tank/daten/
 
 <span class="cmt"># alles zurücksetzen, verwirft alle späteren Änderungen</span>
+<span class="cmt"># geht so nur mit dem neuesten Snapshot</span>
 sudo zfs rollback tank/daten@vorher</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
@@ -813,6 +814,11 @@ cp /mnt/pool/daten-vorher/bericht.odt /mnt/pool/daten/</pre>
     </div>
 
     <p>Die Option <code>-r</code> macht den Btrfs-Snapshot schreibgeschützt. Ohne sie ist er beschreibbar. Bei ZFS sind Snapshots immer schreibgeschützt.</p>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Gibt es neuere Snapshots als das Ziel, verlangt <code>zfs rollback</code> die Option <code>-r</code>. Sie <strong>löscht alle neueren Snapshots</strong> und Lesezeichen unwiderruflich. Wer nur einzelne Dateien braucht, kopiert sie aus <code>.zfs/snapshot/</code>.</span>
+    </div>
   </div>
 
   <div id="backup" class="step">

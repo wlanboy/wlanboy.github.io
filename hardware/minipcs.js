@@ -93,8 +93,8 @@ const devices = [
     gpu: "Intel UHD Graphics 605 · ~230 GFLOPS",
     tdpW: 10,
     tdp: "10 W",
-    storage: "M.2 SATA + 2,5\" SATA",
-    network: "GbE · WiFi 5 · BT 5.0 · USB 3.1 · HDMI 2.0",
+    storage: "2,5\" SATA",
+    network: "GbE · WiFi 5 · BT 5.0 · USB 3.0 · HDMI 2.0",
     os: "Windows · Linux",
     usecase: "Heimserver, Büro, HTPC",
     cb23: 1571

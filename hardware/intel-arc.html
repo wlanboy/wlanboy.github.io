@@ -260,6 +260,8 @@
     @media (max-width: 600px) {
       .doc-body { padding: 1.25rem 1rem 3rem; }
       .step-title { font-size: 1rem; }
+      .comp-table td:first-child { white-space: normal; }
+      .comp-table th, .comp-table td { padding-left: 0.4rem; padding-right: 0.4rem; overflow-wrap: anywhere; }
     }
 
     .cmt { color: #6b7280; }
@@ -518,7 +520,7 @@ sudo apt install -y \
         <tr><td>libvpl2</td><td>oneVPL-Dispatcher für Quick Sync (QSV) in ffmpeg, Handbrake und OBS</td></tr>
         <tr><td>libigdgmm12</td><td>Speicherverwaltung, gemeinsame Abhängigkeit von Compute und Media</td></tr>
         <tr><td>clinfo, vainfo</td><td>Prüfwerkzeuge für OpenCL und VA-API</td></tr>
-        <tr><td>intel-gpu-tools</td><td>Enthält <code>intel_gpu_top</code></td></tr>
+        <tr><td>intel-gpu-tools</td><td>Enthält <code>intel_gpu_top</code> für <code>i915</code> und <code>gputop</code> für <code>xe</code></td></tr>
         <tr><td>mesa-utils</td><td><code>glxinfo</code> für OpenGL</td></tr>
       </tbody>
     </table>
@@ -609,7 +611,8 @@ glxinfo -B | grep -E "renderer|version"             <span class="cmt"># Mesa</sp
         <tr><th>Werkzeug</th><th>Zeigt</th></tr>
       </thead>
       <tbody>
-        <tr><td>intel_gpu_top</td><td>Auslastung pro Engine (Render, Video, VideoEnhance, Compute), Takt und Leistung. Braucht root</td></tr>
+        <tr><td>intel_gpu_top</td><td>Nur mit <code>i915</code> (Alchemist): Auslastung pro Engine (Render, Video, VideoEnhance, Compute), Takt und Leistung. Braucht root</td></tr>
+        <tr><td>gputop</td><td>Gegenstück für <code>xe</code> (Battlemage): Auslastung der Engines pro Prozess. Braucht root</td></tr>
         <tr><td>nvtop</td><td>Auslastung, Speicher, Temperatur und Prozesse wie <code>htop</code>. Kennt <code>xe</code> erst ab Version 3.2.0</td></tr>
         <tr><td>sensors</td><td>Temperaturen, Lüfter und Energiezähler aus dem hwmon-Gerät von <code>xe</code> (Paket <code>lm-sensors</code>)</td></tr>
         <tr><td>xpu-smi</td><td>Intels XPU Manager, gedacht für Pro- und Datacenter-Karten. Liegt in der Kobuk-PPA</td></tr>
@@ -620,7 +623,11 @@ glxinfo -B | grep -E "renderer|version"             <span class="cmt"># Mesa</sp
 
     <div class="code-block">
       <div class="code-label bash">bash</div>
-      <pre class="code">sudo intel_gpu_top
+      <pre class="code"><span class="cmt"># Battlemage mit xe</span>
+sudo gputop
+<span class="cmt"># Alchemist mit i915</span>
+sudo intel_gpu_top
+<span class="cmt"># beide Treiber</span>
 nvtop
 sensors | grep -A8 xe</pre>
       <button class="copy-btn">Kopieren</button>
@@ -694,7 +701,7 @@ cat /sys/module/pcie_aspm/parameters/policy</pre>
       <button class="copy-btn">Kopieren</button>
     </div>
 
-    <p>Während das läuft, zeigt <code>sudo intel_gpu_top</code> Last auf der Engine „Video“. Bleibt sie bei null, kodiert ffmpeg auf der CPU. Jellyfin und Plex wählen in ihren Einstellungen „Intel QuickSync (QSV)“ oder „VA-API“, Jellyfin braucht für AV1-Encoding mindestens Version 10.9.</p>
+    <p>Während das läuft, zeigt <code>sudo gputop</code> (bei <code>i915</code> <code>sudo intel_gpu_top</code>) Last auf der Video-Engine. Bleibt sie bei null, kodiert ffmpeg auf der CPU. Jellyfin und Plex wählen in ihren Einstellungen „Intel QuickSync (QSV)“ oder „VA-API“, Jellyfin braucht für AV1-Encoding mindestens Version 10.9.</p>
   </div>
 
   <!-- Step 10 -->

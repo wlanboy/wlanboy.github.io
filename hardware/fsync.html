@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Was fsync wirklich garantiert</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../style-neu.css">
+  <style>
+    .doc-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .step {
+      margin: 2.5rem 0;
+      position: relative;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .step p, .step ul, .step ol {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .step ul, .step ol { padding-left: 1.4rem; }
+    .step li { margin: 0.25rem 0; }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0;
+    }
+
+    .code-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--text-muted);
+    }
+
+    .code-label.bash { color: #4ade80; }
+    .code-label.file { color: #22d3ee; text-transform: none; letter-spacing: 0.02em; }
+    .code-label.out  { color: #a3a3a3; }
+
+    pre.code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    pre.code.no-copy {
+      padding-right: 1.1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--glass);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.3);
+    }
+
+    .callout {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin: 1rem 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .callout-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    .callout.warn {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24;
+    }
+
+    .callout.info {
+      background: rgba(59,130,246,0.07);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+
+    .callout.tip {
+      background: rgba(34,197,94,0.07);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+
+    .callout.danger {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 3rem 0 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .toc ol { margin: 0; padding-left: 1.3rem; }
+    .toc li { margin: 0.25rem 0; }
+    .toc a {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #22d3ee;
+    }
+
+    /* diff-style highlight for changed output lines */
+    .out-before { color: #f87171; }
+    .out-after  { color: #4ade80; }
+    .out-dim    { color: #4b5563; }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .comp-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+
+    .comp-table td:first-child {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    /* ── Light theme: dunklere Akzentfarben für ausreichenden Kontrast ── */
+    .light .callout.warn   { color: #92400e; }
+    .light .callout.info   { color: #1e40af; }
+    .light .callout.tip    { color: #166534; }
+    .light .callout.danger { color: #991b1b; }
+    .light code            { color: #0e7490; }
+    .light .code-label.bash { color: #15803d; }
+    .light .code-label.conf { color: #b45309; }
+    .light .code-label.file { color: #0e7490; }
+    .light .out-after      { color: #15803d; }
+    .light .out-before     { color: #b91c1c; }
+
+    /* ── Simulation: Weg der Daten ── */
+    .sim {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.25rem 0;
+    }
+
+    .sim-stations {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .sim-station {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      padding: 0.7rem;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .sim-station strong { display: block; color: var(--text); font-size: 0.85rem; }
+    .sim-station.new { border-color: #22c55e; }
+
+    .sim-value {
+      display: block;
+      margin-top: 0.5rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .sim-station.new .sim-value { color: #4ade80; }
+    .light .sim-station.new .sim-value { color: #15803d; }
+
+    .sim-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .sim-row .ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .sim-row-label { min-width: 5.5rem; font-weight: 700; }
+
+    .sim-log {
+      min-height: 4.8em;
+      margin-top: 0.8rem;
+      padding: 0.7rem 0.85rem;
+      border-left: 3px solid #3b82f6;
+      background: var(--surface-2);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .sim-log.ok  { border-left-color: #22c55e; }
+    .sim-log.bad { border-left-color: #ef4444; }
+
+    .table-wrap { overflow-x: auto; }
+    .comp-table.wrap-first td:first-child { white-space: normal; min-width: 9rem; }
+    .doc-body .step a { color: #60a5fa; }
+    .light .doc-body .step a,
+    .light .toc a,
+    .light .comp-table td:first-child { color: #1d4ed8; }
+
+    @media (max-width: 700px) {
+      .sim-stations { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Was fsync wirklich garantiert</div>
+  <div class="header-sub">Wann Daten nach einem Stromausfall sicher sind: Page Cache, Journal, Write Cache und SSDs mit Power-Loss-Protection</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="./index.html" id="terminalLink">← Hardware</a>
+</div>
+
+<div class="doc-body">
+
+  <!-- Intro -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">⬡</div>
+      <div class="step-title">Hintergrund: „Gespeichert“ heißt nicht „auf der SSD“</div>
+    </div>
+
+    <p>Ein Programm speichert eine Datei, das Betriebssystem meldet Erfolg, und eine Sekunde später fällt der Strom aus. Nach dem Neustart kann die Datei trotzdem den alten Inhalt haben, leer sein oder ganz fehlen. Das ist kein Defekt, denn die Erfolgsmeldung besagt nur, dass das Betriebssystem die Daten angenommen hat.</p>
+
+    <p>Der Grund ist die Geschwindigkeit. Arbeitsspeicher ist sehr viel schneller als eine SSD oder Festplatte, verliert seinen Inhalt aber ohne Strom. Deshalb sammeln Betriebssystem und Laufwerk neue Daten erst in schnellem, flüchtigem Speicher und schreiben sie später dauerhaft weg. Mit <code>fsync</code> sagt ein Programm: Warte, bis diese Datei dauerhaft gespeichert ist.</p>
+
+    <div class="table-wrap">
+    <table class="comp-table">
+      <thead>
+        <tr><th>Begriff</th><th>Bedeutung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Flüchtig</td><td>Der Inhalt ist ohne Strom weg. Das gilt für Arbeitsspeicher (RAM, DRAM)</td></tr>
+        <tr><td>Dauerhaft</td><td>Der Inhalt bleibt ohne Strom erhalten. Das gilt für die Flash-Zellen einer SSD und die Magnetscheiben einer Festplatte</td></tr>
+        <tr><td>Kernel</td><td>Der Kern des Betriebssystems. Programme greifen nur über ihn auf Laufwerke zu</td></tr>
+        <tr><td>Systemaufruf</td><td>Eine Anfrage des Programms an den Kernel, zum Beispiel <code>write</code> oder <code>fsync</code></td></tr>
+        <tr><td>Dateisystem</td><td>Die Ordnung auf dem Laufwerk, zum Beispiel ext4. Es hält fest, welche Blöcke zu welcher Datei gehören</td></tr>
+        <tr><td>Metadaten</td><td>Angaben über eine Datei: Name, Größe, Zeitstempel und die Liste ihrer Blöcke</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#weg">Der Weg der Daten (mit Simulation)</a></li>
+      <li><a href="#pagecache">Page Cache: Zwischenspeicher des Kernels</a></li>
+      <li><a href="#fsync">Was fsync macht</a></li>
+      <li><a href="#journal">Journal: Schutz für das Dateisystem</a></li>
+      <li><a href="#ersetzen">Dateien sicher anlegen und ersetzen</a></li>
+      <li><a href="#fehler">Wenn fsync einen Fehler meldet</a></li>
+      <li><a href="#writecache">Write Cache: Zwischenspeicher im Laufwerk</a></li>
+      <li><a href="#plp">SSDs mit Power-Loss-Protection</a></li>
+      <li><a href="#schichten">VMs, Container und andere Zwischenschichten</a></li>
+      <li><a href="#messen">fsync selbst messen</a></li>
+      <li><a href="#test">Stromausfall testen</a></li>
+      <li><a href="#wann">Wann sind die Daten sicher?</a></li>
+      <li><a href="#quellen">Quellen</a></li>
+    </ol>
+  </div>
+
+  <div class="section-title">Grundlagen</div>
+
+  <!-- Step 1 -->
+  <div id="weg" class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Der Weg der Daten</div>
+    </div>
+
+    <p>Zwischen dem Programm und dem dauerhaften Speicher liegen mehrere Stationen. An jeder Station kann eine neuere Version der Daten liegen als an der nächsten:</p>
+
+    <ol>
+      <li><strong>Speicher des Programms.</strong> Hier entsteht der neue Inhalt. Viele Programmiersprachen sammeln kleine Schreibzugriffe zusätzlich in einem eigenen Puffer.</li>
+      <li><strong>Page Cache.</strong> Mit <code>write</code> übergibt das Programm die Daten an den Kernel. Der legt sie in den Arbeitsspeicher und meldet sofort Erfolg.</li>
+      <li><strong>Write Cache des Laufwerks.</strong> Der Kernel schickt die Daten später an die SSD. Viele SSDs nehmen sie zuerst in einen flüchtigen Zwischenspeicher auf und melden ebenfalls sofort Erfolg.</li>
+      <li><strong>Flash-Zellen.</strong> Erst hier überstehen die Daten einen Stromausfall.</li>
+    </ol>
+
+    <p>In der Simulation steht ein Kontostand von 100 € auf der SSD, das Programm will 250 € speichern. Die Schritte lassen sich einzeln auslösen und an jeder Stelle unterbrechen.</p>
+
+    <div class="sim" id="sim">
+      <div class="sim-stations">
+        <div class="sim-station"><strong>Programm</strong>RAM, flüchtig<span class="sim-value"></span></div>
+        <div class="sim-station"><strong>Page Cache</strong>RAM, flüchtig<span class="sim-value"></span></div>
+        <div class="sim-station"><strong>Write Cache</strong><span id="simCacheKind">in der SSD, flüchtig</span><span class="sim-value"></span></div>
+        <div class="sim-station"><strong>Flash</strong>in der SSD, dauerhaft<span class="sim-value"></span></div>
+      </div>
+      <div class="sim-row">
+        <span class="sim-row-label">Schritte</span>
+        <button class="ctrl-btn" type="button" data-sim="change">Wert ändern</button>
+        <button class="ctrl-btn" type="button" data-sim="write">write()</button>
+        <button class="ctrl-btn" type="button" data-sim="writeback">Kernel schreibt später</button>
+        <button class="ctrl-btn" type="button" data-sim="fsync">fsync()</button>
+      </div>
+      <div class="sim-row">
+        <span class="sim-row-label">Störung</span>
+        <button class="ctrl-btn" type="button" data-sim="crash">Programm stürzt ab</button>
+        <button class="ctrl-btn" type="button" data-sim="power">Strom fällt aus</button>
+      </div>
+      <div class="sim-row">
+        <label><input type="checkbox" id="simPlp"> SSD hat Power-Loss-Protection</label>
+        <button class="ctrl-btn" type="button" data-sim="reset">Zurücksetzen</button>
+      </div>
+      <div class="sim-log" id="simLog" role="status" aria-live="polite"></div>
+    </div>
+
+    <p>Die Simulation lässt das Journal des Dateisystems weg (Schritt 4) und nimmt an, dass die SSD sich an die Regeln hält.</p>
+  </div>
+
+  <!-- Step 2 -->
+  <div id="pagecache" class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Page Cache: Zwischenspeicher des Kernels</div>
+    </div>
+
+    <p>Der Kernel verwaltet Dateiinhalte im Arbeitsspeicher in Stücken, den Pages (auf den meisten PCs 4 KiB). Hat ein Programm eine Page geändert und der Kernel sie noch nicht auf das Laufwerk geschrieben, heißt sie „dirty“. Lesezugriffe bekommen sofort den neuen Inhalt aus dem Page Cache. Deshalb fällt im laufenden Betrieb nicht auf, dass das Laufwerk noch den alten Stand hat.</p>
+
+    <p>Im Hintergrund schreibt der Kernel geänderte Pages nach und nach weg. Dieser Vorgang heißt Writeback. Vier Einstellungen steuern ihn, hier mit den Standardwerten des Kernels:</p>
+
+    <div class="table-wrap">
+    <table class="comp-table">
+      <thead>
+        <tr><th>Einstellung</th><th>Standard</th><th>Wirkung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>vm.dirty_writeback_centisecs</td><td>500 (5 s)</td><td>So oft wachen die Schreib-Threads des Kernels auf</td></tr>
+        <tr><td>vm.dirty_expire_centisecs</td><td>3000 (30 s)</td><td>Ab diesem Alter schreiben die Threads eine geänderte Page beim nächsten Aufwachen weg</td></tr>
+        <tr><td>vm.dirty_background_ratio</td><td>10 %</td><td>Ab diesem Anteil am verfügbaren Speicher beginnt der Kernel sofort im Hintergrund zu schreiben</td></tr>
+        <tr><td>vm.dirty_ratio</td><td>20 %</td><td>Ab diesem Anteil müssen die schreibenden Programme selbst mitschreiben und werden dadurch gebremst</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>Ohne <code>fsync</code> können also Daten aus gut einer halben Minute fehlen, auf einem ausgelasteten Laufwerk auch mehr. Wie viel gerade nur im Arbeitsspeicher liegt, zeigt der Kernel an:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># Dirty = wartet noch, Writeback = wird gerade geschrieben</span>
+grep -E '^(Dirty|Writeback):' /proc/meminfo
+
+<span class="cmt"># Aktuelle Einstellungen</span>
+sysctl vm.dirty_writeback_centisecs vm.dirty_expire_centisecs vm.dirty_background_ratio vm.dirty_ratio</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Stürzt nur das Programm ab, bleiben alle Daten erhalten, die es schon mit <code>write</code> übergeben hat. Der Page Cache gehört dem Kernel, und der läuft weiter. Gefährlich sind Stromausfall, Kernel-Absturz und hartes Ausschalten.</span>
+    </div>
+  </div>
+
+  <!-- Step 3 -->
+  <div id="fsync" class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Was fsync macht</div>
+    </div>
+
+    <p>Ein Programm ruft <code>fsync</code> für eine geöffnete Datei auf und wartet, bis der Aufruf zurückkehrt. In dieser Zeit passiert Folgendes:</p>
+
+    <ol>
+      <li>Der Kernel schreibt alle geänderten Pages dieser Datei an das Laufwerk.</li>
+      <li>Das Dateisystem sichert die zugehörigen Metadaten, bei ext4 in der Regel über das Journal.</li>
+      <li>Der Kernel weist das Laufwerk an, seinen Write Cache zu leeren, und wartet auf die Bestätigung.</li>
+    </ol>
+
+    <div class="callout tip">
+      <span class="callout-icon">✓</span>
+      <span><strong>Die Garantie:</strong> Kehrt <code>fsync</code> ohne Fehler zurück, sind Inhalt und Metadaten dieser Datei nach einem Stromausfall wieder lesbar. Das setzt voraus, dass alle Schichten darunter den Befehl zum Leeren des Caches ehrlich ausführen.</span>
+    </div>
+
+    <p>Nicht zugesichert ist dagegen:</p>
+
+    <ul>
+      <li>dass der <strong>Name</strong> einer neuen Datei im Verzeichnis gesichert ist (Schritt 5),</li>
+      <li>dass andere Dateien gesichert sind, die das Programm vorher geschrieben hat,</li>
+      <li>dass Daten aus dem Puffer des Programms dabei sind, die noch kein <code>write</code> übergeben hat,</li>
+      <li>dass ein Schreibvorgang ganz oder gar nicht ankommt. Fällt der Strom vor dem Ende von <code>fsync</code> aus, kann die Datei eine Mischung aus alten und neuen Blöcken enthalten,</li>
+      <li>dass die Daten einen Defekt der SSD oder ein Löschen überstehen. Dagegen hilft nur ein Backup.</li>
+    </ul>
+
+    <p>Es gibt mehrere verwandte Aufrufe:</p>
+
+    <div class="table-wrap">
+    <table class="comp-table">
+      <thead>
+        <tr><th>Aufruf</th><th>Wirkung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>fsync</td><td>Sichert Inhalt und alle Metadaten einer Datei</td></tr>
+        <tr><td>fdatasync</td><td>Sichert den Inhalt und nur die Metadaten, die zum Lesen nötig sind, etwa eine neue Dateigröße. Der Zeitstempel der letzten Änderung kann fehlen</td></tr>
+        <tr><td>O_SYNC, O_DSYNC</td><td>Option beim Öffnen: Jedes <code>write</code> verhält sich, als folgte ein <code>fsync</code> oder <code>fdatasync</code></td></tr>
+        <tr><td>syncfs, sync</td><td>Sichert ein ganzes Dateisystem oder alle Dateisysteme. Unter Linux wartet der Aufruf auf das Ende</td></tr>
+        <tr><td>O_DIRECT</td><td>Umgeht den Page Cache, leert aber den Write Cache des Laufwerks nicht. <code>O_DIRECT</code> ersetzt <code>fsync</code> deshalb nicht</td></tr>
+        <tr><td>close</td><td>Schließt die Datei und sichert nichts</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="section-title">Dateisystem</div>
+
+  <!-- Step 4 -->
+  <div id="journal" class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">Journal: Schutz für das Dateisystem</div>
+    </div>
+
+    <p>Wenn eine Datei wächst, ändert das Dateisystem mehrere Stellen: Es markiert neue Blöcke als belegt, trägt sie bei der Datei ein und erhöht die Dateigröße. Fällt der Strom mittendrin aus, passen diese Angaben nicht mehr zusammen. Zum Beispiel könnten zwei Dateien denselben Block beanspruchen.</p>
+
+    <p>Dagegen hilft ein Journal, ein reservierter Bereich auf dem Laufwerk. ext4 schreibt zusammengehörige Änderungen zuerst dorthin:</p>
+
+    <ol>
+      <li>Alle Änderungen einer Gruppe (Transaktion) landen im Journal.</li>
+      <li>Ein Abschlussvermerk, der Commit-Block, erklärt die Gruppe für vollständig. Vorher lässt ext4 den Write Cache leeren, damit der Vermerk nicht vor den Änderungen dauerhaft wird.</li>
+      <li>Später überträgt ext4 die Änderungen an ihren eigentlichen Platz.</li>
+    </ol>
+
+    <p>Nach einem Stromausfall liest ext4 beim Einhängen das Journal. Transaktionen mit Commit-Block führt es noch einmal aus, unvollständige verwirft es. Das Dateisystem ist danach wieder in sich stimmig.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Das Journal schützt im Standardmodus die <strong>Struktur des Dateisystems</strong>, nicht den <strong>Inhalt der Dateien</strong>. Ein fehlerfreies Dateisystem nach dem Neustart sagt nichts darüber aus, ob die letzten Änderungen angekommen sind.</span>
+    </div>
+
+    <div class="table-wrap">
+    <table class="comp-table">
+      <thead>
+        <tr><th>ext4-Modus</th><th>Verhalten</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>data=ordered</td><td>Standard. Nur Metadaten stehen im Journal. ext4 schreibt die zugehörigen Dateiinhalte vor dem Commit an ihren Platz</td></tr>
+        <tr><td>data=writeback</td><td>Nur Metadaten, ohne feste Reihenfolge. Nach einem Absturz können in kürzlich geschriebenen Dateien alte, fremde Daten auftauchen</td></tr>
+        <tr><td>data=journal</td><td>Auch die Inhalte laufen durch das Journal. Die Kernel-Dokumentation führt den Modus als veraltet und kündigt die Entfernung für Januar 2028 an</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>ext4 schließt eine Transaktion standardmäßig spätestens nach 5 Sekunden ab (<code>commit=5</code>). Das heißt nicht, dass höchstens 5 Sekunden verloren gehen: ext4 vergibt Blöcke für neue Daten verzögert (Delayed Allocation), und der Writeback dieser Daten beginnt erst nach der Frist aus Schritt 2.</p>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Die Mount-Option <code>nobarrier</code> (oder <code>barrier=0</code>) schaltet das Leeren des Write Cache ab. Bei einem flüchtigen Cache kann ein Stromausfall dann auch das Dateisystem selbst beschädigen. Mit <code>findmnt -no OPTIONS /</code> lässt sich prüfen, ob die Option gesetzt ist.</span>
+    </div>
+  </div>
+
+  <!-- Step 5 -->
+  <div id="ersetzen" class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Dateien sicher anlegen und ersetzen</div>
+    </div>
+
+    <p>Der Name einer Datei steht nicht in der Datei, sondern in ihrem Verzeichnis. Das Verzeichnis ist für das Dateisystem ein eigenes Objekt. Nach dem Anlegen oder Umbenennen braucht deshalb auch das Verzeichnis ein <code>fsync</code>. Sonst kann der Inhalt gesichert sein, während der Name fehlt.</p>
+
+    <p>Eine bestehende Datei direkt zu überschreiben ist riskant, weil sie beim Öffnen meist zuerst geleert wird. Fällt der Strom danach aus, sind alter und neuer Inhalt weg. Sicher ist dieser Ablauf:</p>
+
+    <ol>
+      <li>Den neuen Inhalt in eine temporäre Datei im selben Verzeichnis schreiben.</li>
+      <li><code>fsync</code> auf die temporäre Datei aufrufen.</li>
+      <li>Die temporäre Datei auf den endgültigen Namen umbenennen. <code>rename</code> ersetzt die alte Datei in einem Schritt.</li>
+      <li><code>fsync</code> auf das Verzeichnis aufrufen.</li>
+    </ol>
+
+    <p>Nach einem Stromausfall steht unter dem Namen dann entweder der vollständige alte oder der vollständige neue Inhalt. Nach Schritt 4 ist es sicher der neue.</p>
+
+    <div class="code-block">
+      <div class="code-label file">sicher_speichern.py</div>
+      <pre class="code">import os
+import tempfile
+from pathlib import Path
+
+
+def sicher_speichern(ziel: Path, inhalt: bytes) -> None:
+    <span class="cmt"># Die temporäre Datei muss im selben Dateisystem liegen wie das Ziel</span>
+    fd, tmp = tempfile.mkstemp(dir=ziel.parent, prefix=f".{ziel.name}.")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(inhalt)
+            f.flush()             <span class="cmt"># Python-Puffer an den Kernel übergeben</span>
+            os.fsync(f.fileno())  <span class="cmt"># Inhalt dauerhaft speichern</span>
+        os.replace(tmp, ziel)     <span class="cmt"># alte Datei in einem Schritt ersetzen</span>
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+    <span class="cmt"># Den neuen Verzeichniseintrag dauerhaft speichern</span>
+    dir_fd = os.open(ziel.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(dir_fd)
+    finally:
+        os.close(dir_fd)
+
+
+sicher_speichern(Path("konto.txt"), b"250\n")</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p><code>mkstemp</code> legt die Datei nur für den eigenen Benutzer lesbar an (Rechte 0600). Brauchen andere Benutzer Zugriff, muss das Programm die Rechte vor dem Umbenennen setzen.</p>
+
+    <p>In der Shell sichert <code>sync</code> mit einem Pfad als Argument nur diese Datei oder dieses Verzeichnis:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">echo 250 > konto.txt.tmp &amp;&amp;
+sync konto.txt.tmp &amp;&amp;
+mv konto.txt.tmp konto.txt &amp;&amp;
+sync .</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>ext4 erkennt das Muster „temporäre Datei umbenennen“ auch ohne <code>fsync</code> und schreibt den Inhalt vor dem Umbenennen weg (<code>auto_da_alloc</code>, standardmäßig aktiv). Das verhindert leere Dateien. Es ist eine Eigenheit von ext4 und sagt nicht, wann der neue Stand gesichert ist.</span>
+    </div>
+  </div>
+
+  <!-- Step 6 -->
+  <div id="fehler" class="step">
+    <div class="step-header">
+      <div class="step-num">6</div>
+      <div class="step-title">Wenn fsync einen Fehler meldet</div>
+    </div>
+
+    <p>Kann das Laufwerk einen Block nicht schreiben, erfährt das Programm davon oft erst durch <code>fsync</code>, denn <code>write</code> war längst erfolgreich. Der naheliegende Gedanke, <code>fsync</code> einfach zu wiederholen, ist unter Linux falsch.</p>
+
+    <p>Der Kernel kann die betroffenen Pages nach dem Fehler als sauber markieren und verwerfen. Denselben Fehler meldet er pro geöffneter Datei nur einmal. Ein zweites <code>fsync</code> kann deshalb Erfolg melden, obwohl die Daten verloren sind. Auch das Lesen der Datei beweist nichts, weil die Antwort aus dem Page Cache kommen kann.</p>
+
+    <p>PostgreSQL hat sein Verhalten deswegen mit Version 12 geändert und die Änderung in die Versionen 9.4 bis 11 übernommen. Schlägt <code>fsync</code> für eine Datendatei fehl, bricht der Server ab und stellt den Stand aus seinem Write-Ahead Log wieder her (<code>data_sync_retry = off</code>). Wie das Log arbeitet, steht auf der Seite <a href="../daten/postgresql/index.html">PostgreSQL Konzepte</a>.</p>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Nach einem Fehler von <code>fsync</code> gilt der Inhalt der Datei als unbekannt. Das Programm muss die Daten aus einer eigenen Quelle vollständig neu schreiben, am besten in eine neue Datei. Danach gehört das Laufwerk geprüft, siehe <a href="./smart.html">SMART Monitoring</a>.</span>
+    </div>
+  </div>
+
+  <div class="section-title">Laufwerk</div>
+
+  <!-- Step 7 -->
+  <div id="writecache" class="step">
+    <div class="step-header">
+      <div class="step-num">7</div>
+      <div class="step-title">Write Cache: Zwischenspeicher im Laufwerk</div>
+    </div>
+
+    <p>Flash-Speicher lässt sich nur in größeren Einheiten beschreiben und löschen. Eine SSD nimmt Daten deshalb zuerst in schnellen Speicher auf, fasst sie zusammen und schreibt sie dann in die Flash-Zellen. Ist dieser Zwischenspeicher flüchtig, gehen bei einem Stromausfall auch Daten verloren, deren Empfang die SSD bestätigt hat. Festplatten haben aus ähnlichen Gründen einen Write Cache.</p>
+
+    <p>Für dauerhafte Daten kennt der Kernel zwei Mittel:</p>
+
+    <ul>
+      <li><strong>Flush.</strong> Das Laufwerk schreibt seinen gesamten flüchtigen Cache weg und bestätigt erst danach.</li>
+      <li><strong>FUA (Force Unit Access).</strong> Das Laufwerk bestätigt diesen einen Schreibzugriff erst, wenn er dauerhaft gespeichert ist.</li>
+    </ul>
+
+    <p>Ob der Kernel von einem flüchtigen Cache ausgeht, steht in sysfs:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># write back = flüchtiger Cache, der Kernel schickt Flushes</span>
+<span class="cmt"># write through = kein flüchtiger Cache gemeldet, keine Flushes nötig</span>
+grep . /sys/block/*/queue/write_cache
+
+<span class="cmt"># NVMe direkt fragen: Ist Bit 0 von vwc gesetzt, gibt es einen flüchtigen Cache</span>
+sudo nvme id-ctrl /dev/nvme0 | grep vwc
+
+<span class="cmt"># SATA: Cache-Einstellung anzeigen</span>
+sudo hdparm -W /dev/sda</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Den Wert in <code>/sys/block/…/queue/write_cache</code> nicht auf <code>write through</code> ändern, um <code>fsync</code> zu beschleunigen. Das ändert nur die Annahme des Kernels, nicht das Laufwerk. Der Kernel schickt dann keine Flushes mehr, und <code>fsync</code> meldet Erfolg für Daten im flüchtigen Cache.</span>
+    </div>
+
+    <p>Nicht jede SSD führt einen Flush korrekt aus. Der Entwickler Russ Bishop zog 2022 bei zwölf Consumer-NVMe-SSDs nach einem bestätigten Flush den Strom ab. Zehn behielten alle Daten, zwei verloren welche: eine SK Hynix Gold P31 (2 TB) und eine Sabrent Rocket (512 GB). Das war der Test einer Einzelperson an je einem Exemplar. Er zeigt aber, dass die Garantie von <code>fsync</code> an der Firmware des Laufwerks hängt.</p>
+  </div>
+
+  <!-- Step 8 -->
+  <div id="plp" class="step">
+    <div class="step-header">
+      <div class="step-num">8</div>
+      <div class="step-title">SSDs mit Power-Loss-Protection</div>
+    </div>
+
+    <p>SSDs mit Power-Loss-Protection (PLP) haben Kondensatoren auf der Platine. Fällt der Strom aus, liefern sie noch kurz Energie. Das reicht, um den Write Cache in die Flash-Zellen zu schreiben. Der Cache verhält sich dadurch wie dauerhafter Speicher.</p>
+
+    <p>Deshalb ist <code>fsync</code> auf diesen Laufwerken viel schneller: Die SSD darf einen Flush bestätigen, sobald die Daten in ihrem geschützten Cache liegen. Eine SSD ohne PLP muss vorher in die Flash-Zellen schreiben. Mark Callaghan hat das im Januar 2026 auf ext4 gemessen, jeweils mit 16-KiB-Schreibzugriffen und einem <code>fsync</code> danach:</p>
+
+    <div class="table-wrap">
+    <table class="comp-table">
+      <thead>
+        <tr><th>SSD</th><th>Klasse</th><th>Dauer pro fsync</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Samsung 990 Pro</td><td>Consumer, ohne PLP</td><td>2,97 ms</td></tr>
+        <tr><td>Crucial T500</td><td>Consumer</td><td>0,89 ms</td></tr>
+        <tr><td>Intel D7-P5520 (2 × RAID 1)</td><td>Datacenter, mit PLP</td><td>0,012 ms</td></tr>
+        <tr><td>Samsung PM9A3</td><td>Enterprise, mit PLP</td><td>0,0016 ms</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>PLP ersetzt <code>fsync</code> nicht. Die Kondensatoren schützen nur Daten, die schon in der SSD sind. Was noch im Page Cache liegt, geht bei einem Stromausfall weiterhin verloren.</span>
+    </div>
+
+    <p>Bei Consumer-SSDs steht im Datenblatt manchmal ein Begriff wie „Power Loss Immunity“. Damit ist oft nur ein Teilschutz gemeint: Ein Stromausfall beschädigt keine Daten, die schon in den Flash-Zellen stehen. Der Write Cache ist dann nicht geschützt. Vollständige PLP beschreiben Hersteller meist als Schutz für Daten „in flight“, sie findet sich vor allem bei Datacenter-Modellen. Ob ein Modell sie hat, steht in seinem Datenblatt.</p>
+
+    <div class="table-wrap">
+    <table class="comp-table wrap-first">
+      <thead>
+        <tr><th>Einsatz</th><th>Empfehlung</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Desktop, Notebook</td><td>PLP ist nicht nötig. Ein korrekter Flush reicht, und Notebooks haben einen Akku</td></tr>
+        <tr><td>Datenbank, etcd, Ceph, ZFS-Log</td><td>PLP lohnt sich vor allem wegen der Geschwindigkeit, weil diese Programme ständig auf <code>fsync</code> warten</td></tr>
+        <tr><td>Laufwerk, das Flushes ignoriert</td><td>Austauschen oder nach einem Firmware-Update neu testen. Eine USV senkt das Risiko, hilft aber nicht bei einem defekten Netzteil</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- Step 9 -->
+  <div id="schichten" class="step">
+    <div class="step-header">
+      <div class="step-num">9</div>
+      <div class="step-title">VMs, Container und andere Zwischenschichten</div>
+    </div>
+
+    <p>Zwischen Dateisystem und Laufwerk können weitere Schichten liegen. Jede muss den Flush nach unten weitergeben, sonst gilt die Garantie von <code>fsync</code> nicht mehr.</p>
+
+    <div class="table-wrap">
+    <table class="comp-table wrap-first">
+      <thead>
+        <tr><th>Schicht</th><th>Worauf es ankommt</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>QEMU/KVM</td><td><code>cache=writeback</code> (Standard) und <code>cache=none</code> geben Flushes weiter. <code>cache=unsafe</code> ignoriert sie und taugt nur für Wegwerf-VMs</td></tr>
+        <tr><td>Container</td><td>Container nutzen den Kernel des Hosts, <code>fsync</code> wirkt also normal. Eine Ausnahme ist OverlayFS mit der Option <code>volatile</code>, die alle Sync-Aufrufe auslässt</td></tr>
+        <tr><td>tmpfs</td><td>Das Dateisystem liegt im Arbeitsspeicher. <code>fsync</code> meldet Erfolg, nach einem Neustart ist trotzdem alles weg. Auf manchen Distributionen ist <code>/tmp</code> ein tmpfs</td></tr>
+        <tr><td>RAID-Controller</td><td>Ein Cache mit Batterie oder Kondensator übersteht einen Stromausfall. Die Batterie muss überwacht werden, denn eine defekte hebt den Schutz auf</td></tr>
+        <tr><td>USB-Gehäuse</td><td>Der Bridge-Chip muss den Flush übersetzen. Ob er den Befehl weitergibt, zeigt nur ein Test (Schritt 11)</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># Auf welchem Dateisystem liegt das aktuelle Verzeichnis?</span>
+findmnt -T . -o TARGET,SOURCE,FSTYPE,OPTIONS</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <div class="section-title">Praxis</div>
+
+  <!-- Step 10 -->
+  <div id="messen" class="step">
+    <div class="step-header">
+      <div class="step-num">10</div>
+      <div class="step-title">fsync selbst messen</div>
+    </div>
+
+    <p>Den Unterschied zwischen den Varianten zeigt schon <code>dd</code>. Alle drei Befehle schreiben dieselben 4 MB in 1000 Blöcken:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># Nur in den Page Cache</span>
+dd if=/dev/zero of=test.bin bs=4k count=1000
+
+<span class="cmt"># Ein fsync am Ende</span>
+dd if=/dev/zero of=test.bin bs=4k count=1000 conv=fsync
+
+<span class="cmt"># Jeder Block einzeln gesichert (O_DSYNC)</span>
+dd if=/dev/zero of=test.bin bs=4k count=1000 oflag=dsync
+
+rm test.bin</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="code-block">
+      <div class="code-label out">Ausgabe auf einer Kingston NV1 (Consumer-NVMe, ext4), gekürzt</div>
+      <pre class="code no-copy">4096000 bytes (4.1 MB, 3.9 MiB) copied, 0.00546075 s, 819 MB/s
+<span class="out-after">4096000 bytes (4.1 MB, 3.9 MiB) copied, 0.00748898 s, 585 MB/s</span>
+<span class="out-before">4096000 bytes (4.1 MB, 3.9 MiB) copied, 0.586055 s, 7.0 MB/s</span></pre>
+    </div>
+
+    <p>Ein einziges <code>fsync</code> am Ende kostet hier rund 2 ms, tausend einzelne Sicherungen kosten fast 600 ms. Die Zahl der Sync-Aufrufe zählt also mehr als die Datenmenge. Datenbanken sichern deshalb mehrere Transaktionen mit einem gemeinsamen <code>fsync</code> (Group Commit).</p>
+
+    <p>Genauere Werte mit Perzentilen liefert <code>fio</code>:</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo apt install -y fio
+
+<span class="cmt"># 4-KiB-Blöcke schreiben, nach jedem Block fdatasync</span>
+fio --name=fsync-test --filename=fio-test.bin --size=100M \
+    --rw=write --bs=4k --ioengine=sync --fdatasync=1 \
+    --runtime=30 --time_based
+
+rm fio-test.bin</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>In der Ausgabe ist der Abschnitt <code>fsync/fdatasync/sync_file_range</code> wichtig. Als Maßstab eignet sich etcd: Dessen Dokumentation verlangt, dass 99 % der <code>fsync</code>-Aufrufe weniger als 10 ms dauern.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Die Testdatei muss auf dem Laufwerk liegen, das geprüft werden soll, und nicht auf einem tmpfs. Ist eine Consumer-SSD ohne PLP so schnell wie ein Datacenter-Modell, leert vermutlich eine Schicht den Cache nicht.</span>
+    </div>
+  </div>
+
+  <!-- Step 11 -->
+  <div id="test" class="step">
+    <div class="step-header">
+      <div class="step-num">11</div>
+      <div class="step-title">Stromausfall testen</div>
+    </div>
+
+    <p>Ob ein Laufwerk bestätigte Daten behält, zeigt nur ein echter Stromausfall. Das Skript <a href="https://gist.github.com/3172656" target="_blank" rel="noopener">diskchecker.pl</a> von Brad Fitzpatrick braucht dafür einen zweiten Rechner. Dieser protokolliert, welche Blöcke der Testrechner als gesichert gemeldet hat.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code"><span class="cmt"># 1. Auf dem zweiten Rechner: Protokoll starten (Port 5400)</span>
+./diskchecker.pl -l
+
+<span class="cmt"># 2. Auf dem Testrechner: 500 MB schreiben und laufend melden</span>
+./diskchecker.pl -s ZWEITER_RECHNER create test_file 500
+
+<span class="cmt"># 3. Während Schritt 2 läuft: Netzstecker des Testrechners ziehen</span>
+
+<span class="cmt"># 4. Nach dem Neustart auf dem Testrechner: vergleichen</span>
+./diskchecker.pl -s ZWEITER_RECHNER verify test_file</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <p>Am Ende sollte <code>Total errors: 0</code> stehen. Jeder Fehler bedeutet, dass eine Schicht Daten bestätigt hat, die noch nicht dauerhaft waren. Ein fehlerfreier Durchlauf ist kein Beweis, deshalb den Test mehrmals wiederholen.</p>
+
+    <div class="callout danger">
+      <span class="callout-icon">✗</span>
+      <span>Den Test nur auf einem Rechner ohne wichtige Daten ausführen. Der Reset-Knopf und <code>reboot -f</code> reichen nicht, weil die SSD dabei meist weiter Strom bekommt und ihren Cache noch wegschreiben kann.</span>
+    </div>
+  </div>
+
+  <!-- Step 12 -->
+  <div id="wann" class="step">
+    <div class="step-header">
+      <div class="step-num">12</div>
+      <div class="step-title">Wann sind die Daten sicher?</div>
+    </div>
+
+    <p>Die Tabelle fasst zusammen, welche Störung die Daten an welcher Station überstehen:</p>
+
+    <div class="table-wrap">
+    <table class="comp-table wrap-first">
+      <thead>
+        <tr><th>Stand der Daten</th><th>Programm stürzt ab</th><th>Kernel stürzt ab</th><th>Strom fällt aus</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Im Puffer des Programms</td><td>verloren</td><td>verloren</td><td>verloren</td></tr>
+        <tr><td>Nach write, im Page Cache</td><td>sicher</td><td>verloren</td><td>verloren</td></tr>
+        <tr><td>Im Write Cache, ohne PLP</td><td>sicher</td><td>meist sicher, die SSD hat weiter Strom</td><td>verloren</td></tr>
+        <tr><td>Im Write Cache, mit PLP</td><td>sicher</td><td>sicher</td><td>sicher</td></tr>
+        <tr><td>Nach erfolgreichem fsync</td><td>sicher</td><td>sicher</td><td>sicher, wenn alle Schichten Flushes ausführen</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>„Sicher“ bezieht sich auf den Inhalt. Liegt er schon in der SSD, aber die Metadaten fehlen noch, findet das Dateisystem ihn nach dem Neustart nicht. Auch deshalb zählt erst das abgeschlossene <code>fsync</code>.</p>
+
+    <p>Für eigene Programme und Server lassen sich daraus fünf Prüfpunkte ableiten:</p>
+
+    <ol>
+      <li>Das Programm meldet „gespeichert“ erst, wenn <code>fsync</code> ohne Fehler zurückgekehrt ist.</li>
+      <li>Nach dem Anlegen oder Umbenennen folgt ein <code>fsync</code> auf das Verzeichnis.</li>
+      <li>Nach einem Fehler schreibt das Programm die Daten neu und wiederholt nicht nur <code>fsync</code>.</li>
+      <li><code>nobarrier</code> und <code>cache=unsafe</code> sind nicht gesetzt, und <code>write_cache</code> ist unverändert.</li>
+      <li>Für Datenbanken mit vielen kleinen Transaktionen steckt eine SSD mit vollständiger PLP im Server.</li>
+    </ol>
+
+    <p>Nicht alle Daten brauchen diesen Aufwand. Bei einem Cache oder einem Build-Verzeichnis, das sich neu erzeugen lässt, kostet <code>fsync</code> nur Zeit. Wie viel Verlust akzeptabel ist, lässt sich bei manchen Diensten einstellen, etwa mit <code>appendfsync</code> in <a href="../daten/valkey/index.html">Valkey</a>.</p>
+  </div>
+
+  <div class="section-title">Referenz</div>
+
+  <!-- Quellen -->
+  <div id="quellen" class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#a855f7,#6366f1)">◆</div>
+      <div class="step-title">Quellen</div>
+    </div>
+
+    <ul>
+      <li><a href="https://man7.org/linux/man-pages/man2/fsync.2.html" target="_blank" rel="noopener">fsync(2)</a> und <a href="https://man7.org/linux/man-pages/man2/sync.2.html" target="_blank" rel="noopener">sync(2)</a>, Linux man-pages</li>
+      <li><a href="https://docs.kernel.org/admin-guide/ext4.html" target="_blank" rel="noopener">ext4 General Information</a>, Kernel-Dokumentation (Journal-Modi, <code>commit</code>, <code>barrier</code>, <code>auto_da_alloc</code>)</li>
+      <li><a href="https://docs.kernel.org/block/writeback_cache_control.html" target="_blank" rel="noopener">Explicit volatile write back cache control</a>, Kernel-Dokumentation (Flush und FUA)</li>
+      <li><a href="https://www.kernel.org/doc/Documentation/ABI/stable/sysfs-block" target="_blank" rel="noopener">sysfs-block</a>, Kernel-Dokumentation (<code>write_cache</code>)</li>
+      <li><a href="https://docs.kernel.org/admin-guide/sysctl/vm.html" target="_blank" rel="noopener">/proc/sys/vm</a>, Kernel-Dokumentation (Writeback-Einstellungen)</li>
+      <li><a href="https://docs.kernel.org/filesystems/overlayfs.html" target="_blank" rel="noopener">Overlay Filesystem</a>, Kernel-Dokumentation (<code>volatile</code>)</li>
+      <li><a href="https://wiki.postgresql.org/wiki/Fsync_Errors" target="_blank" rel="noopener">Fsync Errors</a>, PostgreSQL-Wiki, und <a href="https://www.postgresql.org/docs/current/wal-reliability.html" target="_blank" rel="noopener">Reliability</a>, PostgreSQL-Dokumentation</li>
+      <li><a href="http://smalldatum.blogspot.com/2026/01/ssds-power-loss-protection-and-fsync.html" target="_blank" rel="noopener">SSDs, power loss protection and fsync latency</a>, Mark Callaghan, Januar 2026</li>
+      <li><a href="https://computerbase.de/2022-02/ssd-cache-problem-trotz-flush-droht-datenverlust-bei-stromausfall" target="_blank" rel="noopener">Trotz Flush droht Datenverlust bei Stromausfall</a>, ComputerBase, Februar 2022 (Test von Russ Bishop)</li>
+      <li><a href="https://www.postgresql.org/message-id/1467989418640.93960%40micron.com" target="_blank" rel="noopener">Beitrag von Wes Vaske (Micron)</a> zum Unterschied zwischen Teilschutz und vollständiger PLP, 2016</li>
+      <li><a href="https://etcd.io/docs/v3.5/faq/" target="_blank" rel="noopener">etcd FAQ</a> (Grenzwert von 10 ms) und <a href="https://www.qemu.org/docs/master/system/qemu-manpage.html" target="_blank" rel="noopener">QEMU-Handbuch</a> (Cache-Modi)</li>
+      <li><a href="https://brad.livejournal.com/2116715.html" target="_blank" rel="noopener">diskchecker.pl</a>, Brad Fitzpatrick</li>
+    </ul>
+  </div>
+
+</div><!-- /doc-body -->
+
+<script>
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+
+  // ── Simulation ──
+  // level: 0 = nichts geändert, 1 = Programm, 2 = Page Cache, 3 = Write Cache, 4 = Flash
+  (() => {
+    const sim = document.getElementById('sim');
+    const stations = [...sim.querySelectorAll('.sim-station')];
+    const buttons = Object.fromEntries([...sim.querySelectorAll('[data-sim]')].map(b => [b.dataset.sim, b]));
+    const plp = document.getElementById('simPlp');
+    const cacheKind = document.getElementById('simCacheKind');
+    const log = document.getElementById('simLog');
+    let level = 0;
+    let over = false;
+
+    function render(text, kind = '') {
+      stations.forEach((el, i) => {
+        const isNew = level > i;
+        el.classList.toggle('new', isNew);
+        el.querySelector('.sim-value').textContent = isNew ? '250 €' : (i === 3 ? '100 €' : '–');
+      });
+      cacheKind.textContent = plp.checked ? 'in der SSD, durch Kondensatoren geschützt' : 'in der SSD, flüchtig';
+      buttons.change.disabled = over || level !== 0;
+      buttons.write.disabled = over || level !== 1;
+      buttons.writeback.disabled = over || level !== 2;
+      buttons.fsync.disabled = over || level === 0 || level === 4;
+      buttons.crash.disabled = buttons.power.disabled = over || level === 0;
+      plp.disabled = over;
+      log.className = 'sim-log ' + kind;
+      log.textContent = text;
+    }
+
+    function finish(saved, text) {
+      over = true;
+      level = saved ? 4 : 0;
+      render(text, saved ? 'ok' : 'bad');
+    }
+
+    const actions = {
+      reset() {
+        level = 0;
+        over = false;
+        render('Auf der SSD stehen 100 €. Das Programm kann den Wert jetzt ändern.');
+      },
+      change() {
+        level = 1;
+        render('Der neue Wert existiert nur im Speicher des Programms. Der Kernel weiß noch nichts davon.');
+      },
+      write() {
+        level = 2;
+        render('write() war erfolgreich. Der neue Wert liegt im Page Cache, auf der SSD stehen noch 100 €.');
+      },
+      writeback() {
+        level = 3;
+        render('Der Kernel hat den Wert an die SSD geschickt. Sie hat ihn im Write Cache angenommen, aber noch nicht in die Flash-Zellen geschrieben.');
+      },
+      fsync() {
+        if (level === 1) {
+          render('fsync() hat nichts gesichert: Der neue Wert liegt noch im Programm. Zuerst muss write() ihn an den Kernel übergeben.', 'bad');
+        } else if (plp.checked) {
+          level = 3;
+          confirmWithPlp();
+        } else {
+          level = 4;
+          render('fsync() ist zurückgekehrt. Die SSD hat ihren Write Cache geleert, der neue Wert steht in den Flash-Zellen.', 'ok');
+        }
+      },
+      crash() {
+        if (level === 1) finish(false, 'Verloren: Mit dem Programm ist auch sein Speicher weg. Auf der SSD stehen weiter 100 €.');
+        else finish(true, 'Gesichert: Kernel und SSD laufen weiter und schreiben die 250 € zu Ende.');
+      },
+      power() {
+        if (level === 4) finish(true, 'Gesichert: Nach dem Neustart stehen 250 € auf der SSD.');
+        else if (level === 3 && plp.checked) finish(true, 'Gesichert: Die Kondensatoren haben genug Energie geliefert, um den Write Cache in die Flash-Zellen zu schreiben.');
+        else if (level === 3) finish(false, 'Verloren: Der Write Cache der SSD war flüchtig. Nach dem Neustart stehen dort wieder 100 €.');
+        else if (level === 2) finish(false, 'Verloren: Der Page Cache lag im Arbeitsspeicher. write() hatte Erfolg gemeldet, trotzdem stehen nach dem Neustart 100 € auf der SSD.');
+        else finish(false, 'Verloren: Der neue Wert lag nur im Speicher des Programms. Auf der SSD stehen weiter 100 €.');
+      }
+    };
+
+    // Mit PLP genügt der geschützte Cache, die SSD bestätigt den Flush sofort
+    function confirmWithPlp() {
+      render('fsync() ist zurückgekehrt. Der Wert liegt im geschützten Write Cache. Das reicht der SSD mit PLP, um den Flush sofort zu bestätigen.', 'ok');
+      buttons.fsync.disabled = true;
+    }
+
+    Object.entries(buttons).forEach(([name, btn]) => btn.addEventListener('click', () => actions[name]()));
+    plp.addEventListener('change', actions.reset);
+    actions.reset();
+  })();
+</script>
+</body>
+</html>

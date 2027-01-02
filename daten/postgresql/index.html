@@ -25,7 +25,7 @@
 </nav>
 
 <div class="hero">
-  <div class="tag">Relationale Datenbank · Open Source · Stand: Dezember 2026</div>
+  <div class="tag">Relationale Datenbank · Open Source · Stand: Januar 2027</div>
   <h1>PostgreSQL: wie die Datenbank intern arbeitet</h1>
   <p>Prozesse, Speicher, MVCC, VACUUM und WAL, dazu Replikation, Indizes und Erweiterungen. Am Ende stehen Betrieb
      mit Pooling, Backup und Kubernetes sowie die Neuerungen aus PostgreSQL 18 und 19.</p>
@@ -115,8 +115,8 @@
       <h3>Speicher</h3>
       <ul>
         <li><code>shared_buffers</code>: gemeinsamer Cache für 8-kB-Datenseiten. Default 128 MB, üblich sind etwa 25 % des RAM.</li>
-        <li>Daneben liest PostgreSQL über den Page Cache des Betriebssystems. <code>effective_cache_size</code> sagt dem Planer, wie viel davon er erwarten darf.</li>
-        <li><code>work_mem</code> gilt pro Sortier- oder Hash-Schritt einer Abfrage, nicht pro Verbindung. Eine Abfrage kann ihn mehrfach belegen.</li>
+        <li>Daneben liest PostgreSQL über den Page Cache des Betriebssystems. <code>effective_cache_size</code> sagt dem Planer, wie viel Cache er aus beiden zusammen erwarten darf.</li>
+        <li><code>work_mem</code> gilt pro Sortier- oder Hash-Schritt einer Abfrage, nicht pro Verbindung. Eine Abfrage kann ihn mehrfach belegen. Hash-Schritte dürfen das Doppelte nutzen (<code>hash_mem_multiplier</code>, Default 2.0).</li>
         <li><code>maintenance_work_mem</code> für VACUUM, <code>CREATE INDEX</code> und Ähnliches.</li>
       </ul>
     </div>
@@ -169,7 +169,7 @@
   <div class="grid-2">
     <div class="card server">
       <h3>HOT-Updates</h3>
-      <p>Ändert ein <code>UPDATE</code> keine indizierte Spalte und passt die neue Version auf dieselbe Seite, müssen
+      <p>Ändert ein <code>UPDATE</code> keine indizierte Spalte (BRIN-Indizes zählen nicht) und passt die neue Version auf dieselbe Seite, müssen
          die Indizes nicht angefasst werden (Heap-Only Tuple). Ein <code>fillfactor</code> unter 100 lässt dafür
          Platz auf den Seiten.</p>
     </div>
@@ -245,7 +245,10 @@
       <tr><td><code>REPACK (CONCURRENTLY)</code> <span class="badge b-server">19</span></td><td>wie <code>REPACK</code>, Lesen und Schreiben laufen weiter</td><td>nur kurz exklusiv für den Tausch am Ende</td></tr>
     </tbody>
   </table>
-  <p class="callout">Vor Version 19 war dafür die Extension <code>pg_repack</code> der übliche Weg.</p>
+  <p class="callout"><code>REPACK (CONCURRENTLY)</code> braucht einen Primary Key oder einen Index als Replica Identity. Es geht nicht
+     bei partitionierten oder <code>UNLOGGED</code>-Tabellen und nicht in einem Transaktionsblock. Alle
+     <code>REPACK</code>-Varianten brauchen vorübergehend freien Platz für eine Kopie der Tabelle samt Indizes. Vor Version 19 war
+     die Extension <code>pg_repack</code> der übliche Weg.</p>
 </section>
 
 <!-- ═══════════════════ 6. WAL ═══════════════════ -->
@@ -339,7 +342,11 @@
 
   <p class="callout">Im laufenden Betrieb Indizes mit <code>CREATE INDEX CONCURRENTLY</code> anlegen. Ohne
      <code>CONCURRENTLY</code> sind Schreibzugriffe auf die Tabelle so lange gesperrt, bis der Index fertig ist. Jeder
-     Index kostet bei jedem Schreibvorgang Zeit und verhindert HOT-Updates auf seinen Spalten.</p>
+     Index kostet bei jedem Schreibvorgang Zeit und verhindert, außer bei BRIN, HOT-Updates auf seinen Spalten.</p>
+  <p class="callout">Bricht <code>CREATE INDEX CONCURRENTLY</code> ab, bleibt ein ungültiger Index zurück. Abfragen ignorieren ihn,
+     Schreibvorgänge pflegen ihn weiter. <code>\d tabelle</code> zeigt ihn als <code>INVALID</code>. Dann löschen und neu anlegen oder
+     <code>REINDEX INDEX CONCURRENTLY</code> nutzen. In einem Transaktionsblock und direkt auf partitionierten Tabellen
+     geht <code>CONCURRENTLY</code> nicht.</p>
 </section>
 
 <!-- ═══════════════════ 8. ERWEITERUNGEN ═══════════════════ -->
@@ -454,7 +461,7 @@
     <tbody>
       <tr><td><code>shared_buffers</code></td><td>128 MB</td><td>etwa 25 % des RAM, Neustart nötig</td></tr>
       <tr><td><code>effective_cache_size</code></td><td>4 GB</td><td>reserviert keinen Speicher, sondern sagt dem Planer, wie viel Cache er aus Shared Buffers und Page Cache erwarten kann</td></tr>
-      <tr><td><code>work_mem</code></td><td>4 MB</td><td>vorsichtig erhöhen, gilt pro Sortier- oder Hash-Schritt</td></tr>
+      <tr><td><code>work_mem</code></td><td>4 MB</td><td>vorsichtig erhöhen, gilt pro Sortierschritt, für Hash-Schritte mal <code>hash_mem_multiplier</code> (2.0)</td></tr>
       <tr><td><code>max_wal_size</code></td><td>1 GB</td><td>höher bei viel Schreiblast, damit Checkpoints seltener kommen</td></tr>
       <tr><td><code>random_page_cost</code></td><td>4.0</td><td>auf SSD meist 1.1 bis 1.5</td></tr>
       <tr><td><code>jit</code></td><td>seit 19 <code>off</code></td><td>die Kostenschätzung für JIT war zu oft daneben</td></tr>
@@ -504,6 +511,8 @@
 
   <p class="callout">Quellen: <a href="https://www.postgresql.org/about/news/postgresql-18-released-3142/">PostgreSQL 18 Release</a>,
      <a href="https://www.postgresql.org/about/news/postgresql-19-released-3449/">PostgreSQL 19 Release</a>,
+     <a href="https://www.postgresql.org/docs/19/sql-repack.html">REPACK</a>,
+     <a href="https://www.postgresql.org/docs/19/sql-createindex.html">CREATE INDEX</a>,
      <a href="https://www.cncf.io/blog/2026/11/10/cloudnativepg-becomes-a-cncf-incubating-project/">CloudNativePG wird CNCF Incubating</a>,
      <a href="https://www.pgbouncer.org/changelog">PgBouncer Changelog</a>.</p>
 </section>

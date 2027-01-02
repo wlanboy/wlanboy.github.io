@@ -46,7 +46,7 @@
   <h2><span class="num">1</span> Requests und Limits haben verschiedene Empfänger</h2>
 
   <p>Ein <strong>Request</strong> ist die Menge, die der Scheduler für einen Container reserviert. Ein
-     <strong>Limit</strong> ist die Obergrenze, die der Kernel zur Laufzeit durchsetzt. Beide Werte stehen
+     <strong>Limit</strong> ist die Obergrenze, die bei CPU und Memory der Kernel zur Laufzeit durchsetzt. Beide Werte stehen
      nebeneinander im Manifest, wirken aber an verschiedenen Stellen.</p>
 
   <div class="table-wrap">
@@ -56,7 +56,9 @@
       <tr><td><span class="badge b-client">requests.cpu</span></td><td>zieht den Wert vom freien Platz des Nodes ab</td><td><code>cpu.weight</code>, Anteil bei Konkurrenz</td><td>erlaubt, solange der Node CPU übrig hat</td></tr>
       <tr><td><span class="badge b-client">limits.cpu</span></td><td>ignoriert den Wert</td><td><code>cpu.max</code>, Quota pro 100 ms</td><td>Der Kernel bremst den Container (Throttling).</td></tr>
       <tr><td><span class="badge b-job">requests.memory</span></td><td>zieht den Wert vom freien Platz des Nodes ab</td><td>standardmäßig nichts</td><td>Der Pod wird bei Speichermangel auf dem Node früher entfernt.</td></tr>
-      <tr><td><span class="badge b-job">limits.memory</span></td><td>ignoriert den Wert</td><td><code>memory.max</code></td><td>Der OOM Killer beendet einen Prozess im Container.</td></tr>
+      <tr><td><span class="badge b-job">limits.memory</span></td><td>ignoriert den Wert</td><td><code>memory.max</code></td><td>Der OOM Killer beendet alle Prozesse des Containers.</td></tr>
+      <tr><td><span class="badge b-disk">requests.ephemeral-storage</span></td><td>zieht den Wert vom freien Platz des Nodes ab</td><td>nichts</td><td>Der Pod wird bei Plattenmangel auf dem Node früher entfernt.</td></tr>
+      <tr><td><span class="badge b-disk">limits.ephemeral-storage</span></td><td>ignoriert den Wert</td><td>nichts, der Kubelet misst selbst</td><td>Der Kubelet entfernt den Pod (Eviction).</td></tr>
     </tbody>
   </table>
   </div>
@@ -72,7 +74,8 @@
     <div class="card disk">
       <h3>Limit ohne Request</h3>
       <p>Fehlt der Request, übernimmt Kubernetes das Limit als Request. Ein Pod mit <code>limits.cpu: 4</code> und ohne
-         Request reserviert also vier Kerne. Eine LimitRange im Namespace kann vorher einen anderen Default setzen.</p>
+         Request reserviert also vier Kerne. Der <code>defaultRequest</code> einer LimitRange ändert daran
+         nichts. Er greift nur, wenn auch das Limit fehlt.</p>
     </div>
     <div class="card risk">
       <h3><code>400m</code> Speicher</h3>
@@ -195,8 +198,10 @@ throttled_usec  <span class="val">8069559</span>   <span class="cm"># rund 8 von
   <h2><span class="num">4</span> Memory: Das Limit beendet Prozesse</h2>
 
   <p>CPU-Zeit lässt sich aufschieben, belegter Speicher nicht. Erreicht der Container <code>memory.max</code> und kann der
-     Kernel keinen Page Cache freigeben, beendet der OOM Killer einen Prozess in der cgroup. Trifft es PID 1, meldet
-     Kubernetes <code>OOMKilled</code> mit Exit-Code 137 und startet den Container neu.</p>
+     Kernel keinen Page Cache freigeben, beendet der OOM Killer alle Prozesse des Containers. Kubernetes meldet
+     <code>OOMKilled</code> mit Exit-Code 137 und startet den Container neu. Auch ein Kindprozess mit zu viel Speicher reißt
+     also den ganzen Container mit. Das gilt seit Kubernetes 1.28 mit cgroup v2. Mit <code>singleProcessOOMKill: true</code>
+     in der Kubelet-Konfiguration beendet der Kernel nur einen einzelnen Prozess.</p>
 
   <p>Wiederholt sich das, wächst die Wartezeit vor dem Neustart von 10 s über 20 s und 40 s bis auf fünf Minuten. Der Pod
      steht dann auf <code>CrashLoopBackOff</code>. Nach zehn Minuten ohne Absturz beginnt die Zählung von vorn.</p>
@@ -238,11 +243,14 @@ throttled_usec  <span class="val">8069559</span>   <span class="cm"># rund 8 von
     <thead><tr><th>Klasse</th><th>Bedingung</th><th><code>oom_score_adj</code></th></tr></thead>
     <tbody>
       <tr><td><span class="badge b-server">Guaranteed</span></td><td>Jeder Container hat für CPU und Memory ein Limit, und der Request ist gleich groß.</td><td>−997</td></tr>
-      <tr><td><span class="badge b-disk">Burstable</span></td><td>Mindestens ein Request oder Limit ist gesetzt.</td><td>2 bis 999, je größer der Memory-Request, desto kleiner</td></tr>
-      <tr><td><span class="badge b-risk">BestEffort</span></td><td>Kein Container hat Requests oder Limits.</td><td>1000</td></tr>
+      <tr><td><span class="badge b-disk">Burstable</span></td><td>Mindestens ein Request oder Limit für CPU oder Memory ist gesetzt.</td><td>2 bis 999, je größer der Memory-Request, desto kleiner</td></tr>
+      <tr><td><span class="badge b-risk">BestEffort</span></td><td>Kein Container hat Requests oder Limits für CPU oder Memory.</td><td>1000</td></tr>
     </tbody>
   </table>
   </div>
+
+  <p>Stehen Requests oder Limits für CPU oder Memory auf Pod-Ebene, zählen diese statt der Container-Werte. Der Beispiel-Pod
+     aus <a href="#grundlagen">Abschnitt 1</a> ist deshalb Burstable, obwohl seine Container keine Angaben haben.</p>
 
   <p>Der Wert <code>oom_score_adj</code> zählt, wenn dem ganzen Node der Speicher ausgeht, bevor der Kubelet reagiert. Der
      Kernel beendet dann bevorzugt Prozesse mit hohem Wert. Ein Pod ohne CPU-Limit ist immer höchstens Burstable, auch wenn
@@ -276,6 +284,21 @@ throttled_usec  <span class="val">8069559</span>   <span class="cm"># rund 8 von
   </ol>
   <p>Der Kubelet wertet dafür nicht die QoS-Klasse aus. Ein BestEffort-Pod steht vorn, weil sein Request 0 ist und jeder
      Verbrauch darüber liegt. Ein passender Memory-Request schützt also besser als ein hohes Limit.</p>
+
+  <h3>Plattenplatz: <code>ephemeral-storage</code></h3>
+  <p>Zum lokalen Speicher eines Pods zählen seine Logs, die beschreibbare Schicht der Container und jedes
+     <code>emptyDir</code> auf der Platte. Ohne Angaben darf ein Pod den Node damit füllen und löst
+     <code>DiskPressure</code> für alle Nachbarn aus. Requests und Limits setzt ihr wie bei Memory:</p>
+<pre><code><span class="key">resources</span>:
+  <span class="key">requests</span>:
+    <span class="key">ephemeral-storage</span>: <span class="val">1Gi</span>
+  <span class="key">limits</span>:
+    <span class="key">ephemeral-storage</span>: <span class="val">2Gi</span></code></pre>
+  <p>Überschreitet ein Container sein Limit, entfernt der Kubelet den ganzen Pod, auch wenn der Node noch genug Platz hat.
+     Dasselbe passiert, wenn alle Container samt <code>emptyDir</code> die Summe der Limits überschreiten oder ein
+     <code>emptyDir</code> über sein <code>sizeLimit</code> wächst. Der Kubelet misst in
+     Abständen, ein schneller Schreiber kann das Limit also kurz überschreiten. Auf die QoS-Klasse hat
+     <code>ephemeral-storage</code> keinen Einfluss.</p>
 
   <div class="grid-2">
     <div class="card risk">
@@ -463,7 +486,7 @@ aufrunden(4 × 90 / 60) = <span class="val">6</span></code></pre>
       <tr><td><code>Pending</code>, <code>Insufficient cpu</code></td><td>Die Requests passen auf keinen Node.</td><td><code>kubectl describe node</code>, Abschnitt „Allocated resources“</td></tr>
       <tr><td><code>OOMKilled</code>, Exit-Code 137</td><td>Der Container hat sein Memory-Limit erreicht.</td><td><code>kubectl describe pod</code>, „Last State“</td></tr>
       <tr><td>Exit-Code 137 ohne <code>OOMKilled</code></td><td>SIGKILL nach Grace Period oder Liveness-Probe</td><td><code>kubectl get events</code></td></tr>
-      <tr><td><code>Evicted</code></td><td>Dem Node fehlt Speicher oder Plattenplatz.</td><td><code>status.message</code> des Pods, Conditions des Nodes</td></tr>
+      <tr><td><code>Evicted</code></td><td>Dem Node fehlt Speicher oder Plattenplatz, oder der Pod liegt über seinem Limit für <code>ephemeral-storage</code>.</td><td><code>status.message</code> des Pods, Conditions des Nodes</td></tr>
       <tr><td>hohe Latenz bei niedriger CPU-Last</td><td>Throttling</td><td><code>nr_throttled</code> in <code>cpu.stat</code></td></tr>
       <tr><td>502 oder 503 beim Rollout</td><td>Der Pod endet, bevor das Routing ihn entfernt hat.</td><td><code>preStop</code>, Grace Period, Readiness-Probe</td></tr>
       <tr><td><code>drain</code> hängt</td><td>PDB erlaubt keine Unterbrechung.</td><td><code>kubectl get pdb -A</code>, Spalte „ALLOWED DISRUPTIONS“</td></tr>
@@ -491,6 +514,7 @@ rate(container_cpu_cfs_throttled_periods_total[<span class="val">5m</span>])
   <h2><span class="num">13</span> Quellen</h2>
   <ul>
     <li>Ressourcen: <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/" target="_blank" rel="noopener">Resource Management</a>,
+        <a href="https://kubernetes.io/docs/concepts/storage/ephemeral-storage/" target="_blank" rel="noopener">Local ephemeral storage</a>,
         <a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/" target="_blank" rel="noopener">Pod QoS</a>,
         <a href="https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/" target="_blank" rel="noopener">In-Place Resize</a>,
         <a href="https://kubernetes.io/blog/2026/01/30/new-cgroup-v1-to-v2-cpu-conversion-formula/" target="_blank" rel="noopener">neue Formel für cpu.weight</a></li>

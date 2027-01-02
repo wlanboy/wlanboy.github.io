@@ -26,7 +26,7 @@
 </nav>
 
 <div class="hero">
-  <div class="tag">systemd · systemctl --user · Stand: Dezember 2026</div>
+  <div class="tag">systemd · systemctl --user · Stand: Januar 2027</div>
   <h1>systemd User Units: Grenzen und Fallstricke</h1>
   <p>Was in User Units anders ist als in System Units, welche Optionen ohne Fehlermeldung wirkungslos bleiben und
      worauf man beim Schreiben achten muss. Zielsystem ist RHEL 9 mit systemd 252, Unterschiede zu neueren Versionen
@@ -46,7 +46,7 @@
   <div class="stack">
     <div class="layer l-gpu"><strong>systemd (PID 1), System-Manager</strong><span>läuft als root, kennt alle System-Units</span></div>
     <div class="layer l-disk"><strong>user.slice → user-1001.slice</strong><span>gemeinsame Limits aller Prozesse des Users, z.B. <code>TasksMax=33%</code></span></div>
-    <div class="layer l-ram"><strong>user@1001.service, User-Manager</strong><span>läuft als UID 1001, delegiert nur <code>cpu memory pids</code></span></div>
+    <div class="layer l-ram"><strong>user@1001.service, User-Manager</strong><span>läuft als UID 1001, delegiert nur <code>cpu memory pids</code>, auf RHEL 9 nur <code>memory pids</code></span></div>
     <div class="layer l-comp"><strong>app.service, app.timer, …</strong><span>User Units aus <code>~/.config/systemd/user/</code></span></div>
   </div>
 
@@ -69,11 +69,12 @@
       <tr><td>Ports &lt; 1024, Capabilities</td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span></td></tr>
       <tr><td><code>Nice=</code> negativ, Realtime-Scheduling</td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span> <code>Nice=</code> wird ohne Fehler auf 0 gesetzt</td></tr>
       <tr><td><code>Limit*=</code> erhöhen</td><td><span class="badge b-server">frei</span></td><td><span class="badge b-disk">bis zum Hard-Limit</span> des User-Managers</td></tr>
-      <tr><td><code>MemoryMax=</code>, <code>CPUQuota=</code>, <code>TasksMax=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-server">ja</span></td></tr>
+      <tr><td><code>MemoryMax=</code>, <code>TasksMax=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-server">ja</span></td></tr>
+      <tr><td><code>CPUQuota=</code>, <code>CPUWeight=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-disk">nicht auf RHEL 9</span> ohne zusätzliche Delegation</td></tr>
       <tr><td><code>IO*=</code>, <code>AllowedCPUs=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-disk">wirkungslos</span> ohne zusätzliche Delegation</td></tr>
       <tr><td><code>IPAddressDeny=</code>, <code>IPAccounting=</code>, <code>NFTSet=</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span></td></tr>
       <tr><td>Sandboxing (<code>PrivateTmp=</code>, <code>ProtectSystem=</code> …)</td><td><span class="badge b-server">ja</span></td><td><span class="badge b-disk">nur mit User-Namespaces</span></td></tr>
-      <tr><td><code>StateDirectory=</code> usw.</td><td><code>/var/lib</code>, <code>/var/log</code>, <code>/run</code> …</td><td><code>~/.local/state</code>, <code>~/.cache</code>, <code>/run/user/&lt;UID&gt;</code> …</td></tr>
+      <tr><td><code>StateDirectory=</code> usw.</td><td><code>/var/lib</code>, <code>/var/log</code>, <code>/run</code> …</td><td><code>~/.local/state</code> (bis RHEL 9.7 <code>~/.config</code>), <code>~/.cache</code>, <code>/run/user/&lt;UID&gt;</code> …</td></tr>
       <tr><td>Umgebung</td><td>leer, aus der Unit</td><td>Umgebung des User-Managers, kein <code>~/.bashrc</code></td></tr>
       <tr><td><code>systemctl</code> nach <code>su</code> / <code>sudo -u</code></td><td><span class="badge b-server">ja</span></td><td><span class="badge b-risk">nein</span> Session-Bus fehlt</td></tr>
       <tr><td>Journal</td><td><code>journalctl -u</code></td><td><code>journalctl --user -u</code>, nur mit persistentem Journal und UID ≥ 1000</td></tr>
@@ -108,7 +109,7 @@
 
   <p>Das gilt für jede System-Unit. Ein <code>Requires=postgresql.service</code> in einer User Unit sucht eine User Unit
      dieses Namens, nicht den System-Dienst. Umgekehrt kann auch keine System-Unit auf eine User Unit warten. Der
-     Feature-Request dafür ist offen (systemd Issue #26305).</p>
+     Feature-Request, System-Units vom User-Manager aus zu beobachten, ist offen (systemd Issue #3312).</p>
 
   <h3>Was beim Booten trotzdem gilt</h3>
   <p>Das Drop-in <code>user@.service.d/10-login-barrier.conf</code> ordnet jeden User-Manager nach
@@ -252,16 +253,17 @@
      (<code>systemctl restart user@1001.service</code>). Das stoppt alle Units des Users.</p>
 
   <h3>cgroup-Controller</h3>
-  <p><code>user@.service</code> delegiert nur die Controller <code>cpu memory pids</code>. Das gilt für systemd 252 und 259
-     <span class="badge b-server">getestet</span>.</p>
+  <p><code>user@.service</code> delegiert upstream nur die Controller <code>cpu memory pids</code>, auch in systemd 259
+     <span class="badge b-server">getestet</span>. Red Hat hat <code>cpu</code> in RHEL 9 wieder entfernt, dort sind es
+     nur <code>memory pids</code>. RHEL 10 delegiert alle drei.</p>
 <pre><code><span class="kw">cat</span> <span class="str">/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/cgroup.controllers</span>
-<span class="cm"># cpu memory pids</span></code></pre>
+<span class="cm"># cpu memory pids   (RHEL 9: memory pids)</span></code></pre>
 
   <table>
     <thead><tr><th>Funktioniert</th><th>Wirkungslos ohne weitere Delegation</th></tr></thead>
     <tbody>
       <tr><td><span class="badge b-server">memory</span> <code>MemoryMax=</code>, <code>MemoryHigh=</code>, <code>MemorySwapMax=</code></td><td><span class="badge b-disk">io</span> <code>IOWeight=</code>, <code>IOReadBandwidthMax=</code>, <code>IODeviceLatencyTargetSec=</code> …</td></tr>
-      <tr><td><span class="badge b-server">cpu</span> <code>CPUQuota=</code>, <code>CPUWeight=</code></td><td><span class="badge b-disk">cpuset</span> <code>AllowedCPUs=</code>, <code>AllowedMemoryNodes=</code></td></tr>
+      <tr><td><span class="badge b-server">cpu</span> <code>CPUQuota=</code>, <code>CPUWeight=</code> (auf RHEL 9 erst nach Delegation)</td><td><span class="badge b-disk">cpuset</span> <code>AllowedCPUs=</code>, <code>AllowedMemoryNodes=</code></td></tr>
       <tr><td><span class="badge b-server">pids</span> <code>TasksMax=</code></td><td><span class="badge b-disk">devices</span> <code>DeviceAllow=</code>, <code>DevicePolicy=</code></td></tr>
     </tbody>
   </table>
@@ -280,7 +282,7 @@
     </div>
     <div class="card client">
       <h3>Mehr delegieren</h3>
-      <p>Für IO- und cpuset-Limits muss root mehr Controller an den User-Manager geben:</p>
+      <p>Für IO- und cpuset-Limits, auf RHEL 9 auch für CPU-Limits, muss root mehr Controller an den User-Manager geben:</p>
 <pre><code><span class="cm"># /etc/systemd/system/user@.service.d/delegate.conf</span>
 <span class="key">[Service]</span>
 <span class="key">Delegate</span>=<span class="val">cpu cpuset io memory pids</span></code></pre>
@@ -323,9 +325,11 @@
     </div>
     <div class="card risk">
       <h3>Nur für System-Units</h3>
-      <p><code>RootImage=</code>, <code>MountImages=</code>, <code>ExtensionImages=</code>, <code>ProcSubset=</code>,
-         <code>ProtectProc=</code>, <code>SELinuxContext=</code>, <code>AppArmorProfile=</code>, <code>LogNamespace=</code>,
+      <p><code>ProcSubset=</code>, <code>ProtectProc=</code>, <code>AppArmorProfile=</code>, <code>LogNamespace=</code>,
          <code>LogExtraFields=</code>, <code>LogFilterPatterns=</code>.</p>
+      <p><code>RootImage=</code>, <code>MountImages=</code> und <code>ExtensionImages=</code> gehen laut Manpage ab
+         systemd 259 auch in User Units, mit <code>PrivateUsers=</code> und
+         <code>systemd-mountfsd.service</code>.</p>
     </div>
   </div>
 </section>
@@ -348,6 +352,10 @@
       <tr><td>keine</td><td><code>%u</code>, <code>%U</code></td><td><code>root</code>, <code>0</code></td><td>Name und UID des Users</td></tr>
     </tbody>
   </table>
+  <p class="callout"><code>~/.local/state</code> gilt upstream ab systemd 254. In systemd 252 zeigen
+     <code>StateDirectory=</code> und <code>%S</code> auf <code>~/.config</code>, <code>LogsDirectory=</code> und
+     <code>%L</code> auf <code>~/.config/log</code>. Red Hat hat die neuen Pfade mit <code>systemd-252-66</code>
+     zurückportiert (RHEL 9.8). Bis RHEL 9.7 gelten die alten.</p>
 
   <div class="grid-2">
     <div class="card backup">
@@ -385,7 +393,9 @@
             Dienst. In <code>ExecStart=</code> absolute Pfade verwenden, Variablen per <code>Environment=</code> oder
             <code>EnvironmentFile=</code> setzen.</li>
         <li>Variablen für alle User Units eines Users kommen nach <code>~/.config/environment.d/*.conf</code>
-            (Format <code>KEY=value</code>). Sie wirken erst nach einem Neustart des User-Managers.</li>
+            (Format <code>KEY=value</code>). Nach einer Änderung genügt
+            <code>systemctl --user daemon-reload</code>. Die Werte gelten für Dienste, die danach starten, laufende
+            brauchen einen Neustart.</li>
         <li><code>systemctl --user import-environment</code> kopiert die Shell-Umgebung in den laufenden User-Manager,
             bis zu dessen Neustart. Das ist schwer nachzuvollziehen und gehört nicht in Skripte.</li>
         <li><code>PassEnvironment=</code> hat keine Wirkung, weil Dienste die Umgebung des User-Managers ohnehin erben.</li>
@@ -495,7 +505,7 @@
             <code>EnvironmentFile=</code></li>
         <li>kein <code>User=</code>, <code>Group=</code>, <code>Nice=</code> &lt; 0, kein Port &lt; 1024</li>
         <li><code>Limit*=</code> nicht über dem Hard-Limit des User-Managers</li>
-        <li>IO-, cpuset- und IP-Limits nur, wenn root delegiert hat</li>
+        <li>IO- und cpuset-Limits, auf RHEL 9 auch CPU-Limits, nur, wenn root delegiert hat; auf IP-Filter nicht verlassen</li>
         <li>Sandboxing-Optionen auf dem Zielsystem mit <code>systemd-run --user</code> geprüft, auf RHEL 9 mit
             <code>PrivateUsers=yes</code></li>
         <li>persistentes Journal, Service-User mit UID ≥ 1000</li>
@@ -535,20 +545,25 @@
     <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html" target="_blank" rel="noopener">systemd.resource-control(5)</a>,
         <a href="https://www.freedesktop.org/software/systemd/man/latest/user@.service.html" target="_blank" rel="noopener">user@.service(5)</a>,
         <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html" target="_blank" rel="noopener">systemd.timer(5)</a>,
-        <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html" target="_blank" rel="noopener">systemd.unit(5)</a></li>
+        <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html" target="_blank" rel="noopener">systemd.unit(5)</a>,
+        <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.environment-generator.html" target="_blank" rel="noopener">systemd.environment-generator(7)</a></li>
     <li>systemd v252:
         <a href="https://github.com/systemd/systemd/blob/v252/units/user%40.service.in" target="_blank" rel="noopener">user@.service.in</a>,
         <a href="https://github.com/systemd/systemd/blob/v252/units/user%40.service.d/10-login-barrier.conf" target="_blank" rel="noopener">10-login-barrier.conf</a>,
         <a href="https://github.com/systemd/systemd/blob/v252/units/systemd-user-sessions.service.in" target="_blank" rel="noopener">systemd-user-sessions.service.in</a>,
         <a href="https://github.com/systemd/systemd/blob/v252/src/journal/journald-server.c" target="_blank" rel="noopener">journald-server.c</a>
         (<code>uid_for_system_journal()</code>)</li>
+    <li>RHEL 9:
+        <a href="https://github.com/redhat-plumbers/systemd-rhel9/blob/rhel-9.10.0/units/user%40.service.in" target="_blank" rel="noopener">user@.service.in</a>
+        (<code>Delegate=pids memory</code>),
+        <a href="https://gitlab.com/redhat/centos-stream/rpms/systemd/-/blob/c9s/systemd.spec" target="_blank" rel="noopener">systemd.spec</a>
+        (Patches und Changelog)</li>
     <li><a href="https://github.com/systemd/systemd/blob/main/NEWS" target="_blank" rel="noopener">systemd NEWS</a>:
-        v254 (implizites <code>PrivateUsers=</code>, <code>CAP_WAKE_ALARM</code>), v256 (Capsules), v258 (Session-Klassen
+        v254 (implizites <code>PrivateUsers=</code>, <code>CAP_WAKE_ALARM</code>, <code>XDG_STATE_HOME</code>), v256 (Capsules), v258 (Session-Klassen
         <code>user-light</code>, <code>background-light</code>)</li>
     <li><a href="https://systemd.io/NETWORK_ONLINE/" target="_blank" rel="noopener">systemd.io: Running Services After the Network Is Up</a></li>
-    <li><a href="https://github.com/systemd/systemd/issues/26305" target="_blank" rel="noopener">systemd Issue #26305: Enable dependencies on system units from user scope</a></li>
-    <li><a href="https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html" target="_blank" rel="noopener">podman-systemd.unit(5)</a>,
-        <a href="https://github.com/containers/podman/issues/24796" target="_blank" rel="noopener">containers/podman Issue #24796</a></li>
+    <li><a href="https://github.com/systemd/systemd/issues/3312" target="_blank" rel="noopener">systemd Issue #3312: monitor system units from user manager</a></li>
+    <li><a href="https://docs.podman.io/en/latest/markdown/podman-systemd.unit.5.html" target="_blank" rel="noopener">podman-systemd.unit(5)</a></li>
   </ul>
 </section>
 

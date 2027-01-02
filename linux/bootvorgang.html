@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bootvorgang: Vom UEFI bis zum Login</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../style-neu.css">
+  <style>
+    .doc-body {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .step {
+      margin: 2.5rem 0;
+      position: relative;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+    }
+
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .step p, .step ul, .step ol {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .step ul, .step ol { padding-left: 1.4rem; }
+    .step li { margin: 0.25rem 0; }
+
+    .code-block {
+      position: relative;
+      margin: 1rem 0;
+    }
+
+    .code-label {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--text-muted);
+    }
+
+    .code-label.bash { color: #4ade80; }
+    .code-label.file { color: #22d3ee; text-transform: none; letter-spacing: 0.02em; }
+    .code-label.out  { color: #a3a3a3; }
+
+    pre.code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) var(--radius-sm);
+      padding: 1rem 3.5rem 1rem 1.1rem;
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.65;
+      color: var(--text);
+      overflow-x: auto;
+      margin: 0;
+      white-space: pre;
+    }
+
+    pre.code.no-copy {
+      padding-right: 1.1rem;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--glass);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .copy-btn:hover {
+      background: var(--glass-hover);
+      border-color: var(--border-hover);
+      color: var(--text);
+    }
+
+    .copy-btn.copied {
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.3);
+    }
+
+    .callout {
+      display: flex;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      margin: 1rem 0;
+      font-size: 0.85rem;
+      line-height: 1.6;
+    }
+
+    .callout-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
+
+    .callout.warn {
+      background: rgba(245,158,11,0.08);
+      border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24;
+    }
+
+    .callout.info {
+      background: rgba(59,130,246,0.07);
+      border: 1px solid rgba(59,130,246,0.2);
+      color: #93c5fd;
+    }
+
+    .callout.tip {
+      background: rgba(34,197,94,0.07);
+      border: 1px solid rgba(34,197,94,0.2);
+      color: #86efac;
+    }
+
+    .callout.danger {
+      background: rgba(239,68,68,0.07);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #fca5a5;
+    }
+
+    .section-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 3rem 0 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.7rem;
+    }
+
+    .toc ol { margin: 0; padding-left: 1.3rem; }
+    .toc li { margin: 0.25rem 0; }
+    .toc a {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .toc a:hover { color: #93c5fd; text-decoration: underline; }
+
+    code {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.82em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #22d3ee;
+    }
+
+    /* diff-style highlight for changed output lines */
+    .out-before { color: #f87171; }
+    .out-after  { color: #4ade80; }
+    .out-dim    { color: #4b5563; }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin: 1rem 0;
+    }
+
+    .comp-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+
+    .comp-table td:first-child {
+      font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace;
+      font-size: 0.8rem;
+      color: #60a5fa;
+      white-space: nowrap;
+    }
+
+    /* ── Light theme: dunklere Akzentfarben für ausreichenden Kontrast ── */
+    .light .callout.warn   { color: #92400e; }
+    .light .callout.info   { color: #1e40af; }
+    .light .callout.tip    { color: #166534; }
+    .light .callout.danger { color: #991b1b; }
+    .light code            { color: #0e7490; }
+    .light .code-label.bash { color: #15803d; }
+    .light .code-label.conf { color: #b45309; }
+    .light .code-label.file { color: #0e7490; }
+    .light .out-after      { color: #15803d; }
+    .light .out-before     { color: #b91c1c; }
+
+    @media (max-width: 600px) {
+      .doc-body { padding: 1.25rem 1rem 3rem; }
+      .step-title { font-size: 1rem; }
+      .comp-table td:first-child { white-space: normal; }
+      .comp-table th, .comp-table td { padding-left: 0.4rem; padding-right: 0.4rem; overflow-wrap: anywhere; }
+    }
+
+    .cmt { color: #6b7280; }
+    .light .cmt { color: #6b7280; }
+
+    .step a { color: #60a5fa; }
+    .light .step a { color: #1d4ed8; }
+
+    /* Lange Problemtexte in der ersten Spalte umbrechen */
+    /* Bootkette */
+    .chain-wrap { overflow-x: auto; }
+    .chain { display: block; width: 100%; min-width: 620px; height: auto; margin: 0.75rem 0 1.25rem; font-size: 14px; }
+    .chain text { fill: var(--text); text-anchor: middle; }
+    .chain .sub { fill: var(--text-muted); font-size: 12px; }
+    .chain .row { fill: var(--text-muted); font-size: 12px; text-anchor: start; }
+    .chain rect { stroke-width: 1.5; }
+    .chain .fw { fill: rgba(139,92,246,0.15); stroke: #8b5cf6; }
+    .chain .ld { fill: rgba(59,130,246,0.15); stroke: #3b82f6; }
+    .chain .os { fill: rgba(34,197,94,0.12); stroke: #22c55e; }
+    .chain .open { fill: rgba(245,158,11,0.12); stroke: #f59e0b; }
+    .chain path { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+
+    /* PCR-Rechner */
+    .pcr-demo { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.3rem; margin: 1.25rem 0; font-size: 0.88rem; }
+    .pcr-demo fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+    .pcr-demo legend { font-weight: 700; margin-bottom: 0.4rem; padding: 0; }
+    .pcr-demo label { display: block; padding: 0.2rem 0; cursor: pointer; }
+    .pcr-demo table { width: 100%; border-collapse: collapse; }
+    .pcr-demo td { padding: 0.35rem 0.5rem 0.35rem 0; border-top: 1px solid var(--border); font-size: 0.8rem; }
+    .pcr-demo td:nth-child(2) { font-family: 'SF Mono','Fira Code','Cascadia Code', Consolas, monospace; overflow-wrap: anywhere; }
+    .pcr-demo tr.changed td { color: #f59e0b; }
+    .light .pcr-demo tr.changed td { color: #b45309; }
+    .pcr-result { margin-top: 0.9rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); font-weight: 600; }
+    .pcr-result.ok { background: rgba(34,197,94,0.1); color: #4ade80; }
+    .pcr-result.no { background: rgba(239,68,68,0.1); color: #fca5a5; }
+    .light .pcr-result.ok { color: #166534; }
+    .light .pcr-result.no { color: #991b1b; }
+    .doc-body h4 { margin: 1.4rem 0 0.5rem; font-size: 0.95rem; }
+    .comp-table th, .comp-table td { overflow-wrap: normal; word-break: normal; }
+    @media (max-width: 700px) { .comp-table { display: block; overflow-x: auto; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">Bootvorgang: Vom UEFI bis zum Login</div>
+  <div class="header-sub">Was zwischen Einschalten und Anmeldung passiert, wie Secure Boot und TPM diesen Weg absichern und wie sich eine LUKS-Festplatte damit automatisch entsperren lässt</div>
+</header>
+
+<div id="controls">
+  <button class="ctrl-btn" id="toggleTheme">🌙/☀️</button>
+  <a href="./index.html" id="terminalLink">← Linux &amp; Betrieb</a>
+</div>
+
+<div class="doc-body">
+
+  <!-- Intro -->
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num" style="background: linear-gradient(135deg,#06b6d4,#3b82f6)">⬡</div>
+      <div class="step-title">Hintergrund: Jede Stufe lädt die nächste</div>
+    </div>
+
+    <p>Nach dem Einschalten kennt der Prozessor weder Dateisysteme noch Linux. Er führt nur die Firmware aus, die fest auf dem Mainboard liegt. Bis zur Anmeldung startet deshalb ein Programm das nächste, und jedes kann etwas mehr als sein Vorgänger.</p>
+
+    <div class="chain-wrap">
+    <svg class="chain" viewBox="0 0 800 190" role="img" aria-label="Bootkette: Firmware, shim, GRUB, Kernel, initrd, systemd. Secure Boot prüft shim, GRUB und Kernel, aber nicht die initrd. Das TPM misst alle Stufen bis zur initrd.">
+      <defs><marker id="pf" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8"/></marker></defs>
+      <rect class="fw" x="5" y="20" width="110" height="52" rx="6"/><text x="60" y="43">Firmware</text><text class="sub" x="60" y="61">UEFI</text>
+      <rect class="ld" x="141" y="20" width="110" height="52" rx="6"/><text x="196" y="43">shim</text><text class="sub" x="196" y="61">shimx64.efi</text>
+      <rect class="ld" x="277" y="20" width="110" height="52" rx="6"/><text x="332" y="43">GRUB</text><text class="sub" x="332" y="61">grubx64.efi</text>
+      <rect class="os" x="413" y="20" width="110" height="52" rx="6"/><text x="468" y="43">Kernel</text><text class="sub" x="468" y="61">vmlinuz</text>
+      <rect class="open" x="549" y="20" width="110" height="52" rx="6"/><text x="604" y="43">initrd</text><text class="sub" x="604" y="61">entsperrt LUKS</text>
+      <rect class="os" x="685" y="20" width="110" height="52" rx="6"/><text x="740" y="43">systemd</text><text class="sub" x="740" y="61">Dienste, Login</text>
+      <path marker-end="url(#pf)" d="M115 46H139"/><path marker-end="url(#pf)" d="M251 46H275"/><path marker-end="url(#pf)" d="M387 46H411"/><path marker-end="url(#pf)" d="M523 46H547"/><path marker-end="url(#pf)" d="M659 46H683"/>
+      <text class="row" x="5" y="108">Signatur:</text><text class="sub" x="196" y="108">Microsoft</text><text class="sub" x="332" y="108">Canonical</text><text class="sub" x="468" y="108">Canonical</text><text class="sub" x="604" y="108">keine</text>
+      <text class="row" x="5" y="140">Messung: PCR 0</text><text class="sub" x="196" y="140">PCR 4, 7</text><text class="sub" x="332" y="140">PCR 4, 7</text><text class="sub" x="468" y="140">PCR 4, 9</text><text class="sub" x="604" y="140">PCR 9</text>
+      <text class="row" x="5" y="176">Gezeigt ist der klassische Weg von Ubuntu mit GRUB. Die Kommandozeile des Kernels steht in PCR 8.</text>
+    </svg>
+    </div>
+
+    <p>Zwei Mechanismen begleiten diese Kette. Sie werden oft verwechselt, tun aber Verschiedenes:</p>
+
+    <table class="comp-table wrap">
+      <thead><tr><th>Mechanismus</th><th>Aufgabe</th><th>Bei einer Abweichung</th></tr></thead>
+      <tbody>
+        <tr><td>Secure Boot</td><td>Prüft vor dem Start jeder Stufe deren Signatur</td><td>Die Stufe wird nicht ausgeführt, der Start bricht ab</td></tr>
+        <tr><td>Measured Boot mit TPM</td><td>Schreibt einen Hash jeder Stufe in den TPM-Chip</td><td>Der Start läuft weiter, aber das TPM gibt gebundene Schlüssel nicht heraus</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Die Einrichtung in den Abschnitten 9 bis 14 ist auf Ubuntu 26.04 LTS mit systemd 259 und dracut 110 getestet, in einer virtuellen Maschine mit Secure Boot, emuliertem TPM 2.0 und verschlüsseltem Root-Dateisystem. Stand ist Januar 2027. Auf echter Hardware unterscheiden sich PCR-Werte und Firmware-Menüs.</span>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">Inhalt</div>
+    <ol>
+      <li><a href="#uefi">UEFI-Firmware</a></li>
+      <li><a href="#loader">shim und GRUB</a></li>
+      <li><a href="#kernel">Kernel und initrd</a></li>
+      <li><a href="#systemd">systemd bis zum Login</a></li>
+      <li><a href="#secureboot">Secure Boot</a></li>
+      <li><a href="#tpm">TPM und Measured Boot</a></li>
+      <li><a href="#luks">LUKS2: Volume Key und Keyslots</a></li>
+      <li><a href="#sealing">So entsperrt das TPM die Festplatte</a></li>
+      <li><a href="#check">Voraussetzungen prüfen</a></li>
+      <li><a href="#recovery">Recovery Key und Header-Backup anlegen</a></li>
+      <li><a href="#enroll">TPM als Keyslot eintragen</a></li>
+      <li><a href="#crypttab">crypttab und initrd anpassen</a></li>
+      <li><a href="#verify">Neu starten und prüfen</a></li>
+      <li><a href="#updates">Updates und Rückbau</a></li>
+      <li><a href="#limits">Wogegen das schützt und wogegen nicht</a></li>
+      <li><a href="#troubleshoot">Troubleshooting</a></li>
+    </ol>
+  </div>
+
+  <div class="section-title">Der Weg zum Login</div>
+
+  <!-- 1 -->
+  <div id="uefi" class="step">
+    <div class="step-header"><div class="step-num">1</div><div class="step-title">UEFI-Firmware</div></div>
+
+    <p>UEFI ist der Nachfolger des BIOS. Die Firmware arbeitet in mehreren Phasen, bevor sie etwas von der Festplatte lädt:</p>
+
+    <table class="comp-table">
+      <thead><tr><th>Phase</th><th>Was passiert</th></tr></thead>
+      <tbody>
+        <tr><td>SEC</td><td>Der erste Code läuft. RAM gibt es noch nicht, deshalb dient zum Beispiel der Prozessor-Cache als Arbeitsspeicher</td></tr>
+        <tr><td>PEI</td><td>Die Firmware nimmt den Arbeitsspeicher in Betrieb</td></tr>
+        <tr><td>DXE</td><td>Treiber für die übrige Hardware werden geladen</td></tr>
+        <tr><td>BDS</td><td>Die Firmware wählt einen Starteintrag aus und lädt ihn</td></tr>
+      </tbody>
+    </table>
+
+    <p>Die Starteinträge liegen nicht auf der Festplatte, sondern als Variablen im Speicher des Mainboards. Jeder Eintrag zeigt auf eine Datei in der EFI System Partition (ESP). Das ist eine kleine FAT-Partition, die die Firmware ohne weitere Treiber lesen kann. Linux hängt sie unter <code>/boot/efi</code> ein.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">efibootmgr
+sudo find /boot/efi -name '*.efi'</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (gekürzt)</div>
+      <pre class="code no-copy">BootCurrent: 0003
+BootOrder: 0003,0000,0001
+Boot0003* Ubuntu	HD(1,GPT,c112b005-…)/\EFI\ubuntu\shimx64.efi
+/boot/efi/EFI/ubuntu/shimx64.efi
+/boot/efi/EFI/ubuntu/grubx64.efi
+/boot/efi/EFI/ubuntu/mmx64.efi</pre>
+    </div>
+
+    <p>Fehlt ein passender Eintrag, versucht die Firmware den festen Pfad <code>\EFI\BOOT\BOOTX64.EFI</code>. Auf diesem Weg starten auch USB-Sticks.</p>
+  </div>
+
+  <!-- 2 -->
+  <div id="loader" class="step">
+    <div class="step-header"><div class="step-num">2</div><div class="step-title">shim und GRUB</div></div>
+
+    <p>Die Firmware startet zuerst shim, ein sehr kleines Programm. Es existiert wegen Secure Boot: PCs werden mit Zertifikaten von Microsoft ausgeliefert, nicht mit denen der Linux-Distributionen. Microsoft signiert deshalb shim, und shim enthält das Zertifikat der Distribution. Damit prüft shim die nächste Stufe, bei Ubuntu also GRUB mit der Signatur von Canonical.</p>
+
+    <p>GRUB liest seine Konfiguration aus <code>/boot/grub/grub.cfg</code>, zeigt bei Bedarf ein Menü und lädt zwei Dateien in den Arbeitsspeicher:</p>
+
+    <ul>
+      <li><code>vmlinuz-…</code> ist der Linux-Kernel.</li>
+      <li><code>initrd.img-…</code> ist ein gepacktes Archiv mit einem Mini-Linux für die erste Startphase.</li>
+    </ul>
+
+    <p>Dazu übergibt GRUB dem Kernel eine Kommandozeile. Sie nennt unter anderem das Root-Dateisystem. <code>cat /proc/cmdline</code> zeigt sie im laufenden System.</p>
+
+    <p>Es gibt auch Systeme ohne GRUB. Ein Unified Kernel Image (UKI) fasst Kernel, initrd und Kommandozeile in einer einzigen EFI-Datei zusammen. Die Firmware oder ein einfacher Bootloader wie systemd-boot startet sie direkt. Warum das für die Verschlüsselung wichtig ist, steht in Abschnitt 15.</p>
+  </div>
+
+  <!-- 3 -->
+  <div id="kernel" class="step">
+    <div class="step-header"><div class="step-num">3</div><div class="step-title">Kernel und initrd</div></div>
+
+    <p>Der Kernel richtet Speicherverwaltung, Prozessoren und Treiber ein. Danach müsste er das Root-Dateisystem einhängen. Liegt es auf einer verschlüsselten Partition, in einem RAID oder auf einem LVM-Volume, kann er das nicht allein. Die nötigen Programme lägen auf genau dem Dateisystem, das noch nicht lesbar ist.</p>
+
+    <p>Dieses Problem löst die initrd. Der Kernel entpackt sie in den Arbeitsspeicher und startet daraus das Programm <code>/init</code>. Ubuntu baut die initrd seit Version 25.10 mit dracut, und darin läuft bereits systemd:</p>
+
+    <ol>
+      <li>udev erkennt die Festplatten und lädt fehlende Treiber.</li>
+      <li><code>systemd-cryptsetup</code> entsperrt die LUKS-Partition. Hier erscheint die Passphrase-Abfrage, oder das TPM liefert den Schlüssel.</li>
+      <li>Das Root-Dateisystem wird unter <code>/sysroot</code> eingehängt.</li>
+      <li>systemd wechselt in das echte Root-Dateisystem (<code>switch-root</code>) und startet dort neu.</li>
+    </ol>
+
+    <p>Was in der initrd steckt, zeigt dracut mit einem eigenen Werkzeug:</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo lsinitrd /boot/initrd.img-$(uname -r) | less</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div id="systemd" class="step">
+    <div class="step-header"><div class="step-num">4</div><div class="step-title">systemd bis zum Login</div></div>
+
+    <p>Ab jetzt läuft systemd mit der Prozessnummer 1 vom echten Root-Dateisystem. Es startet Dienste gleichzeitig, soweit ihre Abhängigkeiten das erlauben. Sammelpunkte, sogenannte Targets, ordnen den Ablauf:</p>
+
+    <table class="comp-table">
+      <thead><tr><th>Target</th><th>Erreicht, wenn</th></tr></thead>
+      <tbody>
+        <tr><td>local-fs.target</td><td>die lokalen Dateisysteme aus <code>/etc/fstab</code> eingehängt sind</td></tr>
+        <tr><td>sysinit.target</td><td>Grundlagen wie udev, Swap und Kernel-Parameter bereit sind</td></tr>
+        <tr><td>basic.target</td><td>zusätzlich Sockets, Timer und überwachte Pfade aktiv sind</td></tr>
+        <tr><td>multi-user.target</td><td>die normalen Dienste laufen, etwa SSH</td></tr>
+        <tr><td>graphical.target</td><td>der Display-Manager mit dem Anmeldebildschirm läuft</td></tr>
+      </tbody>
+    </table>
+
+    <p>Anmelden können sich normale Benutzer erst, wenn <code>systemd-user-sessions.service</code> gestartet ist. Danach nimmt der Anmeldebildschirm, die Textkonsole oder SSH das Passwort entgegen und PAM prüft es. <code>systemd-logind</code> legt die Sitzung an.</p>
+
+    <p>Die Dauer der einzelnen Stufen misst systemd selbst:</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">systemd-analyze
+systemd-analyze critical-chain</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="code-block">
+      <div class="code-label out">Ausgabe aus der Test-VM</div>
+      <pre class="code no-copy">Startup finished in 785ms (kernel) + 2.711s (initrd) + 4.067s (userspace) = 7.564s
+graphical.target reached after 4.062s in userspace.</pre>
+    </div>
+    <p>Auf echter Hardware stehen davor meist noch die Zeiten für <code>firmware</code> und <code>loader</code>. Wartet die initrd auf eine Passphrase, zählt die Wartezeit mit.</p>
+  </div>
+
+  <div class="section-title">Wie der Weg abgesichert wird</div>
+
+  <!-- 5 -->
+  <div id="secureboot" class="step">
+    <div class="step-header"><div class="step-num">5</div><div class="step-title">Secure Boot</div></div>
+
+    <p>Secure Boot verhindert, dass die Firmware fremde Bootprogramme startet. Die Schlüssel dafür liegen in geschützten UEFI-Variablen:</p>
+
+    <table class="comp-table">
+      <thead><tr><th>Speicher</th><th>Inhalt</th></tr></thead>
+      <tbody>
+        <tr><td>PK</td><td>Platform Key, meist vom Gerätehersteller. Wer ihn besitzt, darf KEK ändern</td></tr>
+        <tr><td>KEK</td><td>Key Exchange Keys. Mit ihnen signierte Updates dürfen db und dbx ändern</td></tr>
+        <tr><td>db</td><td>Erlaubte Zertifikate und Hashes</td></tr>
+        <tr><td>dbx</td><td>Gesperrte Zertifikate und Hashes. Ein Treffer hier schlägt jeden Eintrag in db</td></tr>
+        <tr><td>MOK</td><td>Machine Owner Keys. Diese Liste gehört zu shim und nimmt eigene Schlüssel auf, etwa für selbst gebaute Kernelmodule (DKMS)</td></tr>
+      </tbody>
+    </table>
+
+    <p>Weil die dbx wenig Platz hat, führt shim zusätzlich SBAT ein. Dabei trägt jedes Bootprogramm eine Generationsnummer. Nach einer Sicherheitslücke genügt es, die Mindestnummer anzuheben, statt jede betroffene Datei einzeln zu sperren.</p>
+
+    <p>Erkennt der Kernel Secure Boot, schaltet Ubuntu den Lockdown-Modus ein. Dann lädt der Kernel nur noch signierte Module, und auch root kann nicht mehr direkt in den Kernelspeicher schreiben.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Die initrd ist beim klassischen Weg über GRUB nicht signiert. Jeder Rechner erzeugt sie selbst, und <code>/boot</code> liegt meist unverschlüsselt auf der Platte. Secure Boot bemerkt eine veränderte initrd deshalb nicht.</span>
+    </div>
+
+    <h4>Abgelaufene Zertifikate von 2011</h4>
+    <p>Die ursprünglichen Microsoft-Zertifikate sind 2026 abgelaufen: KEK CA 2011 am 24. Juni, UEFI CA 2011 am 27. Juni und Windows Production PCA 2011 am 19. Oktober. Vorhandene Installationen starten weiter, denn ein mit dem alten Schlüssel signiertes shim bleibt gültig, solange das Zertifikat in db steht und nicht in dbx. Neue Versionen von shim signiert Microsoft aber nur noch mit dem Schlüssel von 2023. Ohne <code>Microsoft UEFI CA 2023</code> in db startet ein solches shim nicht.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">mokutil --sb-state
+mokutil --db  | grep -E 'Subject:|Not After'
+mokutil --kek | grep -E 'Subject:|Not After'</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <p>Fehlen die Einträge von 2023, hilft ein Firmware-Update des Herstellers. Die alten Zertifikate solltet ihr weder entfernen noch in die dbx eintragen. Laut Red Hat starten nach einer Sperre auch doppelt signierte shims und ältere Steckkarten-Firmware nicht mehr.</p>
+  </div>
+
+  <!-- 6 -->
+  <div id="tpm" class="step">
+    <div class="step-header"><div class="step-num">6</div><div class="step-title">TPM und Measured Boot</div></div>
+
+    <p>Das TPM (Trusted Platform Module) ist ein kleiner Sicherheitschip oder ein abgeschotteter Teil des Prozessors. Für den Bootvorgang sind zwei Fähigkeiten wichtig. Es besitzt einen geheimen Grundwert, der den Chip nie verlässt, und es führt Messregister, die Platform Configuration Registers (PCR).</p>
+
+    <p>Ein PCR lässt sich im laufenden Betrieb nicht auf einen gewünschten Wert setzen. Software kann es nur erweitern:</p>
+
+    <div class="code-block">
+      <div class="code-label file">Formel</div>
+      <pre class="code no-copy">PCR_neu = SHA-256( PCR_alt ‖ SHA-256(gemessene Daten) )</pre>
+    </div>
+
+    <p>Nach dem Einschalten stehen die hier verwendeten Register auf null. Jede Stufe misst die nächste, bevor sie ihr die Kontrolle übergibt. Der Endwert hängt damit von allen Messungen und ihrer Reihenfolge ab. Ein später gestartetes Programm kann eine frühere Messung nicht mehr rückgängig machen.</p>
+
+    <table class="comp-table">
+      <thead><tr><th>PCR</th><th>Inhalt</th><th>Ändert sich bei</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>Code der Firmware</td><td>BIOS-/UEFI-Update</td></tr>
+        <tr><td>1</td><td>Konfiguration der Plattform</td><td>Tausch von Hardware, oft auch Änderungen im Setup</td></tr>
+        <tr><td>4</td><td>Bootloader und gestartete EFI-Programme</td><td>Update von shim, GRUB oder Kernel</td></tr>
+        <tr><td>5</td><td>Partitionstabelle</td><td>Anlegen, Ändern oder Löschen von Partitionen</td></tr>
+        <tr><td>7</td><td>Secure-Boot-Zustand und die verwendeten Zertifikate</td><td>Ein- oder Ausschalten von Secure Boot, Update von db oder dbx</td></tr>
+        <tr><td>8</td><td>Befehle von GRUB und Kommandozeile des Kernels</td><td>neuer Kernel, geänderte <code>grub.cfg</code></td></tr>
+        <tr><td>9</td><td>Dateien, die GRUB liest, auch Kernel und initrd</td><td>neue initrd, neuer Kernel</td></tr>
+        <tr><td>11</td><td>Inhalt eines UKI und die Bootphasen</td><td>neues UKI. Bei GRUB ohne UKI bleibt das Register auf null</td></tr>
+        <tr><td>14</td><td>MOK-Liste von shim</td><td>eigene Schlüssel eintragen</td></tr>
+      </tbody>
+    </table>
+
+    <h4>Ausprobieren: Welche Änderung sperrt die Platte?</h4>
+    <p>Das Modell rechnet mit der echten Formel, aber mit erfundenen Messdaten. Es enthält nur vier Register.</p>
+
+    <div class="pcr-demo" id="pcrDemo">
+      <fieldset>
+        <legend>Was hat sich seit dem Einrichten geändert?</legend>
+        <label><input type="checkbox" value="sb"> Secure Boot wurde ausgeschaltet</label>
+        <label><input type="checkbox" value="fw"> Firmware-Update (nur Code, db und dbx unverändert)</label>
+        <label><input type="checkbox" value="kernel"> Kernel-Update mit neuer initrd</label>
+        <label><input type="checkbox" value="initrd"> Nur die initrd ist verändert</label>
+      </fieldset>
+      <fieldset>
+        <legend>An welche PCRs ist der Schlüssel gebunden?</legend>
+        <label><input type="radio" name="bind" value="7" checked> PCR 7</label>
+        <label><input type="radio" name="bind" value="0,7"> PCR 0 und 7</label>
+        <label><input type="radio" name="bind" value="4,7,9"> PCR 4, 7 und 9</label>
+        <label><input type="radio" name="bind" value=""> kein PCR</label>
+      </fieldset>
+      <table><tbody id="pcrRows"></tbody></table>
+      <div class="pcr-result" id="pcrResult" role="status"></div>
+    </div>
+
+    <p>Das Dilemma wird dabei sichtbar. Eine Bindung an PCR 7 übersteht Kernel-Updates, bemerkt aber auch eine manipulierte initrd nicht. Eine Bindung an PCR 9 bemerkt sie, sperrt euch aber nach jedem Kernel-Update aus.</p>
+  </div>
+
+  <!-- 7 -->
+  <div id="luks" class="step">
+    <div class="step-header"><div class="step-num">7</div><div class="step-title">LUKS2: Volume Key und Keyslots</div></div>
+
+    <p>LUKS verschlüsselt eine ganze Partition. Die Daten sind mit einem zufälligen Volume Key verschlüsselt, den niemand eintippt. Im Header am Anfang der Partition liegt dieser Schlüssel mehrfach, jeweils mit einem anderen Geheimnis verschlüsselt. Ein solches Fach heißt Keyslot.</p>
+
+    <table class="comp-table">
+      <thead><tr><th>Keyslot</th><th>Geöffnet durch</th><th>Zweck</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>Passphrase</td><td>Die Ableitung mit Argon2id macht das Durchprobieren langsam</td></tr>
+        <tr><td>1</td><td>Recovery Key</td><td>Langer Zufallswert für den Notfall, gehört in den Passwortmanager</td></tr>
+        <tr><td>2</td><td>TPM</td><td>Automatisches Entsperren beim Start</td></tr>
+      </tbody>
+    </table>
+
+    <p>Jeder Keyslot öffnet dieselben Daten. Ihr könnt Keyslots hinzufügen und löschen, ohne die Partition neu zu verschlüsseln. LUKS2 speichert im Header außerdem Tokens. Das sind kleine JSON-Einträge, die beschreiben, woher der Schlüssel für einen Keyslot kommt. LUKS1 kennt keine Tokens, deshalb setzt <code>systemd-cryptenroll</code> LUKS2 voraus.</p>
+  </div>
+
+  <!-- 8 -->
+  <div id="sealing" class="step">
+    <div class="step-header"><div class="step-num">8</div><div class="step-title">So entsperrt das TPM die Festplatte</div></div>
+
+    <p>Das TPM speichert den Festplattenschlüssel nicht selbst. Es versiegelt ihn (englisch <i>sealing</i>), und der versiegelte Block liegt im LUKS-Header.</p>
+
+    <p><b>Beim Einrichten:</b></p>
+    <ol>
+      <li><code>systemd-cryptenroll</code> erzeugt einen zufälligen Schlüssel und legt damit einen neuen Keyslot an.</li>
+      <li>Das TPM verschlüsselt diesen Schlüssel so, dass nur dieser eine Chip ihn wieder öffnen kann. Dazu kommt eine Bedingung, zum Beispiel „PCR 7 hat den Wert c86235c7…“.</li>
+      <li>Der versiegelte Block kommt als Token in den LUKS-Header.</li>
+    </ol>
+
+    <p><b>Bei jedem Start:</b></p>
+    <ol>
+      <li>Firmware, shim und GRUB erweitern die PCRs.</li>
+      <li><code>systemd-cryptsetup</code> in der initrd liest das Token und schickt den Block an das TPM.</li>
+      <li>Das TPM vergleicht die Bedingung mit den aktuellen PCR-Werten. Stimmen sie, gibt es den Schlüssel heraus.</li>
+      <li>Der Schlüssel öffnet den Keyslot, der Keyslot den Volume Key. Stimmen die Werte nicht, fragt systemd nach Passphrase oder Recovery Key.</li>
+    </ol>
+
+    <p>Eine ausgebaute Festplatte lässt sich damit in einem anderen Rechner nicht über das TPM öffnen, weil dort der richtige Chip fehlt.</p>
+  </div>
+
+  <div class="section-title">Automatisches Entsperren einrichten</div>
+
+  <!-- 9 -->
+  <div id="check" class="step">
+    <div class="step-header"><div class="step-num">9</div><div class="step-title">Voraussetzungen prüfen</div></div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Die folgenden Schritte gelten für ein System, das bereits mit LUKS und Passphrase installiert ist. Habt ihr im Installer von Ubuntu die hardwaregestützte Verschlüsselung gewählt, verwaltet Ubuntu die Schlüssel selbst. Dann bitte nichts davon ausführen, sondern das Security Center benutzen.</span>
+    </div>
+
+    <p>Ubuntu 26.04 liefert nicht alle TPM-Bibliotheken mit. dracut nimmt die TPM-Unterstützung außerdem nur in die initrd auf, wenn der Befehl <code>tpm2</code> vorhanden ist. Beides erledigt diese Installation:</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo apt install tpm2-tools libtss2-rc0t64
+mokutil --sb-state
+systemd-analyze has-tpm2
+lsblk -o NAME,TYPE,FSTYPE,MOUNTPOINTS</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (gekürzt)</div>
+      <pre class="code no-copy">SecureBoot enabled
+yes
+NAME          TYPE  FSTYPE      MOUNTPOINTS
+vda           disk
+├─vda1        part  vfat        /boot/efi
+├─vda2        part  ext4        /boot
+└─vda3        part  crypto_LUKS
+  └─cryptroot crypt ext4        /</pre>
+    </div>
+    <p>Zeigt <code>has-tpm2</code> das Wort <code>partial</code>, steht darunter mit einem Minus, was fehlt. Die Partition mit <code>crypto_LUKS</code> ist die richtige für die nächsten Schritte. Hier heißt sie <code>/dev/vda3</code>, auf einer NVMe-SSD eher <code>/dev/nvme0n1p3</code>. Der Dump muss <code>Version: 2</code> zeigen:</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">LUKS=/dev/vda3   # anpassen
+sudo cryptsetup luksDump $LUKS | head -3
+sudo systemd-cryptenroll $LUKS</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <!-- 10 -->
+  <div id="recovery" class="step">
+    <div class="step-header"><div class="step-num">10</div><div class="step-title">Recovery Key und Header-Backup anlegen</div></div>
+
+    <p>Dieser Schritt kommt vor dem TPM. Nach einem Mainboard-Defekt oder einem gelöschten TPM sind Passphrase und Recovery Key der einzige Weg zu den Daten.</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo systemd-cryptenroll --recovery-key $LUKS
+sudo cryptsetup luksHeaderBackup $LUKS --header-backup-file luks-header.img</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <p>Der Recovery Key besteht aus acht Gruppen zu acht Buchstaben und wird nur einmal angezeigt. Speichert ihn außerhalb dieses Rechners. Auch das Header-Backup gehört auf ein anderes Gerät. Es hilft, wenn der Anfang der Partition beschädigt wird. Ob der Recovery Key funktioniert, prüft dieser Befehl, ohne etwas zu öffnen:</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo cryptsetup open --test-passphrase $LUKS &amp;&amp; echo "Schlüssel passt"</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="callout danger">
+      <span class="callout-icon">⛔</span>
+      <span>Ein Header-Backup enthält auch alte Keyslots. Wer es besitzt und eine später gelöschte Passphrase kennt, kann die Platte weiterhin öffnen. Löscht alte Backups, wenn ihr eine Passphrase wegen eines Verdachts austauscht.</span>
+    </div>
+  </div>
+
+  <!-- 11 -->
+  <div id="enroll" class="step">
+    <div class="step-header"><div class="step-num">11</div><div class="step-title">TPM als Keyslot eintragen</div></div>
+
+    <p>Es gibt zwei Varianten. Mit PIN gibt das TPM den Schlüssel erst nach einer Eingabe heraus. Ohne PIN startet der Rechner ohne Eingabe bis zum Login.</p>
+
+    <div class="code-block">
+      <div class="code-label bash">Variante A: mit PIN, empfohlen für Notebooks</div>
+      <pre class="code">sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 --tpm2-with-pin=yes $LUKS</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="code-block">
+      <div class="code-label bash">Variante B: ohne Eingabe, etwa für einen Server</div>
+      <pre class="code">sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 $LUKS</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+
+    <div class="callout danger">
+      <span class="callout-icon">⛔</span>
+      <span>Lasst <code>--tpm2-pcrs=7</code> nicht weg. Bis systemd 257 war PCR 7 die Vorgabe, seit Version 258 bindet der Befehl ohne diese Angabe an kein einziges PCR. Das TPM gibt den Schlüssel dann auch bei abgeschaltetem Secure Boot heraus. Viele ältere Anleitungen zeigen noch die kurze Form.</span>
+    </div>
+
+    <p>Die PIN darf auch Buchstaben enthalten. Falsche Eingaben zählt das TPM mit und sperrt sich nach zu vielen Versuchen für einige Zeit. Deshalb kann die PIN kürzer sein als eine Passphrase.</p>
+
+    <p>Zur Kontrolle muss hinter <code>tpm2-hash-pcrs</code> eine 7 stehen:</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo systemd-cryptenroll $LUKS
+sudo cryptsetup luksDump $LUKS | grep -E 'tpm2-(hash-pcrs|pin)'</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="code-block">
+      <div class="code-label out">Ausgabe bei Variante B</div>
+      <pre class="code no-copy">SLOT TYPE
+   0 password
+   1 recovery
+   2 tpm2
+	tpm2-hash-pcrs:   7
+	tpm2-pin:         false</pre>
+    </div>
+  </div>
+
+  <!-- 12 -->
+  <div id="crypttab" class="step">
+    <div class="step-header"><div class="step-num">12</div><div class="step-title">crypttab und initrd anpassen</div></div>
+
+    <p>In <code>/etc/crypttab</code> steht, welche Partition beim Start wie geöffnet wird. Ergänzt in der vorhandenen Zeile nur die vierte Spalte. Name und UUID bleiben, wie sie sind:</p>
+    <div class="code-block">
+      <div class="code-label file">/etc/crypttab</div>
+      <pre class="code no-copy">cryptroot UUID=b33d0c05-… none luks<span class="out-after">,tpm2-device=auto,x-initrd.attach</span></pre>
+    </div>
+    <p>Mit <code>x-initrd.attach</code> schließt systemd das Gerät beim Herunterfahren erst, nachdem das Root-Dateisystem ausgehängt ist. Andere Optionen wie <code>discard</code> lasst ihr stehen.</p>
+
+    <p>Die initrd enthält eine Kopie dieser Datei und muss neu gebaut werden. Prüft danach, ob Eintrag und TPM-Bibliothek darin angekommen sind:</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo update-initramfs -u
+sudo lsinitrd /boot/initrd.img-$(uname -r) -f etc/crypttab
+sudo lsinitrd /boot/initrd.img-$(uname -r) | grep libtss2-esys</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Der Schritt setzt dracut voraus, den Standard seit Ubuntu 25.10. <code>dpkg -l dracut</code> zeigt, ob es installiert ist. Mit dem älteren initramfs-tools ist dieser Weg hier nicht getestet. Auf Fedora und RHEL heißt der Befehl <code>sudo dracut -f</code>.</span>
+    </div>
+  </div>
+
+  <!-- 13 -->
+  <div id="verify" class="step">
+    <div class="step-header"><div class="step-num">13</div><div class="step-title">Neu starten und prüfen</div></div>
+
+    <p>Haltet den Recovery Key bereit und startet neu. Bei Variante B erscheint keine Abfrage, bei Variante A steht dort <code>Please enter TPM2 PIN</code>. Danach zeigt das Journal, was in der initrd passiert ist:</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">journalctl -b -o cat -u 'systemd-cryptsetup@*'
+systemd-analyze pcrs 7</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <div class="code-block">
+      <div class="code-label out">Ausgabe (gekürzt)</div>
+      <pre class="code no-copy">Starting systemd-cryptsetup@cryptroot.service - Cryptography Setup for cryptroot...
+Automatically discovered security TPM2 token unlocks volume.
+Finished systemd-cryptsetup@cryptroot.service - Cryptography Setup for cryptroot.</pre>
+    </div>
+
+    <p>Macht auch den Gegentest. Schaltet Secure Boot im Firmware-Setup kurz aus und startet neu. Die Platte darf sich dann nicht mehr von allein öffnen:</p>
+    <div class="code-block">
+      <div class="code-label out">Konsole und Journal bei ausgeschaltetem Secure Boot</div>
+      <pre class="code no-copy">Please enter passphrase or recovery key for disk cryptroot:
+TPM policy does not match current system state. Either system has been tampered with or policy out-of-date
+No TPM2 metadata matching the current system state found in LUKS2 header, falling back to traditional unlocking.</pre>
+    </div>
+    <p>In der Test-VM entsperrte das TPM wieder, sobald der ursprüngliche Secure-Boot-Zustand hergestellt war. Setzt beim Ausschalten nicht die Secure-Boot-Schlüssel zurück, sonst kann sich PCR 7 dauerhaft ändern.</p>
+  </div>
+
+  <!-- 14 -->
+  <div id="updates" class="step">
+    <div class="step-header"><div class="step-num">14</div><div class="step-title">Updates und Rückbau</div></div>
+
+    <p>Bei einer Bindung an PCR 7 laufen normale Updates von Kernel und initrd ohne weiteres Zutun durch. Die Passphrase wird wieder nötig, wenn sich der Secure-Boot-Zustand ändert. Dazu gehören neue Einträge in db oder dbx, die auch <code>fwupd</code> einspielt, und ein shim, das mit einem anderen Zertifikat signiert ist. Dann startet ihr einmal mit Passphrase und bindet das TPM neu:</p>
+    <div class="code-block">
+      <div class="code-label bash">TPM neu binden, bei Variante A zusätzlich mit --tpm2-with-pin=yes</div>
+      <pre class="code">sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 $LUKS</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+    <p>Der Befehl legt zuerst den neuen Keyslot an und löscht danach die alten TPM-Keyslots. Passphrase und Recovery Key bleiben erhalten. <code>crypttab</code> und initrd müsst ihr nicht anfassen.</p>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Fragt der Rechner nach der Passphrase, obwohl ihr nichts geändert habt und kein Update lief, seid misstrauisch. Es kann ein Hinweis auf eine Manipulation sein. Prüft zuerst im Setup, ob Secure Boot noch eingeschaltet ist.</span>
+    </div>
+
+    <p>So schaltet ihr das automatische Entsperren wieder ab. Entfernt danach <code>tpm2-device=auto</code> aus <code>/etc/crypttab</code> und baut die initrd neu:</p>
+    <div class="code-block">
+      <div class="code-label bash">bash</div>
+      <pre class="code">sudo systemd-cryptenroll --wipe-slot=tpm2 $LUKS
+sudoedit /etc/crypttab
+sudo update-initramfs -u</pre>
+      <button class="copy-btn">Kopieren</button>
+    </div>
+  </div>
+
+  <div class="section-title">Einordnung</div>
+
+  <!-- 15 -->
+  <div id="limits" class="step">
+    <div class="step-header"><div class="step-num">15</div><div class="step-title">Wogegen das schützt und wogegen nicht</div></div>
+
+    <table class="comp-table wrap">
+      <thead><tr><th>Situation</th><th>TPM ohne PIN, PCR 7</th><th>TPM mit PIN, PCR 7</th></tr></thead>
+      <tbody>
+        <tr><td>Festplatte ausgebaut, verkauft oder entsorgt</td><td>geschützt</td><td>geschützt</td></tr>
+        <tr><td>Secure Boot wird ausgeschaltet</td><td>TPM verweigert den Schlüssel</td><td>TPM verweigert den Schlüssel</td></tr>
+        <tr><td>Ganzer Rechner gestohlen</td><td>Startet bis zum Login. Ab da schützen nur noch Passwörter und fehlerfreie Dienste</td><td>Bleibt ohne PIN verschlossen</td></tr>
+        <tr><td>Jemand verändert die initrd auf <code>/boot</code></td><td>Wird nicht erkannt</td><td>Wird nicht erkannt, die PIN könnte abgefangen werden</td></tr>
+        <tr><td>Zugriff auf das laufende System</td><td>kein Schutz</td><td>kein Schutz</td></tr>
+      </tbody>
+    </table>
+
+    <p>Ohne PIN und mit Bindung nur an PCR 7 ist ein gestohlener Rechner also schwächer geschützt als mit einer guten Passphrase. Für einen Server im eigenen Keller, bei dem es um entsorgte Festplatten geht, kann das reichen. Für ein Notebook nehmt ihr Variante A oder bleibt bei der Passphrase.</p>
+
+    <h4>Die Lücke bei der initrd schließen</h4>
+    <p>Dafür muss die initrd Teil der geprüften Kette werden. Beide Wege nutzen ein UKI, bei dem eine Signatur auch initrd und Kommandozeile abdeckt:</p>
+    <ul>
+      <li>Der Installer von Ubuntu Desktop 26.04 bietet unter „Erase disk and install Ubuntu“ die Option „Use hardware-backed disk encryption“. Sie lässt sich nur bei der Installation wählen und löscht dabei die ganze Festplatte. Das TPM prüft dann auch Bootloader, Kernel, initrd und Kommandozeile. Hat der Rechner keinen Hardware-Vertrauensanker wie Intel Boot Guard, verlangt der Installer zusätzlich eine PIN oder Passphrase.</li>
+      <li>Mit <code>ukify</code> und <code>systemd-measure</code> könnt ihr eigene UKIs bauen und signieren. Der Schlüssel wird dann nicht an feste Werte gebunden, sondern an eine Signatur über PCR 11. Jedes neu signierte UKI passt damit automatisch. Die systemd-Entwickler empfehlen das zusammen mit <code>systemd-pcrlock</code> für PCR 7. In systemd 259 gilt <code>systemd-pcrlock</code> noch als experimentell.</li>
+    </ul>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Die Option <code>tpm2-measure-pcr=yes</code> in der crypttab soll den Volume Key in PCR 15 messen. Beim Start über GRUB ohne UKI blieb PCR 15 im Test auf null, die Option hatte dort also keine Wirkung.</span>
+    </div>
+  </div>
+
+  <!-- 16 -->
+  <div id="troubleshoot" class="step">
+    <div class="step-header"><div class="step-num">16</div><div class="step-title">Troubleshooting</div></div>
+
+    <table class="comp-table wrap">
+      <thead><tr><th>Problem</th><th>Lösung</th></tr></thead>
+      <tbody>
+        <tr><td>has-tpm2 meldet partial</td><td>Fehlt <code>libtss2-rc.so.0</code>, hilft <code>sudo apt install libtss2-rc0t64</code>. Fehlen <code>firmware</code> oder <code>driver</code>, ist das TPM im Setup abgeschaltet. Es heißt dort oft PTT (Intel) oder fTPM (AMD)</td></tr>
+        <tr><td>Abfrage erscheint trotz TPM-Keyslot</td><td><code>journalctl -b -u 'systemd-cryptsetup@*'</code> lesen. Bei „TPM policy does not match“ hat sich PCR 7 geändert, siehe Abschnitt 14. Fehlt jede TPM-Meldung, ist die initrd nicht neu gebaut oder <code>tpm2-tools</code> nicht installiert</td></tr>
+        <tr><td>Richtige PIN wird abgelehnt</td><td>Das TPM hat sich nach falschen Eingaben gesperrt. Mit Passphrase oder Recovery Key starten und abwarten. <code>sudo tpm2_getcap properties-variable</code> zeigt den Zähler <code>TPM2_PT_LOCKOUT_COUNTER</code></td></tr>
+        <tr><td>Start bricht mit Security Violation ab</td><td>Eine Signatur passt nicht oder wurde gesperrt. Secure Boot vorübergehend ausschalten, mit Passphrase starten und <code>shim-signed</code> sowie GRUB aktualisieren</td></tr>
+        <tr><td>Eigenes Kernelmodul lädt nicht</td><td>Das Modul ist nicht signiert. Schlüssel mit <code>sudo mokutil --import</code> vormerken und beim nächsten Start im MokManager bestätigen</td></tr>
+        <tr><td>System startet nur bis zur Notfall-Shell</td><td>Im GRUB-Menü unter „Advanced options“ einen älteren Kernel wählen. Dessen initrd kennt noch die alte crypttab, wenn nur die neueste gebaut wurde</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-title">Quellen</div>
+
+  <div class="step">
+    <ul>
+      <li><a href="https://tianocore-docs.github.io/edk2-BuildSpecification/release-1.28/2_design_discussion/23_boot_sequence.html">EDK II Build Specification: Boot Sequence</a> (Phasen der Firmware)</li>
+      <li><a href="https://man7.org/linux/man-pages/man7/bootup.7.html">bootup(7)</a> und <a href="https://docs.kernel.org/filesystems/ramfs-rootfs-initramfs.html">Linux-Kernel: Ramfs, rootfs and initramfs</a></li>
+      <li><a href="https://documentation.ubuntu.com/security/security-features/platform-protections/secure-boot/">Ubuntu: Secure Boot</a>, <a href="https://github.com/rhboot/shim">shim</a> mit <a href="https://github.com/rhboot/shim/blob/main/README.tpm">README.tpm</a> und <a href="https://github.com/rhboot/shim/blob/main/SBAT.md">SBAT.md</a>, <a href="https://man7.org/linux/man-pages/man7/kernel_lockdown.7.html">kernel_lockdown(7)</a></li>
+      <li>Zertifikate von 2011: <a href="https://support.microsoft.com/en-us/topic/windows-secure-boot-certificate-expiration-and-ca-updates-7ff40d33-95dc-4c3c-8725-a9b95457578e">Microsoft</a> und <a href="https://www.redhat.com/en/blog/expiration-secure-boot-signing-certificates-2026">Red Hat</a></li>
+      <li><a href="https://uapi-group.org/specifications/specs/linux_tpm_pcr_registry/">Linux TPM PCR Registry</a> und <a href="https://uapi-group.org/specifications/specs/unified_kernel_image/">Unified Kernel Image</a> (UAPI Group)</li>
+      <li><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd-cryptenroll.html">systemd-cryptenroll(1)</a>, <a href="https://www.freedesktop.org/software/systemd/man/latest/crypttab.html">crypttab(5)</a>, <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd-pcrlock.html">systemd-pcrlock(8)</a> und <a href="https://github.com/systemd/systemd/blob/v259/NEWS">systemd NEWS</a> (v258: neue Vorgabe für <code>--tpm2-pcrs=</code>)</li>
+      <li><a href="https://0pointer.net/blog/brave-new-trusted-boot-world.html">Lennart Poettering: Brave New Trusted Boot World</a> (unsignierte initrd und UKI)</li>
+      <li><a href="https://documentation.ubuntu.com/security/security-features/storage/encryption-full-disk/">Ubuntu: Full disk encryption</a>, <a href="https://documentation.ubuntu.com/desktop/en/latest/how-to/encrypt-your-disk-with-tpm/">Encrypt your disk with TPM</a> und <a href="https://documentation.ubuntu.com/desktop/en/latest/reference/hardware-backed-disk-encryption-requirements/">Voraussetzungen</a></li>
+      <li><a href="https://gitlab.com/cryptsetup/cryptsetup/-/blob/main/FAQ.md">cryptsetup FAQ</a>, Abschnitt 6 (Header-Backup)</li>
+    </ul>
+  </div>
+
+</div><!-- /doc-body -->
+
+<script>
+  // PCR-Modell: gleiche Rechenregel wie im TPM, erfundene Messdaten
+  (() => {
+    const demo = document.getElementById('pcrDemo');
+    const rows = document.getElementById('pcrRows');
+    const result = document.getElementById('pcrResult');
+    if (!window.crypto || !crypto.subtle) {
+      result.textContent = 'Das Modell braucht eine HTTPS-Verbindung.';
+      return;
+    }
+    const names = { 0: 'Firmware', 4: 'Bootprogramme', 7: 'Secure Boot', 9: 'Kernel, initrd' };
+    const events = c => ({
+      0: [c.has('fw') ? 'firmware 1.1' : 'firmware 1.0'],
+      4: ['shim', 'grub', c.has('kernel') ? 'kernel B' : 'kernel A'],
+      7: [c.has('sb') ? 'SecureBoot=0' : 'SecureBoot=1', 'db', 'dbx'],
+      9: [c.has('kernel') ? 'kernel B' : 'kernel A',
+          (c.has('kernel') ? 'initrd B' : 'initrd A') + (c.has('initrd') ? ' verändert' : '')],
+    });
+    const sha = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const measure = async list => {
+      let pcr = new Uint8Array(32);
+      for (const item of list) {
+        const digest = await sha(new TextEncoder().encode(item));
+        pcr = await sha(new Uint8Array([...pcr, ...digest]));
+      }
+      return [...pcr].map(b => b.toString(16).padStart(2, '0')).join('');
+    };
+    const all = async changes => {
+      const out = {};
+      for (const [nr, list] of Object.entries(events(changes))) out[nr] = await measure(list);
+      return out;
+    };
+    let run = 0;
+    const update = async () => {
+      const id = ++run;
+      const changes = new Set([...demo.querySelectorAll('input[type=checkbox]:checked')].map(i => i.value));
+      const bound = demo.querySelector('input[name=bind]:checked').value.split(',').filter(Boolean);
+      const [before, now] = await Promise.all([all(new Set()), all(changes)]);
+      if (id !== run) return;
+      rows.innerHTML = Object.keys(now).map(nr => {
+        const changed = now[nr] !== before[nr];
+        return `<tr class="${changed ? 'changed' : ''}"><td>PCR ${nr}, ${names[nr]}</td><td>${now[nr].slice(0, 24)}…</td><td>${changed ? 'geändert' : 'gleich'}</td></tr>`;
+      }).join('');
+      const bad = bound.filter(nr => now[nr] !== before[nr]);
+      result.className = 'pcr-result ' + (bad.length ? 'no' : 'ok');
+      result.textContent = bad.length
+        ? `Das TPM verweigert den Schlüssel, weil PCR ${bad.join(' und ')} abweicht. systemd fragt nach der Passphrase.`
+        : bound.length
+          ? 'Das TPM gibt den Schlüssel heraus, die Platte wird entsperrt.'
+          : 'Das TPM gibt den Schlüssel immer heraus, egal was gestartet wurde.';
+    };
+    demo.addEventListener('change', update);
+    update();
+  })();
+
+  const themeBtn = document.getElementById('toggleTheme');
+  if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+  themeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('light');
+    localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  });
+
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pre = btn.closest('.code-block').querySelector('pre.code');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = 'Kopiert!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Kopieren'; btn.classList.remove('copied'); }, 1800);
+      });
+    });
+  });
+</script>
+</body>
+</html>

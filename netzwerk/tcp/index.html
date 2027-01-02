@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TCP-Staukontrolle: Warum ruckelt der Videocall beim Upload?</title>
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<nav>
+  <span class="brand">TCP-Staukontrolle</span>
+  <a href="#antwort">Antwort</a>
+  <a href="#simulator">Simulator</a>
+  <a href="#tcp">TCP</a>
+  <a href="#zustaende">Zustände</a>
+  <a href="#stau">Staukontrolle</a>
+  <a href="#bufferbloat">Bufferbloat</a>
+  <a href="#cubic">CUBIC</a>
+  <a href="#bbr">BBR</a>
+  <a href="#fq">fq_codel</a>
+  <a href="#cake">CAKE</a>
+  <a href="#einrichten">Einrichten</a>
+  <a href="#messen">Messen</a>
+  <a href="#l4s">L4S</a>
+  <a href="#quellen">Quellen</a>
+  <a href="../index.html" class="nav-back">← Netzwerk &amp; Traffic</a>
+</nav>
+
+<div class="hero">
+  <div class="tag">TCP · Stand: Januar 2027</div>
+  <h1>Warum ruckelt der Videocall beim Upload?</h1>
+  <p>Ein großer Upload füllt den Puffer im Modem, und jedes Paket des Videocalls wartet dahinter. Diese Seite erklärt TCP von
+     den Grundlagen bis zu CUBIC und BBR und zeigt, wie fq_codel und CAKE das Problem am Router lösen.</p>
+</div>
+
+<main>
+
+<!-- ═══════════════════ 1. ANTWORT ═══════════════════ -->
+<section id="antwort">
+  <h2><span class="num">1</span> Die Ursache in Kürze</h2>
+
+  <p>Im Heimnetz laufen die Daten mit 1 Gbit/s bis zum Router, der Uplink schafft oft nur 10 bis 50 Mbit/s. Vor dieser
+     Engstelle sitzt ein Puffer. Die üblichen TCP-Verfahren senden so lange schneller, bis ein Paket verloren geht, und das
+     passiert erst, wenn der Puffer voll ist. Schon ein einzelner Upload hält ihn deshalb dauerhaft gut gefüllt.</p>
+
+  <div class="diagram" id="d-engpass"></div>
+
+  <p>Der Videocall braucht wenig Bandbreite, aber seine Pakete stehen in derselben Schlange. Aus 15 ms Verzögerung werden
+     mehrere Hundert. Dieser Effekt heißt <strong>Bufferbloat</strong>. Die Software für den Call deutet die wachsende
+     Verzögerung als Stau und senkt ihre Bitrate. Dann wird das Bild zusätzlich unscharf.</p>
+
+  <p>Mehr Bandbreite verkürzt die Wartezeit, beseitigt die Ursache aber nicht. Dafür braucht es eine Warteschlange, die kurz
+     bleibt und die Verbindungen voneinander trennt. Das erledigen <strong>fq_codel</strong> und <strong>CAKE</strong> auf dem
+     Router, zusammen mit einem Shaper, der etwas langsamer sendet als das Modem.</p>
+</section>
+
+<!-- ═══════════════════ 2. SIMULATOR ═══════════════════ -->
+<section id="simulator">
+  <h2><span class="num">2</span> Simulator</h2>
+
+  <p>Der Simulator rechnet 30 Sekunden auf einem Uplink Paket für Paket durch. Ein Videocall mit 1,5 Mbit/s läuft
+     durchgehend auf dem Laptop, von Sekunde 3 bis 25 lädt ein PC Daten hoch. Stellt zuerst die Queue von „FIFO im Modem“ auf
+     „CAKE mit Shaper“ und erhöht danach die Zahl der Uploads.</p>
+
+  <form class="panel" id="sim" onsubmit="return false">
+    <fieldset><legend>Queue am Engpass</legend><div class="choice">
+      <label><input type="radio" name="qdisc" value="fifo" checked><span>FIFO im Modem</span></label>
+      <label><input type="radio" name="qdisc" value="unshaped"><span>fq_codel ohne Shaper</span></label>
+      <label><input type="radio" name="qdisc" value="fq_codel"><span>fq_codel mit Shaper</span></label>
+      <label><input type="radio" name="qdisc" value="cake"><span>CAKE mit Shaper</span></label>
+    </div></fieldset>
+    <fieldset><legend>Staukontrolle der Uploads</legend><div class="choice">
+      <label><input type="radio" name="cc" value="reno"><span>Reno</span></label>
+      <label><input type="radio" name="cc" value="cubic" checked><span>CUBIC</span></label>
+      <label><input type="radio" name="cc" value="bbr"><span>BBRv1</span></label>
+    </div></fieldset>
+    <div class="controls">
+      <label class="range">Uplink <output id="o-mbit">10 Mbit/s</output><input type="range" id="s-mbit" min="0" max="4" value="1"></label>
+      <label class="range">Parallele Uploads <output id="o-flows">1</output><input type="range" id="s-flows" min="0" max="5" value="0"></label>
+      <label class="range">Puffer im Modem <output id="o-buffer">500 kB</output><input type="range" id="s-buffer" min="0" max="6" value="4"></label>
+      <label class="range">Grundlaufzeit (RTT) <output id="o-rtt">25 ms</output><input type="range" id="s-rtt" min="0" max="3" value="1"></label>
+    </div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div class="tiles" id="tiles"></div>
+    <div class="chart"><h4>Verzögerung der Call-Pakete in eine Richtung, in ms</h4><div id="c-delay"></div></div>
+    <div class="chart"><h4>Congestion Window des ersten Uploads, in Paketen</h4><div id="c-cwnd"></div></div>
+    <button type="button" class="btn" id="b-cmp">Alle Kombinationen vergleichen</button>
+    <div id="cmp" style="margin-top:1rem"></div>
+  </form>
+
+  <p>Diese Effekte könnt ihr nachstellen:</p>
+  <ul>
+    <li>Ein größerer Puffer erhöht mit CUBIC nur die Verzögerung. Der Durchsatz des Uploads bleibt fast gleich.</li>
+    <li>„fq_codel ohne Shaper“ liefert dieselben Werte wie FIFO, weil die Schlange weiterhin im Modem steht.</li>
+    <li>Ab acht Uploads auf 10 Mbit/s bekommt der Call mit fq_codel zu wenig Bandbreite, mit CAKE nicht. Den Grund
+        nennt <a href="#cake">Abschnitt 10</a>.</li>
+    <li>BBR hält die Verzögerung auch ohne Hilfe des Routers niedrig, solange nur wenige Uploads laufen.</li>
+  </ul>
+
+  <p class="callout">Das Modell ist vereinfacht. Der Rückweg ist frei, Shaper arbeiten mit 95 % der Leitung, CAKE läuft ohne
+     Prioritätsklassen, und der Call senkt seine Bitrate nicht. Die Werte sind simuliert und keine Messung. Als Maßstab dienen
+     die 150 ms aus ITU-T G.114, bis zu denen die meisten Anwendungen ungestört arbeiten.</p>
+</section>
+
+<!-- ═══════════════════ 3. TCP ═══════════════════ -->
+<section id="tcp">
+  <h2><span class="num">3</span> Was TCP leistet</h2>
+
+  <p>IP verschickt einzelne Pakete. Sie können verloren gehen, doppelt ankommen oder sich überholen. TCP macht daraus einen
+     zuverlässigen Datenstrom zwischen zwei Programmen und nutzt dafür vier Mechanismen:</p>
+
+  <div class="grid-2">
+    <div class="card client">
+      <h3>Sequenznummern</h3>
+      <p>Jedes Byte hat eine Nummer. Der Empfänger sortiert danach, entfernt Duplikate und erkennt Lücken.</p>
+    </div>
+    <div class="card server">
+      <h3>Bestätigungen</h3>
+      <p>Ein ACK nennt das nächste erwartete Byte. Mit SACK meldet der Empfänger zusätzlich, welche Blöcke hinter einer Lücke
+         schon da sind.</p>
+    </div>
+    <div class="card backup">
+      <h3>Flusskontrolle</h3>
+      <p>Der Empfänger teilt mit, wie viel Platz er noch hat. Dieses Receive Window (<code>rwnd</code>) schützt ihn vor einem
+         zu schnellen Sender.</p>
+    </div>
+    <div class="card job">
+      <h3>Staukontrolle</h3>
+      <p>Der Sender schätzt selbst, wie viel das Netz verträgt. Dieses Congestion Window (<code>cwnd</code>) steht in keinem
+         Paket, nur der Sender kennt es.</p>
+    </div>
+  </div>
+
+  <p>Unterwegs, also gesendet und noch nicht bestätigt, darf höchstens so viel sein, wie das kleinere der beiden Fenster
+     erlaubt. Ein ganzes Fenster lässt sich pro Umlaufzeit (RTT) einmal übertragen:</p>
+<pre><code>Senderate ≈ min(<span class="key">cwnd</span>, <span class="key">rwnd</span>) / <span class="val">RTT</span></code></pre>
+
+  <h3>Das Bandwidth-Delay Product</h3>
+  <p>Das <strong>BDP</strong> ist die Datenmenge, die gleichzeitig unterwegs sein kann, ohne dass etwas warten muss. Bei
+     10 Mbit/s und 25 ms sind das 1,25 MB/s × 0,025 s ≈ 31 kB, also rund 21 Pakete.</p>
+  <ul>
+    <li>Ist <code>cwnd</code> kleiner als das BDP, bleibt Bandbreite ungenutzt.</li>
+    <li>Entspricht <code>cwnd</code> dem BDP, ist die Leitung ausgelastet und der Puffer leer.</li>
+    <li>Alles darüber liegt im Puffer. Der Durchsatz steigt nicht mehr, die RTT schon.</li>
+  </ul>
+  <p>Der Sender kennt das BDP nicht. Die Verfahren zur Staukontrolle unterscheiden sich darin, wie sie sich ihm nähern.</p>
+</section>
+
+<!-- ═══════════════════ 4. ZUSTÄNDE ═══════════════════ -->
+<section id="zustaende">
+  <h2><span class="num">4</span> Die TCP-Zustandsmaschine</h2>
+
+  <p>Beide Seiten führen für jede Verbindung einen eigenen Zustand. RFC 9293 kennt elf davon. Wählt einen Ablauf und klickt
+     euch durch. Blau ist der Client, Orange der Server. Stehen beide im selben Zustand, ist das Feld geteilt.</p>
+
+  <div class="panel">
+    <fieldset><legend>Ablauf</legend><div class="choice" id="fsm-flow"></div></fieldset>
+    <div class="fsm-bar">
+      <button type="button" class="btn" id="fsm-back">← Zurück</button>
+      <button type="button" class="btn" id="fsm-next">Weiter →</button>
+      <span class="pos" id="fsm-pos"></span>
+    </div>
+    <div class="fsm-now" id="fsm-now" aria-live="polite"></div>
+    <div id="fsm"></div>
+    <p class="callout">Nicht eingezeichnet sind die Übergänge nach einem RST, der eine Verbindung sofort abbricht.</p>
+  </div>
+
+  <h3>Was die Zustände bei der Fehlersuche verraten</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Viele Sockets in</th><th>Bedeutung</th><th>Nächster Schritt</th></tr></thead>
+    <tbody>
+      <tr><td><code>SYN-SENT</code></td><td>Auf das SYN kommt keine Antwort.</td><td>Firewall, Routing und Zieladresse prüfen</td></tr>
+      <tr><td><code>SYN-RECV</code></td><td>Das letzte ACK des Handshakes fehlt. Der Rückweg ist gestört, oder es läuft ein SYN-Flood.</td><td>Rückweg mit <code>tcpdump</code> prüfen</td></tr>
+      <tr><td><code>CLOSE-WAIT</code></td><td>Die Gegenseite hat geschlossen, die eigene Anwendung nicht.</td><td>Fehlendes <code>close()</code> in der Anwendung suchen</td></tr>
+      <tr><td><code>FIN-WAIT-2</code></td><td>Die Gegenseite schließt ihre Hälfte nicht.</td><td>Anwendung auf der anderen Seite prüfen</td></tr>
+      <tr><td><code>TIME-WAIT</code></td><td>Diese Seite hat zuerst geschlossen. Der Zustand ist normal und endet in Linux nach 60 Sekunden.</td><td>Erst bei knappen Ports handeln und Verbindungen wiederverwenden</td></tr>
+    </tbody>
+  </table>
+  </div>
+<pre><code><span class="cm"># Zahl der Sockets je Zustand</span>
+<span class="kw">ss</span> -tanH | awk '{print $1}' | sort | uniq -c
+<span class="cm"># Welcher Prozess lässt Sockets in CLOSE-WAIT liegen?</span>
+<span class="kw">sudo ss</span> -tanp state close-wait</code></pre>
+</section>
+
+<!-- ═══════════════════ 5. STAUKONTROLLE ═══════════════════ -->
+<section id="stau">
+  <h2><span class="num">5</span> Staukontrolle im Zustand ESTABLISHED</h2>
+
+  <p>Die Zustände aus Abschnitt 4 sagen nichts über das Tempo. Dafür führt der Sender eine zweite Zustandsmaschine, die das
+     Congestion Window steuert. RFC 5681 beschreibt die klassische Form, bekannt als <strong>Reno</strong>:</p>
+
+  <div class="diagram" id="d-regelung"></div>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Phase</th><th>Was mit <code>cwnd</code> passiert</th><th>Ende der Phase</th></tr></thead>
+    <tbody>
+      <tr><td>Slow Start</td><td>Linux beginnt mit 10 Segmenten. Jedes bestätigte Segment erlaubt ein weiteres, das Fenster verdoppelt sich also pro RTT.</td><td><code>ssthresh</code> erreicht oder Stausignal</td></tr>
+      <tr><td>Congestion Avoidance</td><td>Reno erhöht um ein Segment pro RTT, CUBIC nach seiner Kurve.</td><td>Verlust oder ECN-Markierung</td></tr>
+      <tr><td>Fast Recovery</td><td>Reno halbiert, CUBIC senkt auf 70 %. Der Sender wiederholt nur, was fehlt.</td><td>Alles bestätigt, was beim Verlust unterwegs war</td></tr>
+      <tr><td>Retransmission Timeout</td><td>Das Fenster fällt auf ein Segment, danach folgt wieder Slow Start.</td><td>Erstes neues ACK</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Woran der Sender Stau erkennt</h3>
+  <ul>
+    <li><strong>Drei doppelte ACKs.</strong> Der Empfänger bestätigt mehrfach dieselbe Stelle, weil dahinter weitere Pakete
+        ankommen. Beim dritten Duplikat wiederholt der Sender das fehlende Segment sofort (Fast Retransmit).</li>
+    <li><strong>RACK-TLP.</strong> Dieses Verfahren aus RFC 8985 misst stattdessen die Zeit. Ein Paket gilt als verloren, wenn
+        ein später gesendetes schon bestätigt ist und eine kurze Wartezeit verstrichen ist.</li>
+    <li><strong>Timeout.</strong> Kommt gar nichts zurück, läuft ein Timer ab. RFC 6298 berechnet ihn aus der geglätteten RTT
+        plus dem Vierfachen ihrer Schwankung. Linux wartet mindestens 200 ms und verdoppelt die Zeit bei jedem weiteren Versuch.</li>
+    <li><strong>ECN.</strong> Ein Router markiert das Paket, statt es zu verwerfen. Der Sender bremst, ohne dass er etwas
+        wiederholen muss.</li>
+  </ul>
+
+  <p>Der Linux-Kernel nennt die Zustände dieser zweiten Maschine <code>Open</code>, <code>Disorder</code>, <code>CWR</code>,
+     <code>Recovery</code> und <code>Loss</code>.</p>
+
+  <p class="callout">Slow Start ist trotz des Namens die schnellste Phase und schießt leicht über das Ziel hinaus. HyStart++ aus
+     RFC 9406 bremst deshalb früher, sobald die RTT merklich steigt. Die Schwelle liegt zwischen 4 und 16 ms. CUBIC in Linux
+     nutzt den Vorgänger HyStart mit denselben Grenzen.</p>
+</section>
+
+<!-- ═══════════════════ 6. BUFFERBLOAT ═══════════════════ -->
+<section id="bufferbloat">
+  <h2><span class="num">6</span> Bufferbloat</h2>
+
+  <p>Puffer sind nötig, weil Pakete stoßweise eintreffen. Schädlich wird ein Puffer, wenn er sich nicht mehr leert. Reno und
+     CUBIC brauchen einen Verlust als Signal, und ein großer Puffer verzögert dieses Signal. Die Wartezeit folgt allein aus
+     Füllstand und Leitung:</p>
+<pre><code>Wartezeit = <span class="key">Füllstand</span> / <span class="val">Bandbreite</span></code></pre>
+
+  <div class="table-wrap narrow">
+  <table>
+    <thead><tr><th>Voller Puffer</th><th>5 Mbit/s</th><th>10 Mbit/s</th><th>40 Mbit/s</th><th>100 Mbit/s</th></tr></thead>
+    <tbody>
+      <tr><td>64 kB</td><td>102 ms</td><td>51 ms</td><td>13 ms</td><td>5 ms</td></tr>
+      <tr><td>250 kB</td><td><span class="badge b-disk">400 ms</span></td><td><span class="badge b-disk">200 ms</span></td><td>50 ms</td><td>20 ms</td></tr>
+      <tr><td>1000 kB</td><td><span class="badge b-risk">1600 ms</span></td><td><span class="badge b-risk">800 ms</span></td><td><span class="badge b-disk">200 ms</span></td><td>80 ms</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Warum gerade der Upload stört</h3>
+  <ul>
+    <li>Viele Anschlüsse sind asymmetrisch. Derselbe Puffer braucht bei einem Zehntel der Bandbreite zehnmal so lange zum Leeren.</li>
+    <li>Der Engpass liegt direkt hinter dem eigenen Router. Alles, was das Haus verlässt, muss durch diese Schlange.</li>
+    <li>Auch Downloads werden langsamer, denn ihre ACKs warten im Upload-Puffer. DNS-Anfragen und neue Verbindungen warten
+        ebenfalls.</li>
+  </ul>
+
+  <p class="callout">Ein Ping im Leerlauf zeigt davon nichts. Das Problem entsteht erst, wenn die Leitung ausgelastet ist, und
+     nur dann lässt es sich messen.</p>
+</section>
+
+<!-- ═══════════════════ 7. CUBIC ═══════════════════ -->
+<section id="cubic">
+  <h2><span class="num">7</span> CUBIC im Detail</h2>
+
+  <p>CUBIC ist der Standard in Linux, Windows und den Systemen von Apple. RFC 9438 beschreibt ihn. Reno wächst pro RTT um ein
+     Segment und braucht auf schnellen, langen Strecken sehr lange, bis die Leitung ausgelastet ist. CUBIC macht das Wachstum
+     stattdessen von der Zeit seit dem letzten Verlust abhängig:</p>
+<pre><code>W(t) = <span class="val">0,4</span> × (t − K)³ + <span class="key">Wmax</span>          <span class="cm"># Fenster in Segmenten, t in Sekunden</span>
+K    = ∛( <span class="key">Wmax</span> × (1 − <span class="val">0,7</span>) / <span class="val">0,4</span> )</code></pre>
+  <p><code>Wmax</code> ist das Fenster beim letzten Verlust. <code>K</code> ist die Zeit, bis CUBIC diesen Wert wieder erreicht,
+     wenn es nach dem Verlust bei 70 % beginnt. Mit 100 Segmenten sind das 4,2 Sekunden:</p>
+
+  <div class="diagram" id="d-cubic"></div>
+  <p class="diagram-caption">Fenster in Segmenten nach einem Verlust bei 100 Segmenten, berechnet aus der Formel</p>
+
+  <p>CUBIC steigt zuerst zügig, bleibt dann lange in der Nähe des letzten Verlustpunkts und sucht danach immer schneller nach
+     mehr Bandbreite. Zwei Ergänzungen gehören dazu:</p>
+  <ul>
+    <li><strong>Reno-friendly Region.</strong> Auf Strecken mit kleinem BDP kann Reno schneller wachsen. CUBIC rechnet das
+        Reno-Fenster mit und verwendet den größeren Wert.</li>
+    <li><strong>Fast Convergence.</strong> Liegt der neue Verlustpunkt unter dem alten, merkt sich CUBIC einen noch kleineren
+        Wert. So bekommen neue Verbindungen schneller ihren Anteil.</li>
+  </ul>
+
+  <p>Das Plateau erklärt den Bufferbloat. CUBIC verbringt viel Zeit dicht unter dem Punkt, an dem der Puffer überläuft. Im
+     Simulator seht ihr das mit FIFO und CUBIC im zweiten Diagramm.</p>
+</section>
+
+<!-- ═══════════════════ 8. BBR ═══════════════════ -->
+<section id="bbr">
+  <h2><span class="num">8</span> BBR im Detail</h2>
+
+  <p>BBR stammt von Google und steht für <em>Bottleneck Bandwidth and Round-trip propagation time</em>. Das Verfahren wartet
+     nicht auf Verlust. Es misst zwei Größen und baut daraus ein Modell der Strecke:</p>
+  <ul>
+    <li><strong>BtlBw</strong> ist die höchste Auslieferungsrate der letzten zehn Umläufe.</li>
+    <li><strong>RTprop</strong> ist die kleinste RTT der letzten zehn Sekunden, also die Laufzeit ohne Warteschlange.</li>
+  </ul>
+  <p>Das Produkt der beiden ist das geschätzte BDP. BBR verteilt seine Pakete gleichmäßig über die Zeit (Pacing) und hat in
+     ProbeBW höchstens etwa zwei BDP unterwegs. Deshalb bleibt auch ein riesiger Puffer fast leer.</p>
+
+  <div class="diagram" id="d-bbr"></div>
+  <p class="diagram-caption">Phasen von BBRv1 mit den Faktoren aus dem Linux-Kernel</p>
+
+  <p>Beide Größen lassen sich nicht gleichzeitig messen. Die Bandbreite zeigt sich nur bei ausgelasteter Leitung, die Laufzeit
+     nur bei leerem Puffer. BBR wechselt deshalb ab. In ProbeBW sendet es etwa eine RTT lang 25 % schneller und danach 25 %
+     langsamer. In ProbeRTT senkt es das Fenster kurz auf vier Pakete. Im Simulator erkennt ihr ProbeRTT an den tiefen
+     Einschnitten im zweiten Diagramm.</p>
+
+  <h3>CUBIC und BBR im Vergleich</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th>CUBIC</th><th>BBRv1</th><th>BBRv3</th></tr></thead>
+    <tbody>
+      <tr><td>Stausignal</td><td>Verlust oder ECN</td><td>gemessene Rate und RTT</td><td>Rate, RTT und mehr als 2 % Verlust</td></tr>
+      <tr><td>Großer Puffer</td><td>füllt ihn</td><td>hält etwa bis zu ein BDP in der Queue</td><td>bleibt ebenfalls flach und lässt Reserve für andere</td></tr>
+      <tr><td>Vereinzelte Verluste, etwa per Funk</td><td>bremst jedes Mal</td><td>bremst nicht</td><td>bremst erst ab der Schwelle</td></tr>
+      <tr><td>ProbeRTT</td><td>entfällt</td><td>vier Pakete</td><td>halbes BDP, der Durchsatz bricht weniger ein</td></tr>
+      <tr><td>Spezifikation</td><td>RFC 9438</td><td>Artikel in ACM Queue, 2016</td><td>Entwurf <code>draft-ietf-ccwg-bbr-07</code></td></tr>
+      <tr><td>Linux-Kernel</td><td>Standard</td><td>Modul <code>tcp_bbr</code></td><td>nur in Googles Repository</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="card disk">
+    <h3>In Linux ist <code>bbr</code> weiterhin Version 1</h3>
+    <p>Mehrere Blogs melden, BBRv3 sei im Kernel angekommen. Im Quelltext von Linux 7.3 und im Entwicklungszweig für 7.4 steht
+       Anfang Januar 2027 aber noch die erste Version. BBRv3 bekommt ihr nur mit einem Kernel aus dem Repository
+       <a href="https://github.com/google/bbr/tree/v3" target="_blank" rel="noopener">google/bbr</a>.</p>
+  </div>
+
+  <h3>Wie fair teilt BBR?</h3>
+  <p>Das hängt vom Puffer und von der Version ab.</p>
+  <ul>
+    <li>Ware et al. beschreiben 2019, dass ein einziger BBRv1-Flow rund 40 % der Leitung belegt, auch gegen 16 CUBIC-Flows.</li>
+    <li>Gomez et al. maßen für BBRv3 und CUBIC mit mehreren Flows einen Fairness-Index von 80 bis 90 %, solange der Puffer
+        höchstens zehn BDP fasst. Ab 30 BDP bekommt CUBIC den größeren Anteil.</li>
+    <li>Zeynali et al. zeigten 2024 einen ungünstigen Fall. Mit aktivem ECN nahm ein BBRv3-Flow fünf CUBIC-Flows etwa 99 % der
+        Bandbreite ab.</li>
+  </ul>
+
+  <p>Trennt der Router die Flows mit fq_codel oder CAKE, verliert die Frage an Bedeutung. Dann teilt der Scheduler die Leitung
+     auf, und ein aggressiver Sender füllt nur seine eigene Schlange.</p>
+
+  <h3>BBR einschalten</h3>
+<pre><code><span class="cm"># zeigt das aktive Verfahren</span>
+<span class="kw">sysctl</span> net.ipv4.tcp_congestion_control
+
+<span class="cm"># umschalten, gilt für neue Verbindungen bis zum Neustart</span>
+<span class="kw">sudo modprobe</span> tcp_bbr
+<span class="kw">sudo sysctl</span> -w net.ipv4.tcp_congestion_control=<span class="val">bbr</span></code></pre>
+  <p class="callout">Die Staukontrolle wirkt nur beim Sender. Auf eurem PC ändert BBR die Uploads dieses PCs. Downloads steuert
+     der Server, und das Smartphone im selben WLAN füllt den Puffer weiter mit seinem eigenen Verfahren.</p>
+</section>
+
+<!-- ═══════════════════ 9. FQ_CODEL ═══════════════════ -->
+<section id="fq">
+  <h2><span class="num">9</span> fq_codel im Detail</h2>
+
+  <p>fq_codel löst zwei Probleme getrennt. CoDel hält jede Schlange kurz, Flow Queueing trennt die Verbindungen voneinander.</p>
+
+  <h3>CoDel misst die Wartezeit</h3>
+  <p>Ältere Verfahren sahen auf die Länge der Schlange. Ob 100 Pakete viel sind, hängt aber von der Leitung ab. CoDel stempelt
+     jedes Paket beim Eintreffen und prüft beim Versand, wie lange es gewartet hat. Zwei Werte steuern das Verfahren:</p>
+  <ul>
+    <li><code>target</code> ist die erlaubte Wartezeit, in der Voreinstellung 5 ms.</li>
+    <li><code>interval</code> ist die Zeit, die ein Sender zum Reagieren bekommt, in der Voreinstellung 100 ms.</li>
+  </ul>
+  <ol class="steps">
+    <li>Fällt die Wartezeit innerhalb von 100 ms mindestens einmal unter 5 ms, greift CoDel nicht ein. Kurze Stöße sind erlaubt.</li>
+    <li>Bleibt sie 100 ms lang darüber, verwirft CoDel ein Paket. Bei einer Verbindung mit ECN markiert fq_codel es nur.</li>
+    <li>Bleibt die Schlange zu lang, trifft es das nächste Paket nach 100 ms, dann nach 100 ms / √2, 100 ms / √3 und so weiter.</li>
+    <li>Sobald die Wartezeit unter 5 ms fällt, hört CoDel auf.</li>
+  </ol>
+  <p>CUBIC und Reno bekommen ihr Signal damit schon bei einer kurzen Schlange und nicht erst bei vollem Puffer.</p>
+
+  <h3>Flow Queueing trennt die Verbindungen</h3>
+  <div class="diagram" id="d-queues"></div>
+  <p>fq_codel bildet aus Protokoll, Adressen und Ports einen Hash und verteilt die Pakete auf 1024 Schlangen. Jede hat ihr
+     eigenes CoDel. Der Scheduler bedient sie reihum mit je 1514 Byte pro Runde.</p>
+  <p>Eine Schlange, die gerade erst Pakete bekommen hat, steht auf der Liste „new“ und kommt vor allen anderen dran. Wer mehr als
+     seinen Anteil sendet, landet auf der Liste „old“. Ein Videocall, DNS oder SSH leert seine Schlange meist sofort und wird
+     dadurch bevorzugt, ohne dass ihr Regeln oder Ports pflegen müsst.</p>
+
+  <p class="callout">Ein VPN-Tunnel ist für den Router ein einziger Flow. Laufen Call und Upload beide im Tunnel, teilen sie sich
+     eine Schlange. CoDel hält sie kurz, aber die Bevorzugung des Calls entfällt.</p>
+</section>
+
+<!-- ═══════════════════ 10. CAKE ═══════════════════ -->
+<section id="cake">
+  <h2><span class="num">10</span> CAKE im Detail</h2>
+
+  <p>CAKE steht für <em>Common Applications Kept Enhanced</em> und fasst zusammen, was ihr sonst aus HTB, fq_codel und
+     Filterregeln selbst baut. Im Kernel ist es seit Version 4.19.</p>
+
+  <div class="grid-2">
+    <div class="card backup">
+      <h3>Eingebauter Shaper</h3>
+      <p><code>bandwidth</code> begrenzt die Rate ohne den Anfangsstoß eines Token-Bucket-Shapers.</p>
+    </div>
+    <div class="card backup">
+      <h3>Fairness je Gerät</h3>
+      <p>CAKE teilt zuerst zwischen den Geräten auf und erst danach zwischen deren Flows.</p>
+    </div>
+    <div class="card backup">
+      <h3>Overhead der Leitung</h3>
+      <p>PPPoE, VLAN oder ATM machen jedes Paket auf der Leitung größer, als Linux es sieht. CAKE rechnet das ein.</p>
+    </div>
+    <div class="card backup">
+      <h3>Prioritätsklassen</h3>
+      <p>In der Voreinstellung <code>diffserv3</code> gibt es drei Klassen nach DSCP. Die Voice-Klasse behält ihren Vorrang nur
+         bis zu 25 % der Bandbreite, falsches Markieren lohnt sich also kaum.</p>
+    </div>
+  </div>
+
+  <h3>Warum die Fairness je Gerät zählt</h3>
+  <p>Ein Backup öffnet 16 Verbindungen auf einer Leitung mit 10 Mbit/s. fq_codel sieht zusammen mit dem Call 17 Flows und gibt
+     jedem knapp 0,6 Mbit/s. Der Call im Simulator braucht 1,5 Mbit/s und verliert den Rest. CAKE sieht zwei Geräte und gibt dem
+     Laptop bei Bedarf bis zur Hälfte der Leitung. Im Simulator stellt ihr das mit 16 parallelen Uploads nach.</p>
+  <p>Hinter NAT braucht CAKE dafür die Option <code>nat</code>. Sonst sieht es nach außen nur die Adresse des Routers.</p>
+
+  <h3>fq_codel oder CAKE?</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th>fq_codel</th><th>CAKE</th></tr></thead>
+    <tbody>
+      <tr><td>Shaper</td><td>fehlt, braucht zum Beispiel HTB</td><td>eingebaut</td></tr>
+      <tr><td>Fairness</td><td>je Flow</td><td>je Gerät und je Flow</td></tr>
+      <tr><td>Hash-Kollisionen</td><td>bei vielen Flows möglich</td><td>durch 8-fach assoziatives Hashing fast ausgeschlossen</td></tr>
+      <tr><td>Overhead</td><td>über <code>tc stab</code> oder HTB</td><td>mit <code>overhead</code> oder Schlüsselwörtern wie <code>pppoe-ptm</code></td></tr>
+      <tr><td>Passt für</td><td>Server, PCs und Links ohne Shaper</td><td>Router am Internetanschluss</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Der Shaper von CAKE läuft auf einem einzigen CPU-Kern, und das begrenzt die erreichbare Bandbreite. Linux enthält deshalb
+     seit Version 7.0 <code>cake_mq</code>. Es verteilt die Arbeit auf mehrere Kerne, wenn die Netzwerkkarte mehrere
+     Sendewarteschlangen hat. Die Fairness gilt dann nur noch innerhalb jeder einzelnen Schlange und nicht mehr über den ganzen
+     Anschluss.</p>
+</section>
+
+<!-- ═══════════════════ 11. EINRICHTEN ═══════════════════ -->
+<section id="einrichten">
+  <h2><span class="num">11</span> Am eigenen Anschluss einrichten</h2>
+
+  <div class="card risk">
+    <h3>fq_codel auf dem PC reicht nicht</h3>
+    <p>systemd stellt fq_codel als Standard-Qdisc ein, auf vielen Linux-Systemen läuft es also schon. Gegen den Puffer im Modem
+       hilft es dort nicht. Die Netzwerkkarte sendet mit 1 Gbit/s, die Schlange auf dem PC bleibt leer, und der Stau entsteht
+       weiterhin im Modem. Erst ein Shaper knapp unter der Leitungsrate verlagert die Schlange auf ein Gerät, das sie verwalten
+       kann.</p>
+  </div>
+
+  <h3>Router mit OpenWrt</h3>
+  <p>Installiert das Paket <code>luci-app-sqm</code> und tragt die Werte in der Oberfläche ein oder direkt in
+     <code>/etc/config/sqm</code>. Das Beispiel passt zu einem VDSL-Anschluss mit 100/40 Mbit/s, PPPoE und VLAN:</p>
+<pre><code>config queue 'wan'
+        option enabled '1'
+        option interface '<span class="val">pppoe-wan</span>'      <span class="cm"># Interface zum Internet</span>
+        option download '<span class="val">90000</span>'          <span class="cm"># kbit/s, 90 % der gemessenen Rate</span>
+        option upload '<span class="val">36000</span>'
+        option qdisc 'cake'
+        option script 'piece_of_cake.qos'
+        option linklayer 'ethernet'
+        option overhead '<span class="val">34</span>'             <span class="cm"># 30 für PPPoE über PTM, 4 für das VLAN</span>
+        option qdisc_advanced '1'
+        option qdisc_really_really_advanced '1'
+        option eqdisc_opts 'nat dual-srchost'
+        option iqdisc_opts 'nat dual-dsthost ingress'</code></pre>
+
+  <h3>Linux als Router</h3>
+  <p>Für den Upload genügt ein Befehl auf dem Interface zum Internet:</p>
+<pre><code><span class="kw">sudo tc</span> qdisc replace dev <span class="val">ppp0</span> root cake bandwidth <span class="val">36Mbit</span> \
+  nat dual-srchost overhead <span class="val">34</span></code></pre>
+  <p>Eine Qdisc steuert nur, was ein Interface verlässt. Für den Download leitet ihr eingehende Pakete deshalb über ein virtuelles
+     Interface vom Typ IFB um:</p>
+<pre><code><span class="kw">sudo ip</span> link add ifb4ppp0 type ifb
+<span class="kw">sudo ip</span> link set ifb4ppp0 up
+<span class="kw">sudo tc</span> qdisc add dev <span class="val">ppp0</span> handle ffff: ingress
+<span class="kw">sudo tc</span> filter add dev <span class="val">ppp0</span> parent ffff: matchall \
+  action mirred egress redirect dev ifb4ppp0
+<span class="kw">sudo tc</span> qdisc replace dev ifb4ppp0 root cake bandwidth <span class="val">90Mbit</span> \
+  ingress nat dual-dsthost overhead <span class="val">34</span></code></pre>
+  <p>Diese Befehle gelten bis zum Neustart. Dauerhaft richtet das Projekt
+     <a href="https://github.com/tohojo/sqm-scripts" target="_blank" rel="noopener">sqm-scripts</a> beides als systemd-Dienst ein.</p>
+
+  <h3>Die richtige Rate finden</h3>
+  <ol class="steps">
+    <li>Messt Download und Upload mehrmals per Kabel und ohne anderen Verkehr.</li>
+    <li>Tragt 90 % davon ein und prüft die Verzögerung unter Last, wie in <a href="#messen">Abschnitt 12</a> beschrieben.</li>
+    <li>Erhöht die Rate in kleinen Schritten, bis die Verzögerung steigt, und geht dann einen Schritt zurück.</li>
+    <li>Schwankt die Leitung, etwa bei LTE, richtet ihr euch nach dem schlechteren Wert.</li>
+  </ol>
+
+  <h3>Wenn ihr den Router nicht tauschen könnt</h3>
+  <ul>
+    <li>Begrenzt Uploads in der Anwendung. Viele Sync-Clients und Backup-Programme haben dafür eine Einstellung, bei
+        <code>rsync</code> heißt sie <code>--bwlimit</code>.</li>
+    <li>Die FRITZ!Box kennt unter <em>Internet → Filter → Priorisierung</em> Echtzeit- und Hintergrundanwendungen. Damit bevorzugt
+        ihr ausgewählten Verkehr. Die Regeln pflegt ihr selbst.</li>
+    <li>Stellt ihr einen eigenen Router mit CAKE hinter das vorhandene Gerät, muss der gesamte Verkehr durch ihn laufen, auch das
+        WLAN.</li>
+  </ul>
+</section>
+
+<!-- ═══════════════════ 12. MESSEN ═══════════════════ -->
+<section id="messen">
+  <h2><span class="num">12</span> Messen und prüfen</h2>
+
+  <p>Lasst <code>ping</code> laufen und startet nach einigen Sekunden einen großen Upload. Steigt die Zeit dabei um 100 ms oder
+     mehr, staut es sich im Puffer. Mit einem gut eingestellten Shaper sind es nur wenige Millisekunden. Im Browser misst der
+     <a href="https://www.waveform.com/tools/bufferbloat" target="_blank" rel="noopener">Bufferbloat-Test von Waveform</a> dasselbe.</p>
+<pre><code><span class="cm"># Terminal 1: Verzögerung</span>
+<span class="kw">ping</span> -i 0.2 <span class="val">9.9.9.9</span>
+
+<span class="cm"># Terminal 2: Last auf dem Uplink, braucht einen iperf3-Server außerhalb des eigenen Netzes</span>
+<span class="kw">iperf3</span> -c <span class="val">server.example.org</span> -t 30</code></pre>
+
+  <h3>Werte aus dem Kernel</h3>
+<pre><code><span class="cm"># Staukontrolle je Verbindung</span>
+<span class="kw">ss</span> -tin dst <span class="val">server.example.org</span>
+
+<span class="cm"># Zähler der Queue</span>
+<span class="kw">tc</span> -s qdisc show dev <span class="val">eth0</span></code></pre>
+
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Ausgabe von <code>ss</code></th><th>Bedeutung</th></tr></thead>
+    <tbody>
+      <tr><td><code>cubic</code>, <code>bbr</code></td><td>Verfahren dieser Verbindung</td></tr>
+      <tr><td><code>rtt:180/12</code></td><td>geglättete RTT und ihre Schwankung in ms</td></tr>
+      <tr><td><code>minrtt:22</code></td><td>kleinste gemessene RTT. Liegt <code>rtt</code> weit darüber, wartet etwas in einer Schlange</td></tr>
+      <tr><td><code>cwnd:310</code></td><td>Congestion Window in Segmenten</td></tr>
+      <tr><td><code>ssthresh:217</code></td><td>Schwelle, an der Slow Start endet. Der Wert fehlt, solange der Sender noch nie gebremst hat</td></tr>
+      <tr><td><code>retrans:0/14</code></td><td>Wiederholungen, die gerade unterwegs sind, und ihre Gesamtzahl</td></tr>
+      <tr><td><code>app_limited</code></td><td>Die Anwendung liefert zu wenig Daten, das Netz ist nicht der Engpass</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p>Bei CAKE zeigt <code>tc -s</code> je Klasse drei Verzögerungen. <code>pk_delay</code> ist der Spitzenwert, <code>av_delay</code>
+     der Durchschnitt, und <code>sp_delay</code> gilt für Flows mit wenig Verkehr wie den Call.</p>
+
+  <p class="callout">Bleibt die Verzögerung trotz Shaper hoch, messt noch einmal per Kabel. Im WLAN kann die Funkstrecke der Engpass
+     sein, und davor steht eine andere Schlange.</p>
+</section>
+
+<!-- ═══════════════════ 13. L4S ═══════════════════ -->
+<section id="l4s">
+  <h2><span class="num">13</span> ECN und L4S</h2>
+
+  <p>Klassisches ECN ersetzt den Verlust durch eine Markierung. Linux nutzt ECN in der Voreinstellung <code>tcp_ecn=2</code> nur,
+     wenn die Gegenseite danach fragt. Für eigene ausgehende Verbindungen müsst ihr den Wert auf 1 setzen. Ohne ECN verwerfen
+     fq_codel und CAKE einzelne Pakete, die TCP dann wiederholt.</p>
+
+  <p><strong>L4S</strong> (RFC 9330) geht weiter. Der Router markiert schon bei etwa 1 ms Wartezeit, und der Sender reagiert auf den
+     Anteil der Markierungen statt auf jede einzelne. Das Ziel sind im Mittel weniger als 1 ms in der Schlange. Dafür müssen
+     Sender, Empfänger und Engpass mitmachen. Linux enthält mit <code>dualpi2</code> die passende Qdisc. Die zugehörige
+     Staukontrolle TCP Prague fehlt Anfang 2027 im Kernel.</p>
+</section>
+
+<!-- ═══════════════════ 14. QUELLEN ═══════════════════ -->
+<section id="quellen">
+  <h2><span class="num">14</span> Quellen</h2>
+  <ul>
+    <li>TCP: <a href="https://www.rfc-editor.org/rfc/rfc9293" target="_blank" rel="noopener">RFC 9293</a> (Protokoll und Zustände),
+        <a href="https://www.rfc-editor.org/rfc/rfc5681" target="_blank" rel="noopener">RFC 5681</a> (Staukontrolle),
+        <a href="https://www.rfc-editor.org/rfc/rfc6298" target="_blank" rel="noopener">RFC 6298</a> (Timeout),
+        <a href="https://www.rfc-editor.org/rfc/rfc6928" target="_blank" rel="noopener">RFC 6928</a> (Startfenster),
+        <a href="https://www.rfc-editor.org/rfc/rfc8985" target="_blank" rel="noopener">RFC 8985</a> (RACK-TLP),
+        <a href="https://www.rfc-editor.org/rfc/rfc9406" target="_blank" rel="noopener">RFC 9406</a> (HyStart++)</li>
+    <li>CUBIC: <a href="https://www.rfc-editor.org/rfc/rfc9438" target="_blank" rel="noopener">RFC 9438</a>,
+        <a href="https://github.com/torvalds/linux/blob/master/net/ipv4/tcp_cubic.c" target="_blank" rel="noopener">tcp_cubic.c</a></li>
+    <li>BBR: <a href="https://datatracker.ietf.org/doc/draft-ietf-ccwg-bbr/" target="_blank" rel="noopener">IETF-Entwurf zu BBRv3</a>,
+        <a href="https://github.com/torvalds/linux/blob/master/net/ipv4/tcp_bbr.c" target="_blank" rel="noopener">tcp_bbr.c</a> (Version 1)</li>
+    <li>Fairness: <a href="https://www.cs.swarthmore.edu/~rware/assets/pdf/ware-imc2019.pdf" target="_blank" rel="noopener">Ware et al. 2019</a>,
+        <a href="https://research.cec.sc.edu/files/cyberinfra/files/bbrv3_rev2.pdf" target="_blank" rel="noopener">Gomez et al.</a>,
+        <a href="https://balakrishnanc.github.io/papers/zeynali-anrw2024.pdf" target="_blank" rel="noopener">Zeynali et al. 2024</a></li>
+    <li>Queues: <a href="https://www.rfc-editor.org/rfc/rfc8289" target="_blank" rel="noopener">RFC 8289</a> (CoDel),
+        <a href="https://www.rfc-editor.org/rfc/rfc8290" target="_blank" rel="noopener">RFC 8290</a> (fq_codel),
+        <a href="https://man7.org/linux/man-pages/man8/tc-fq_codel.8.html" target="_blank" rel="noopener">tc-fq_codel(8)</a>,
+        <a href="https://man7.org/linux/man-pages/man8/tc-cake.8.html" target="_blank" rel="noopener">tc-cake(8)</a>,
+        <a href="https://www.bufferbloat.net/projects/bloat/wiki/Introduction/" target="_blank" rel="noopener">bufferbloat.net</a></li>
+    <li>Betrieb: <a href="https://github.com/tohojo/sqm-scripts" target="_blank" rel="noopener">sqm-scripts</a>,
+        <a href="https://docs.kernel.org/networking/ip-sysctl.html" target="_blank" rel="noopener">ip-sysctl</a>,
+        <a href="https://github.com/systemd/systemd/blob/main/sysctl.d/50-default.conf" target="_blank" rel="noopener">sysctl-Vorgaben von systemd</a>,
+        <a href="https://fritz.com/en/apps/knowledge-base/FRITZ-Box-7590/228_Prioritizing-internet-access-for-important-network-applications-and-devices-in-the-FRITZ-Box" target="_blank" rel="noopener">Priorisierung in der FRITZ!Box</a></li>
+    <li>Echtzeit: <a href="https://www.itu.int/rec/T-REC-G.114" target="_blank" rel="noopener">ITU-T G.114</a> (Verzögerung),
+        <a href="https://datatracker.ietf.org/doc/html/draft-ietf-rmcat-gcc-02" target="_blank" rel="noopener">Staukontrolle in WebRTC</a>,
+        <a href="https://www.rfc-editor.org/rfc/rfc9330" target="_blank" rel="noopener">RFC 9330</a> (L4S)</li>
+  </ul>
+</section>
+
+</main>
+
+<script src="../../shared/diagram-kit.js"></script>
+<script src="diagrams.js"></script>
+<script src="zustaende.js"></script>
+<script src="simulation.js"></script>
+<script src="simulator.js"></script>
+</body>
+</html>
